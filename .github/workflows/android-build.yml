@@ -43,6 +43,9 @@ jobs:
           cd android
           gradle wrapper --gradle-version 8.14.3
 
+      - name: Get Signing Report (SHA-1 Fingerprint)
+        run: ./gradlew signingReport
+      
       - name: Build Debug APK
         run: |
           cd android
