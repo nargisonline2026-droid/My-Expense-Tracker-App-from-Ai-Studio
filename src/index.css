@@ -1,0 +1,101 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,900;1,900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-primary: #0A2540;    /* Deep Navy Blue */
+  --color-success: #10B981;    /* Emerald Green */
+  --color-danger: #EF4444;     /* Soft Crimson */
+  --color-warning: #f59e0b;
+  
+  --color-surface-50: #F8F9FA;   /* Main Background */
+  --color-surface-100: #FFFFFF;  /* Card Background */
+  --color-surface-200: #F1F5F9;  /* Secondary Background */
+  --color-surface-300: #E2E8F0;  /* Borders / Dividers */
+  --color-surface-400: #94A3B8;  /* Placeholder / Disabled */
+  --color-surface-500: #64748B;  /* Muted Text */
+  --color-surface-600: #475569;  /* Secondary Text */
+  --color-surface-700: #334155;  /* Heading Text */
+  --color-surface-800: #1E293B;  /* Bold Text */
+  --color-surface-900: #0F172A;  /* Heaviest Text */
+}
+
+@layer base {
+  :root.dark {
+    --color-primary: #818CF8;    /* Lighter Primary for Dark */
+    --color-surface-50: #0F172A;   /* Main Background - Dark */
+    --color-surface-100: #1E293B;  /* Card Background - Dark */
+    --color-surface-200: #334155;  /* Secondary Background - Dark */
+    --color-surface-300: #475569;  /* Borders / Dividers - Dark */
+    --color-surface-400: #64748B;  /* Placeholder / Disabled - Dark */
+    --color-surface-500: #94A3B8;  /* Muted Text - Dark */
+    --color-surface-600: #CBD5E1;  /* Secondary Text - Dark */
+    --color-surface-700: #E2E8F0;  /* Heading Text - Dark */
+    --color-surface-800: #F1F5F9;  /* Bold Text - Dark */
+    --color-surface-900: #F8FAF0;  /* Heaviest Text - Dark */
+    
+    --color-success: #34D399;     /* Pastel Mint Green */
+    --color-danger: #F87171;      /* Pastel Red */
+  }
+}
+
+body {
+  @apply bg-surface-50 text-surface-900 antialiased font-sans transition-colors duration-300;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.card-professional {
+  @apply bg-surface-100 rounded-[28px] border border-surface-300 shadow-[0_4px_12px_0_rgba(0,0,0,0.05)] dark:shadow-none overflow-hidden transition-all p-6 md:p-8;
+}
+
+.btn-primary {
+  @apply bg-primary text-surface-50 font-bold rounded-full px-8 py-3.5 transition-all hover:bg-primary/90 active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide shadow-sm;
+}
+
+.btn-secondary {
+  @apply bg-surface-200 text-surface-900 border border-surface-300 font-bold rounded-full px-8 py-3.5 transition-all hover:bg-surface-300 active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide;
+}
+
+.input-standard {
+  @apply w-full bg-surface-200 border-none rounded-[16px] px-6 py-4 text-sm font-medium focus:ring-2 focus:ring-primary transition-all outline-none placeholder:text-surface-400 text-surface-900;
+}
+
+.markdown-body {
+  @apply text-surface-600 leading-relaxed space-y-5;
+}
+
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+  @apply font-black text-surface-900 tracking-tight mt-10 mb-5;
+}
+
+.markdown-body ul {
+  @apply list-disc list-inside space-y-3 marker:text-primary;
+}
+
+.markdown-body strong {
+  @apply font-bold text-surface-900;
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 8s linear infinite;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1;
+}

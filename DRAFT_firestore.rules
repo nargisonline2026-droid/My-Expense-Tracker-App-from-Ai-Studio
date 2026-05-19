@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---------------------------------------------------------
+    // PHASE 3: Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // PHASE 4: Entity Validators
+    // ---------------------------------------------------------
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['email', 'currency', 'theme', 'members', 'taxRates']) &&
+             data.keys().size() <= 10 &&
+             data.email is string && data.email.size() <= 128 &&
+             data.currency is string && data.currency.size() <= 10 &&
+             data.theme in ['light', 'dark'] &&
+             data.members is list && data.members.size() <= 50 &&
+             data.taxRates is list && data.taxRates.size() <= 20 &&
+             (data.get('tags', []) is list) && (data.get('tags', []).size() <= 100);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['date', 'amount', 'category', 'memberId', 'notes', 'type', 'paidById']) &&
+             data.date is string && data.amount is number &&
+             data.category is string && data.category.size() <= 64 &&
+             data.memberId is string && data.memberId.size() <= 64 &&
+             data.notes is string && data.notes.size() <= 2000 &&
+             data.type in ['income', 'expense'] &&
+             data.paidById is string && data.paidById.size() <= 64 &&
+             (data.get('currency', 'USD') is string) &&
+             (data.get('tags', []) is list) && (data.get('tags', []).size() <= 10);
+    }
+
+    function isValidGoal(data) {
+      return data.keys().hasAll(['name', 'target', 'current', 'deadline', 'type', 'contributions']) &&
+             data.name is string && data.name.size() <= 128 &&
+             data.target is number && data.current is number &&
+             data.deadline is string && 
+             data.type in ['savings', 'debt', 'sinking'] &&
+             data.contributions is list && data.contributions.size() <= 500;
+    }
+
+    function isValidRecurring(data) {
+      return data.keys().hasAll(['name', 'amount', 'frequency', 'category', 'nextDate', 'memberId']) &&
+             data.name is string && data.amount is number &&
+             data.frequency in ['monthly', 'yearly'] &&
+             data.category is string && data.nextDate is string &&
+             data.memberId is string;
+    }
+
+    function isValidNetWorth(data) {
+      return data.keys().hasAll(['date', 'assets', 'liabilities']) &&
+             data.date is string && data.assets is list && data.liabilities is list;
+    }
+
+    function isValidLoan(data) {
+      return data.keys().hasAll(['personName', 'totalAmount', 'type', 'date', 'dueDate', 'isSettled']) &&
+             data.personName is string && data.totalAmount is number &&
+             data.type in ['LENT', 'BORROWED'] &&
+             data.date is string && data.dueDate is string &&
+             data.isSettled is bool;
+    }
+
+    function isValidRepayment(data, database, userId) {
+      return data.keys().hasAll(['loanId', 'amount', 'date']) &&
+             data.loanId is string && data.amount is number && data.date is string &&
+             exists(/databases/$(database)/documents/users/$(userId)/loans/$(data.loanId));
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'icon', 'budget', 'color', 'isEssential']) &&
+             data.name is string && data.icon is string &&
+             data.budget is number && data.color is string &&
+             data.isEssential is bool;
+    }
+
+    function isValidTaxReminder(data) {
+      return data.keys().hasAll(['title', 'dueDate', 'isPaid']) &&
+             data.title is string && data.dueDate is string &&
+             data.isPaid is bool;
+    }
+
+    // ---------------------------------------------------------
+    // PHASE 4: Match Blocks
+    // ---------------------------------------------------------
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidUserProfile(incoming());
+
+      match /transactions/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidTransaction(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /goals/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidGoal(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /recurring_transactions/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidRecurring(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /net_worth/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidNetWorth(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /loans/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidLoan(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /loan_repayments/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidRepayment(incoming(), database, userId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /categories/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidCategory(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      match /tax_reminders/{id} {
+        allow list, get: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidTaxReminder(incoming());
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

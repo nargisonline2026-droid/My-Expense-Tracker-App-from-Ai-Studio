@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User preferences and shared settings",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "currency": { "type": "string" },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "lastUsedCurrency": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "members": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "color": { "type": "string" }
+            }
+          }
+        },
+        "taxRates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "rate": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A single financial entry",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "memberId": { "type": "string" },
+        "notes": { "type": "string" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "paidById": { "type": "string" },
+        "currency": { "type": "string" },
+        "isRecurring": { "type": "boolean" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "taxAmount": { "type": "number" },
+        "taxRateId": { "type": "string" }
+      }
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Budget category definition",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "icon": { "type": "string" },
+        "budget": { "type": "number" },
+        "color": { "type": "string" },
+        "isEssential": { "type": "boolean" }
+      }
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Financial target",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "target": { "type": "number" },
+        "current": { "type": "number" },
+        "deadline": { "type": "string" },
+        "type": { "type": "string", "enum": ["savings", "debt", "sinking"] },
+        "interestRate": { "type": "number" },
+        "minPayment": { "type": "number" },
+        "contributions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "amount": { "type": "number" },
+              "date": { "type": "string" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "RecurringTransaction": {
+      "title": "Recurring Transaction",
+      "description": "Template for repeated entries",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["monthly", "yearly"] },
+        "category": { "type": "string" },
+        "nextDate": { "type": "string" },
+        "memberId": { "type": "string" }
+      }
+    },
+    "NetWorthSnapshot": {
+      "title": "Net Worth Snapshot",
+      "description": "Monthly record of assets and liabilities",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "type": { "type": "string" },
+              "value": { "type": "number" }
+            }
+          }
+        },
+        "liabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "type": { "type": "string" },
+              "value": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "TaxReminder": {
+      "title": "Tax Reminder",
+      "description": "Alert for upcoming tax payments",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "amount": { "type": "number" },
+        "isPaid": { "type": "boolean" }
+      }
+    },
+    "Loan": {
+      "title": "Loan",
+      "description": "Lent or borrowed money record",
+      "type": "object",
+      "properties": {
+        "personName": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "type": { "type": "string", "enum": ["LENT", "BORROWED"] },
+        "date": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "isSettled": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "LoanRepayment": {
+      "title": "Loan Repayment",
+      "description": "Installment payment for a loan",
+      "type": "object",
+      "properties": {
+        "loanId": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Users personal settings and tags"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "User financial transactions"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": "Goal",
+      "description": "User financial goals"
+    },
+    "/users/{userId}/recurring_transactions/{recurringId}": {
+      "schema": "RecurringTransaction",
+      "description": "User recurring transactions templates"
+    },
+    "/users/{userId}/net_worth/{snapshotId}": {
+      "schema": "NetWorthSnapshot",
+      "description": "User monthly net worth records"
+    },
+    "/users/{userId}/loans/{loanId}": {
+      "schema": "Loan",
+      "description": "User loan records"
+    },
+    "/users/{userId}/loan_repayments/{repaymentId}": {
+      "schema": "LoanRepayment",
+      "description": "User loan repayment records"
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "User custom budget categories"
+    },
+    "/users/{userId}/tax_reminders/{reminderId}": {
+      "schema": "TaxReminder",
+      "description": "User tax payment reminders"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "My Expense",
+  "description": "Professional-grade financial resource monitoring with AI insights, real-time shared expenses, and native mobile architecture support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
