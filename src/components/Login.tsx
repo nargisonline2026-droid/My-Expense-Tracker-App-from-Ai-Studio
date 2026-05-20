@@ -7,7 +7,8 @@ import {
   Globe,
   Loader2,
   Lock,
-  Database
+  Database,
+  Cloud
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../contexts/AppContext';
@@ -15,7 +16,18 @@ import { cn } from '../lib/utils';
 import { CURRENCY_DATA } from '../lib/currencies';
 
 export function Login() {
-  const { signIn, signInWithFacebook, signInWithEmail, signInWithPassword, signUpWithPassword, updateSettings, settings, enableLocalMode } = useApp();
+  const { 
+    signIn, 
+    signInWithFacebook, 
+    signInWithEmail, 
+    signInWithPassword, 
+    signUpWithPassword, 
+    updateSettings, 
+    settings, 
+    enableLocalMode,
+    user,
+    backupLocalDataToFirestore
+  } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
@@ -279,6 +291,55 @@ export function Login() {
                     <Database size={20} className="text-white" />
                     <span className="text-[10px] font-black tracking-widest text-white uppercase">Use Offline / Local Mode</span>
                   </button>
+
+                  {/* Firebase Firestore Sync & Backup Console CARD */}
+                  <div className="mt-8 bg-emerald-50/70 border-2 border-emerald-100/50 rounded-3xl p-6 space-y-4 text-left">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-emerald-900">
+                        <Cloud size={16} className="text-emerald-600 animate-pulse" />
+                        <span className="text-[10px] font-black uppercase tracking-widest">Firestore Cloud Engine</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200/50">
+                        Secure Backup Enabled
+                      </span>
+                    </div>
+
+                    <div className="text-[11px] text-emerald-950/80 leading-relaxed font-semibold space-y-1.5">
+                      <p>💻 <strong className="text-emerald-950">Direct Replication:</strong> Sync replicates transaction ledger blocks instantly into high-availability Firebase Cloud servers.</p>
+                      <p>🔒 <strong className="text-emerald-950">Zero Data Loss Protection:</strong> Automatic cloud back-ups are safeguarded by custom security rules, preventing sudden local browser cookie cache purges.</p>
+                    </div>
+
+                    {user ? (
+                      <div className="pt-2 border-t border-emerald-200/40 space-y-3">
+                        <div className="flex justify-between items-center text-[10px] text-emerald-800 font-bold uppercase tracking-wider">
+                          <span>Logged Profile:</span>
+                          <span className="text-emerald-900 select-all font-mono normal-case">{user.email}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLoading('backup');
+                            backupLocalDataToFirestore().finally(() => setLoading(null));
+                          }}
+                          disabled={!!loading}
+                          className="w-full h-12 bg-white hover:bg-emerald-50 text-emerald-700 border-2 border-emerald-200/60 rounded-full flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all cursor-pointer font-black text-[10px] uppercase tracking-wider"
+                        >
+                          {loading === 'backup' ? (
+                            <Loader2 size={14} className="animate-spin text-emerald-600" />
+                          ) : (
+                            <Database size={14} />
+                          )}
+                          <span>Backup Local Ledger to Cloud Now</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="pt-2 border-t border-emerald-200/40 text-center">
+                        <p className="text-[9px] text-emerald-700 font-black uppercase tracking-wider">
+                          ★ Sign in above to activate secure multi-device replication
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </motion.div>
               ) : (
                 <motion.div 

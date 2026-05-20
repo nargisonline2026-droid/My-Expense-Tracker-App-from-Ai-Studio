@@ -53,6 +53,7 @@ interface AppContextType extends AppState {
   deleteLoanRepayment: (id: string) => void;
   backupToDrive: () => Promise<void>;
   restoreFromDrive: () => Promise<void>;
+  backupLocalDataToFirestore: () => Promise<void>;
   accessToken: string | null;
   lastSyncTime: string;
 }
@@ -725,6 +726,73 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const backupLocalDataToFirestore = async () => {
+    if (!user) {
+      showNotification("Firebase Session Missing", "Please sign in using Google, Facebook, or Email first. Your local database can then be safely backed up to your dedicated cloud room.");
+      return;
+    }
+
+    try {
+      showNotification("Database Syncing", "Replicating local ledger nodes to secure Firebase Firestore cloud database...");
+      
+      // 1. Sync settings profile
+      await FirebaseService.saveUserProfile(user.uid, {
+        ...state.settings,
+        email: user.email || '',
+        tags: state.tags || []
+      });
+
+      // 2. Sync categories
+      for (const cat of state.categories) {
+        const { id, ...data } = cat;
+        await FirebaseService.saveDocument(`users/${user.uid}/categories`, id, data);
+      }
+
+      // 3. Sync transactions
+      for (const tx of state.transactions) {
+        const { id, ...data } = tx;
+        await FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, data);
+      }
+
+      // 4. Sync goals
+      for (const g of state.goals) {
+        const { id, ...data } = g;
+        await FirebaseService.saveDocument(`users/${user.uid}/goals`, id, data);
+      }
+
+      // 5. Sync recurring
+      for (const rec of state.recurring) {
+        const { id, ...data } = rec;
+        await FirebaseService.saveDocument(`users/${user.uid}/recurring_transactions`, id, data);
+      }
+
+      // 6. Sync net worth snapshots
+      for (const nw of state.netWorthSnapshots) {
+        const { id, ...data } = nw;
+        await FirebaseService.saveDocument(`users/${user.uid}/net_worth`, id, data);
+      }
+
+      // 7. Sync loans & repayments
+      for (const l of (state.loans || [])) {
+        const { id, ...data } = l;
+        await FirebaseService.saveDocument(`users/${user.uid}/loans`, id, data);
+      }
+      for (const rep of (state.loanRepayments || [])) {
+        const { id, ...data } = rep;
+        await FirebaseService.saveDocument(`users/${user.uid}/loan_repayments`, id, data);
+      }
+
+      // Turn on continuous sync
+      updateSettings({ firebaseSyncDisabled: false });
+      updateSyncTime();
+      
+      showNotification("Backup Complete", "All offline ledger entries (transactions, targets, categories) successfully backed up to your cloud database!");
+    } catch (e: any) {
+      console.error("Firestore backup backupLocalDataToFirestore failed:", e);
+      showNotification("Backup Error", `Failed to copy local records: ${e.message}`);
+    }
+  };
+
   return (
     <AppContext.Provider value={{
       ...state,
@@ -777,6 +845,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deleteLoanRepayment,
       backupToDrive,
       restoreFromDrive,
+      backupLocalDataToFirestore,
       lastSyncTime
     }}>
       {children}

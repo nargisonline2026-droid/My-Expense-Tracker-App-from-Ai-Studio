@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
-import { Settings as SettingsIcon, Users, Globe, Moon, Sun, Info, Bell, Shield, Database, Cloud, FileJson, Trash2, Plus, LogOut, ArrowRightLeft, LogIn, CheckCircle2, Tag as TagIcon, X, Sliders, ChevronDown } from 'lucide-react';
+import { Settings as SettingsIcon, Users, Globe, Moon, Sun, Info, Bell, Shield, Database, Cloud, FileJson, Trash2, Plus, LogOut, ArrowRightLeft, LogIn, CheckCircle2, Tag as TagIcon, X, Sliders, ChevronDown, RefreshCw } from 'lucide-react';
 import { StorageService } from '../services/storageService';
 import { HouseholdMember } from '../types';
 import { CURRENCY_DATA } from '../lib/currencies';
@@ -26,6 +26,7 @@ export function Settings() {
     accessToken,
     backupToDrive,
     restoreFromDrive,
+    backupLocalDataToFirestore,
     lastSyncTime
   } = useApp();
   
@@ -33,6 +34,7 @@ export function Settings() {
   const [editingMember, setEditingMember] = useState<HouseholdMember | null>(null);
   const [isAddingMember, setIsAddingMember] = useState(false);
   const [memberForm, setMemberForm] = useState<Omit<HouseholdMember, 'id'>>({ name: '', color: '#2563eb' });
+  const [isBackingUpFirestore, setIsBackingUpFirestore] = useState(false);
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -364,28 +366,50 @@ export function Settings() {
 
                   {/* REALTIME SYNC TOGGLE */}
                   {user && (
-                     <div className="flex items-center justify-between p-4 bg-surface-50/5 rounded-xl border border-surface-50/5">
-                        <div className="space-y-1 pr-4">
-                           <p className="text-xs font-bold text-surface-50">Continuous Sync</p>
-                           <p className="text-[9px] text-surface-400 font-medium">
-                             {settings.firebaseSyncDisabled 
-                               ? "Data saved only on this browser" 
-                               : "Data backing up in real-time"
-                             }
-                           </p>
+                     <div className="space-y-4">
+                        <div className="flex items-center justify-between p-4 bg-surface-50/5 rounded-xl border border-surface-50/5">
+                           <div className="space-y-1 pr-4">
+                              <p className="text-xs font-bold text-surface-50">Continuous Sync</p>
+                              <p className="text-[9px] text-surface-400 font-medium">
+                                {settings.firebaseSyncDisabled 
+                                  ? "Data saved only on this browser" 
+                                  : "Data backing up in real-time"
+                                }
+                              </p>
+                           </div>
+                           <button
+                              id="db-sync-toggle"
+                              onClick={() => updateSettings({ firebaseSyncDisabled: !settings.firebaseSyncDisabled })}
+                              className={cn(
+                                 "w-11 h-6 rounded-full transition-colors flex items-center p-0.5 cursor-pointer shrink-0 relative",
+                                 settings.firebaseSyncDisabled ? "bg-surface-700" : "bg-success"
+                              )}
+                           >
+                              <div className={cn(
+                                 "w-5 h-5 bg-surface-50 rounded-full shadow-lg transition-transform",
+                                 settings.firebaseSyncDisabled ? "translate-x-0" : "translate-x-5"
+                              )} />
+                           </button>
                         </div>
+
                         <button
-                           id="db-sync-toggle"
-                           onClick={() => updateSettings({ firebaseSyncDisabled: !settings.firebaseSyncDisabled })}
-                           className={cn(
-                              "w-11 h-6 rounded-full transition-colors flex items-center p-0.5 cursor-pointer shrink-0 relative",
-                              settings.firebaseSyncDisabled ? "bg-surface-700" : "bg-success"
-                           )}
+                           onClick={async () => {
+                              setIsBackingUpFirestore(true);
+                              try {
+                                 await backupLocalDataToFirestore();
+                              } finally {
+                                 setIsBackingUpFirestore(false);
+                              }
+                           }}
+                           disabled={isBackingUpFirestore}
+                           className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-800/50 text-white rounded-xl text-xs font-bold transition-all cursor-pointer shadow-md active:scale-95"
                         >
-                           <div className={cn(
-                              "w-5 h-5 bg-surface-50 rounded-full shadow-lg transition-transform",
-                              settings.firebaseSyncDisabled ? "translate-x-0" : "translate-x-5"
-                           )} />
+                           {isBackingUpFirestore ? (
+                              <RefreshCw size={14} className="animate-spin text-white" />
+                           ) : (
+                              <Cloud size={14} className="text-white" />
+                           )}
+                           <span>Force Backup Current Ledger to Firestore</span>
                         </button>
                      </div>
                   )}
