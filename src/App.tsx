@@ -25,7 +25,6 @@ import { Dashboard } from './components/Dashboard';
 import { Transactions } from './components/Transactions';
 import { Budgets } from './components/Budgets';
 import { Goals } from './components/Goals';
-import { NetWorth } from './components/NetWorth';
 import { Splits } from './components/Splits';
 import { Recurring } from './components/Recurring';
 import { TaxCalculator } from './components/TaxCalculator';
@@ -35,11 +34,12 @@ import { Settings } from './components/Settings';
 import { Login } from './components/Login';
 import { TransactionModal } from './components/TransactionModal';
 import { useApp } from './contexts/AppContext';
+import { DevCommandPrompt } from './components/DevCommandPrompt';
 
-type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'net-worth' | 'recurring' | 'splits' | 'currency-converter' | 'settings';
+type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'splits' | 'currency-converter' | 'settings';
 
 export default function App() {
-  const { user, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification } = useApp();
+  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -47,8 +47,25 @@ export default function App() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState<any>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [showBypass, setShowBypass] = useState(false);
 
   useEffect(() => {
+    if (loading) {
+      const timer = setTimeout(() => {
+        setShowBypass(true);
+      }, 3500);
+      return () => clearTimeout(timer);
+    } else {
+      setShowBypass(false);
+    }
+  }, [loading]);
+
+  useEffect(() => {
+    const handleSetTab = (e: any) => {
+      if (e.detail) {
+        setActiveTab(e.detail);
+      }
+    };
     const handleOpen = (e: any) => {
       setScanResult(e.detail?.transaction || null);
       setIsGlobalModalOpen(true);
@@ -60,9 +77,11 @@ export default function App() {
         setIsGlobalModalOpen(true);
       }
     };
+    window.addEventListener('set-active-tab', handleSetTab as any);
     window.addEventListener('open-new-transaction', handleOpen as any);
     window.addEventListener('keydown', handleKeydown);
     return () => {
+      window.removeEventListener('set-active-tab', handleSetTab as any);
       window.removeEventListener('open-new-transaction', handleOpen as any);
       window.removeEventListener('keydown', handleKeydown);
     };
@@ -99,7 +118,6 @@ export default function App() {
     { id: 'budgets', name: 'Budgets', icon: TrendingUp },
     { id: 'goals', name: 'Goals', icon: Target },
     { id: 'recurring', name: 'Recurring', icon: Repeat },
-    { id: 'net-worth', name: 'Net Worth', icon: Wallet },
     { id: 'splits', name: 'Splits', icon: Users },
     { id: 'settings', name: 'Settings', icon: SettingsIcon },
   ];
@@ -112,7 +130,7 @@ export default function App() {
     if (!emailInput) return;
     setIsSubmittingEmail(true);
     try {
-      await (useApp()).signInWithEmail(emailInput);
+      await signInWithEmail(emailInput);
     } finally {
       setIsSubmittingEmail(false);
     }
@@ -131,17 +149,40 @@ export default function App() {
 
   if (loading) {
      return (
-       <div className="h-screen bg-surface-50 dark:bg-surface-900 flex items-center justify-center">
+       <div className="h-screen bg-surface-50 dark:bg-surface-900 flex flex-col items-center justify-center p-6 text-center font-sans">
           <motion.div 
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full"
+            className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full mb-6"
           />
+          <AnimatePresence>
+            {showBypass && (
+              <motion.div 
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="max-w-xs space-y-4"
+              >
+                <p className="text-xs text-surface-500 dark:text-surface-400 font-bold leading-relaxed px-2">
+                  Connecting to secure database...
+                  <span className="block text-[10px] text-surface-400 mt-1 font-medium">This may take longer or be blocked in certain countries/networks.</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    enableLocalMode(true);
+                  }}
+                  className="px-6 py-3 bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg shadow-amber-500/20 hover:bg-amber-600 active:scale-95 transition-all w-full cursor-pointer"
+                >
+                  Skip & Use Offline Mode (Local Users)
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
        </div>
      );
   }
 
-  if (!user) {
+  if (!user && !isLocalMode) {
     return <Login />;
   }
 
@@ -313,7 +354,12 @@ export default function App() {
                 />
                 <div className="flex-1 min-w-0">
                   <p id="user-name-display" className="text-sm font-bold text-surface-900 truncate">{user.displayName || 'User'}</p>
-                  <p id="sync-status" className="text-[10px] text-surface-400 font-medium capitalize">Sync Active</p>
+                  <p id="sync-status" className={cn(
+                    "text-[8px] font-bold uppercase tracking-wider",
+                    settings.firebaseSyncDisabled ? "text-warning" : "text-success"
+                  )}>
+                    {settings.firebaseSyncDisabled ? "Sync Paused" : `Sync Active • ${lastSyncTime}`}
+                  </p>
                 </div>
                 <button 
                   id="logout-button"
@@ -400,6 +446,23 @@ export default function App() {
                </div>
              )}
 
+             {!user && isLocalMode && (
+               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-white border border-surface-200 shadow-sm hover:shadow-md transition-shadow group cursor-pointer animate-fade-in" onClick={() => setActiveTab('settings')}>
+                 <div className="text-right hidden md:block">
+                   <p id="greeting-label" className="text-[9px] font-black text-amber-600 uppercase tracking-widest leading-none mb-0.5 font-bold">Local Mode</p>
+                   <p id="user-display-name" className="text-xs font-black text-surface-500 leading-none truncate max-w-[100px]">
+                     Device Memory
+                   </p>
+                 </div>
+                 <div className="relative">
+                   <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                     LM
+                   </div>
+                   <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-amber-500 border-2 border-white rounded-full shadow-sm animate-pulse" />
+                 </div>
+               </div>
+             )}
+
              <div className="flex items-center gap-2">
                <button 
                  onClick={() => fileInputRef.current?.click()}
@@ -443,7 +506,6 @@ export default function App() {
               {activeTab === 'budgets' && <Budgets />}
               {activeTab === 'loan-manager' && <LoanManager />}
               {activeTab === 'goals' && <Goals />}
-              {activeTab === 'net-worth' && <NetWorth />}
               {activeTab === 'recurring' && <Recurring />}
               {activeTab === 'currency-converter' && <CurrencyConverter />}
               {activeTab === 'splits' && <Splits />}
@@ -512,6 +574,8 @@ export default function App() {
             />
           )}
         </AnimatePresence>
+        
+        <DevCommandPrompt />
       </main>
     </div>
   );

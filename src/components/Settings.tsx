@@ -25,7 +25,8 @@ export function Settings() {
     removeTag,
     accessToken,
     backupToDrive,
-    restoreFromDrive
+    restoreFromDrive,
+    lastSyncTime
   } = useApp();
   
   const [newTag, setNewTag] = useState('');
@@ -351,13 +352,77 @@ export function Settings() {
                   <div className="flex items-center justify-between">
                      <div className="space-y-0.5">
                         <p className="text-[10px] font-bold text-surface-500 uppercase tracking-widest">Firestore Engine</p>
-                        <p className="text-sm font-bold text-surface-50">Active Database Instance</p>
+                        <p className="text-sm font-bold text-surface-50">{settings.firebaseSyncDisabled ? "Database Sync: Paused" : "Active Database Instance"}</p>
                      </div>
                      <div className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center transition-all bg-success/20 text-success"
+                        "w-10 h-10 rounded-xl flex items-center justify-center transition-all",
+                         settings.firebaseSyncDisabled ? "bg-warning/20 text-warning" : "bg-success/20 text-success"
                      )}>
                         <Database size={20} />
                      </div>
+                  </div>
+
+                  {/* REALTIME SYNC TOGGLE */}
+                  {user && (
+                     <div className="flex items-center justify-between p-4 bg-surface-50/5 rounded-xl border border-surface-50/5">
+                        <div className="space-y-1 pr-4">
+                           <p className="text-xs font-bold text-surface-50">Continuous Sync</p>
+                           <p className="text-[9px] text-surface-400 font-medium">
+                             {settings.firebaseSyncDisabled 
+                               ? "Data saved only on this browser" 
+                               : "Data backing up in real-time"
+                             }
+                           </p>
+                        </div>
+                        <button
+                           id="db-sync-toggle"
+                           onClick={() => updateSettings({ firebaseSyncDisabled: !settings.firebaseSyncDisabled })}
+                           className={cn(
+                              "w-11 h-6 rounded-full transition-colors flex items-center p-0.5 cursor-pointer shrink-0 relative",
+                              settings.firebaseSyncDisabled ? "bg-surface-700" : "bg-success"
+                           )}
+                        >
+                           <div className={cn(
+                              "w-5 h-5 bg-surface-50 rounded-full shadow-lg transition-transform",
+                              settings.firebaseSyncDisabled ? "translate-x-0" : "translate-x-5"
+                           )} />
+                        </button>
+                     </div>
+                  )}
+               </div>
+
+               {/* Last Sync Update Info */}
+               <div className="pt-6 border-t border-surface-50/10">
+                  <div className="flex items-center gap-4">
+                      <div className={cn(
+                        "w-10 h-10 rounded-full flex items-center justify-center transition-all",
+                        settings.firebaseSyncDisabled ? "bg-warning/20 text-warning" : "bg-success/20 text-success"
+                      )}>
+                         <CheckCircle2 size={16} />
+                      </div>
+                      <div className="space-y-0.5">
+                         <p className="text-[9px] font-bold text-surface-500 uppercase tracking-widest">Database Sync State</p>
+                         <p className="text-[11px] font-mono text-surface-200">
+                           {user 
+                             ? (settings.firebaseSyncDisabled 
+                                 ? 'Paused • Local Recovery Active' 
+                                 : `Active • Synced at ${lastSyncTime}`) 
+                             : 'Offline / Local Persistence Mode'}
+                         </p>
+                      </div>
+                  </div>
+               </div>
+
+               {/* Database Sync Guide & Instructions */}
+               <div className="pt-6 border-t border-surface-50/10 space-y-2.5">
+                  <p className="text-[9px] font-bold text-primary uppercase tracking-widest">Database Sync Guide</p>
+                  <div className="text-[10px] text-surface-300 space-y-2 leading-relaxed font-medium">
+                     <p>
+                       💡 <strong>Offline (Paused) Mode:</strong> Great for entering multiple transactions quickly without internet delays, or protecting your Firestore usage quota. Your updates are saved locally in the browser.
+                     </p>
+                     <p>
+                       🔄 <strong>Auto-Reconciliation:</strong> When you enable "Continuous Sync" again, the application automatically triggers a bulk push to upload and merge all your offline entries securely!
+                     </p>
                   </div>
                </div>
 

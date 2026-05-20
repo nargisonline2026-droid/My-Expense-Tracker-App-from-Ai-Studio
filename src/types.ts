@@ -105,6 +105,7 @@ export interface AppSettings {
   members: HouseholdMember[];
   lastUsedCurrency?: string;
   taxRates?: TaxRate[];
+  firebaseSyncDisabled?: boolean;
 }
 
 export interface TaxReminder {

@@ -7,7 +7,7 @@ import {
   Globe,
   Loader2,
   Lock,
-  Apple
+  Database
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../contexts/AppContext';
@@ -15,9 +15,13 @@ import { cn } from '../lib/utils';
 import { CURRENCY_DATA } from '../lib/currencies';
 
 export function Login() {
-  const { signIn, signInWithFacebook, signInWithApple, signInWithEmail, updateSettings, settings } = useApp();
+  const { signIn, signInWithFacebook, signInWithEmail, signInWithPassword, signUpWithPassword, updateSettings, settings, enableLocalMode } = useApp();
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [usePassword, setUsePassword] = useState(true);
   const [isEmailView, setIsEmailView] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
   const [loading, setLoading] = useState<string | null>(null);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState(settings.currency || 'USD');
@@ -56,23 +60,34 @@ export function Login() {
     }
   };
 
-  const onAppleSignIn = async () => {
-    setLoading('apple');
-    try {
-      await signInWithApple();
-    } finally {
-      setLoading(null);
-    }
-  };
 
-  const onEmailSignIn = async (e: React.FormEvent) => {
+
+  const onEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
-    setLoading('email');
-    try {
-      await signInWithEmail(email);
-    } finally {
-      setLoading(null);
+
+    if (usePassword) {
+      if (!password) return;
+      setLoading('password');
+      try {
+        if (isSignUp) {
+          await signUpWithPassword(email, password);
+        } else {
+          await signInWithPassword(email, password);
+        }
+      } catch (error) {
+        // AppContext handles notifications
+      } finally {
+        setLoading(null);
+      }
+    } else {
+      setLoading('email');
+      try {
+        await signInWithEmail(email);
+        setEmailSent(true);
+      } finally {
+        setLoading(null);
+      }
     }
   };
 
@@ -201,55 +216,43 @@ export function Login() {
                   exit={{ opacity: 0, y: -10 }}
                   className="space-y-3"
                 >
-                  <div className="grid grid-cols-1 gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     {/* Google */}
                     <button
+                      type="button"
                       onClick={onGoogleSignIn}
                       disabled={!!loading}
-                      className="w-full h-14 bg-white border-2 border-surface-100 rounded-full flex items-center justify-center gap-4 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group"
+                      className="h-14 bg-white border-2 border-surface-100 rounded-full flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group cursor-pointer"
                     >
                       {loading === 'google' ? (
-                        <Loader2 size={18} className="animate-spin text-surface-400" />
+                        <Loader2 size={16} className="animate-spin text-surface-400" />
                       ) : (
-                        <img src="https://www.google.com/favicon.ico" alt="Google" className="w-5 h-5" />
+                        <img src="https://www.google.com/favicon.ico" alt="Google" className="w-4 h-4" />
                       )}
-                      <span className="text-[10px] font-black tracking-widest text-[#4285F4] uppercase">Connect with Google</span>
+                      <span className="text-[9px] font-black tracking-wider text-[#4285F4] uppercase">Google</span>
                     </button>
 
                     {/* Facebook */}
                     <button
+                      type="button"
                       onClick={onFacebookSignIn}
                       disabled={!!loading}
-                      className="w-full h-14 bg-[#1877F2] rounded-full flex items-center justify-center gap-4 shadow-lg shadow-[#1877F2]/20 active:scale-[0.98] transition-all"
+                      className="h-14 bg-[#1877F2]/5 border-2 border-[#1877F2]/15 hover:bg-[#1877F2]/10 rounded-full flex items-center justify-center gap-2.5 shadow-sm hover:shadow-md active:scale-[0.98] transition-all group cursor-pointer"
                     >
                       {loading === 'facebook' ? (
-                        <Loader2 size={18} className="animate-spin text-white" />
+                        <Loader2 size={16} className="animate-spin text-surface-400" />
                       ) : (
-                        <div className="w-6 h-6 bg-white rounded-md flex items-center justify-center">
-                          <span className="text-[#1877F2] font-black text-lg">f</span>
-                        </div>
+                        <svg className="w-4 h-4 fill-[#1877F2]" viewBox="0 0 24 24">
+                          <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                        </svg>
                       )}
-                      <span className="text-[10px] font-black tracking-widest text-white uppercase">Connect with Facebook</span>
-                    </button>
-
-                    {/* Apple */}
-                    <button
-                      onClick={onAppleSignIn}
-                      disabled={!!loading}
-                      className="w-full h-14 bg-black rounded-full flex items-center justify-center gap-4 shadow-lg shadow-black/20 active:scale-[0.98] transition-all"
-                    >
-                      {loading === 'apple' ? (
-                        <Loader2 size={18} className="animate-spin text-white" />
-                      ) : (
-                        <Apple size={20} className="text-white" fill="white" />
-                      )}
-                      <span className="text-[10px] font-black tracking-widest text-white uppercase">Connect with Apple</span>
+                      <span className="text-[9px] font-black tracking-wider text-[#1877F2] uppercase">Facebook</span>
                     </button>
                   </div>
 
                   <div className="flex items-center gap-4 py-1">
                     <div className="flex-1 h-px bg-surface-100" />
-                    <span className="text-[9px] font-black text-surface-200 uppercase tracking-widest">or</span>
+                    <span className="text-[9px] font-black text-surface-200 uppercase tracking-widest">or connect via mail</span>
                     <div className="flex-1 h-px bg-surface-100" />
                   </div>
 
@@ -259,7 +262,22 @@ export function Login() {
                     className="w-full h-14 bg-emerald-600 rounded-full flex items-center justify-center gap-4 shadow-xl shadow-emerald-600/20 active:scale-[0.98] transition-all"
                   >
                     <Mail size={20} className="text-white" />
-                    <span className="text-[10px] font-black tracking-widest text-white uppercase">Sign in using Email</span>
+                    <span className="text-[10px] font-black tracking-widest text-white uppercase">Sign In with Email</span>
+                  </button>
+
+                  <div className="flex items-center gap-4 py-1">
+                    <div className="flex-1 h-px bg-surface-100" />
+                    <span className="text-[9px] font-black text-surface-200 uppercase tracking-widest">or bypass login</span>
+                    <div className="flex-1 h-px bg-surface-100" />
+                  </div>
+
+                  {/* Local Mode fallback */}
+                  <button
+                    onClick={() => enableLocalMode(true)}
+                    className="w-full h-14 bg-amber-500 hover:bg-amber-600 rounded-full flex items-center justify-center gap-4 shadow-xl shadow-amber-500/20 active:scale-[0.98] transition-all"
+                  >
+                    <Database size={20} className="text-white" />
+                    <span className="text-[10px] font-black tracking-widest text-white uppercase">Use Offline / Local Mode</span>
                   </button>
                 </motion.div>
               ) : (
@@ -269,33 +287,108 @@ export function Login() {
                   exit={{ opacity: 0, y: -10 }}
                   className="space-y-4"
                 >
-                  <form onSubmit={onEmailSignIn} className="space-y-4">
-                    <div className="relative group">
-                      <Mail size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <input 
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="your@email.com"
-                        className="w-full bg-surface-50 border-2 border-surface-100 focus:border-emerald-500/30 rounded-3xl py-5 pl-14 pr-6 outline-none text-sm font-bold transition-all"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={!!loading}
-                      className="w-full h-14 bg-emerald-600 rounded-full flex items-center justify-center gap-4 shadow-xl shadow-emerald-600/20 active:scale-[0.98] transition-all"
+                  {emailSent ? (
+                    <motion.div 
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      className="text-center space-y-6 py-4"
                     >
-                      {loading === 'email' ? <Loader2 size={18} className="animate-spin text-white" /> : <Lock size={18} className="text-white" />}
-                      <span className="text-[10px] font-black tracking-widest text-white uppercase">Get Magic Link</span>
+                      <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Mail size={32} className="text-emerald-600 animate-bounce" />
+                      </div>
+                      <div className="space-y-2">
+                        <h3 className="text-xl font-black text-surface-900">Sign-in Link Sent!</h3>
+                        <p className="text-xs text-surface-500 font-bold leading-relaxed px-4">
+                          We've sent a secure Sign-In link to <span className="text-emerald-600">{email}</span>. Please check your inbox and click the link to continue.
+                        </p>
+                      </div>
+                      <button 
+                        onClick={() => setEmailSent(false)}
+                        className="w-full h-14 border-2 border-surface-100 rounded-full flex items-center justify-center gap-4 text-[10px] font-black tracking-widest text-surface-400 uppercase hover:border-emerald-500/30 hover:text-emerald-600 transition-all"
+                      >
+                        Try another email
+                      </button>
+                    </motion.div>
+                  ) : (
+                    <form onSubmit={onEmailSubmit} className="space-y-4">
+                      {/* Email Input */}
+                      <div className="relative group">
+                        <Mail size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-emerald-600 transition-colors" />
+                        <input 
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="your@email.com"
+                          className="w-full bg-surface-50 border-2 border-surface-100 focus:border-emerald-500/30 rounded-3xl py-5 pl-14 pr-6 outline-none text-sm font-bold transition-all"
+                        />
+                      </div>
+
+                      {/* Password Input (conditional) */}
+                      {usePassword && (
+                        <div className="relative group">
+                          <Lock size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-emerald-600 transition-colors" />
+                          <input 
+                            type="password"
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="Your secure password (min 6 chars)"
+                            minLength={6}
+                            className="w-full bg-surface-50 border-2 border-surface-100 focus:border-emerald-500/30 rounded-3xl py-5 pl-14 pr-6 outline-none text-sm font-bold transition-all"
+                          />
+                        </div>
+                      )}
+
+                      {/* Submit Button */}
+                      <button
+                        type="submit"
+                        disabled={!!loading}
+                        className="w-full h-14 bg-emerald-600 rounded-full flex items-center justify-center gap-4 shadow-xl shadow-emerald-600/20 active:scale-[0.98] transition-all"
+                      >
+                        {loading ? (
+                          <Loader2 size={18} className="animate-spin text-white" />
+                        ) : (
+                          <Lock size={18} className="text-white" />
+                        )}
+                        <span className="text-[10px] font-black tracking-widest text-white uppercase">
+                          {usePassword ? (isSignUp ? 'Create Secure Account' : 'Sign In') : 'Send Sign-in Link'}
+                        </span>
+                      </button>
+
+                      {/* Toggles */}
+                      <div className="pt-2 space-y-3 text-center">
+                        {usePassword && (
+                          <button
+                            type="button"
+                            onClick={() => setIsSignUp(!isSignUp)}
+                            className="w-full text-xs text-emerald-600 hover:underline font-bold"
+                          >
+                            {isSignUp ? "Already have an account? Sign In" : "Don't have an account? Create one"}
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUsePassword(!usePassword);
+                            setPassword('');
+                          }}
+                          className="w-full text-[10px] text-surface-400 hover:text-emerald-600 font-bold uppercase tracking-wider pl-0 pr-0"
+                        >
+                          {usePassword ? "Prefer Passwordless Magic Link?" : "Prefer Login with Password?"}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                  {!emailSent && (
+                    <button 
+                      onClick={() => setIsEmailView(false)}
+                      className="w-full py-2 text-[9px] font-black text-surface-400 uppercase tracking-widest hover:text-emerald-600 transition-colors"
+                    >
+                      Back to options
                     </button>
-                  </form>
-                  <button 
-                    onClick={() => setIsEmailView(false)}
-                    className="w-full py-2 text-[9px] font-black text-surface-400 uppercase tracking-widest hover:text-emerald-600 transition-colors"
-                  >
-                    Back to options
-                  </button>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>

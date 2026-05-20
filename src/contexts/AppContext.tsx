@@ -1,21 +1,24 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppState, Transaction, Goal, RecurringTransaction, NetWorthSnapshot, Category, HouseholdMember, TaxReminder, ExchangeRate, Loan, LoanRepayment } from '../types';
 import { StorageService } from '../services/storageService';
-import { auth, googleProvider, facebookProvider, appleProvider } from '../lib/firebase';
-import { User, onAuthStateChanged, signInWithPopup, signInWithEmailLink, isSignInWithEmailLink, sendSignInLinkToEmail, signOut } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { auth, googleProvider, facebookProvider } from '../lib/firebase';
+import { User, onAuthStateChanged, signInWithPopup, signInWithEmailLink, isSignInWithEmailLink, sendSignInLinkToEmail, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, FacebookAuthProvider } from 'firebase/auth';
 import { FirebaseService } from '../services/FirebaseService';
 import { DriveService } from '../services/driveService';
-import { GoogleAuthProvider } from 'firebase/auth';
 
 interface AppContextType extends AppState {
   user: User | null;
   loading: boolean;
+  isLocalMode: boolean;
+  enableLocalMode: (enabled: boolean) => void;
   notificationError: string | null;
   notificationTitle: string | null;
   signIn: () => Promise<void>;
-  signInWithEmail: (email: string) => Promise<void>;
   signInWithFacebook: () => Promise<void>;
-  signInWithApple: () => Promise<void>;
+  signInWithEmail: (email: string) => Promise<void>;
+  signInWithPassword: (email: string, password: string) => Promise<void>;
+  signUpWithPassword: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   showNotification: (title: string, message: string) => void;
   clearNotification: () => void;
@@ -51,6 +54,7 @@ interface AppContextType extends AppState {
   backupToDrive: () => Promise<void>;
   restoreFromDrive: () => Promise<void>;
   accessToken: string | null;
+  lastSyncTime: string;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -62,6 +66,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [notificationError, setNotificationError] = useState<string | null>(null);
   const [notificationTitle, setNotificationTitle] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [lastSyncTime, setLastSyncTime] = useState<string>(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  const [isLocalMode, setIsLocalMode] = useState(() => {
+    return window.localStorage.getItem('isLocalMode') === 'true';
+  });
+
+  const enableLocalMode = (enabled: boolean) => {
+    setIsLocalMode(enabled);
+    if (enabled) {
+      window.localStorage.setItem('isLocalMode', 'true');
+    } else {
+      window.localStorage.removeItem('isLocalMode');
+    }
+  };
 
   // Theme effect
   useEffect(() => {
@@ -105,6 +122,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setUser(u);
       if (u) {
         syncProfile(u);
+        enableLocalMode(false);
       }
       setLoading(false);
     });
@@ -113,6 +131,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const syncProfile = async (u: User) => {
+    if (state.settings.firebaseSyncDisabled) {
+      console.log("Firebase sync is disabled. Skipping profile download from cloud.");
+      return;
+    }
     try {
       const profile = await FirebaseService.getUserProfile(u.uid);
       
@@ -176,35 +198,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateSyncTime = () => {
+    setLastSyncTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  };
+
   // Firebase Subscriptions
   useEffect(() => {
-    if (!user) return;
+    if (!user || state.settings.firebaseSyncDisabled) return;
 
     const unsubT = FirebaseService.subscribeToCollection(`users/${user.uid}/transactions`, (transactions) => {
       setState(s => ({ ...s, transactions: transactions.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()) }));
+      updateSyncTime();
     });
     const unsubG = FirebaseService.subscribeToCollection(`users/${user.uid}/goals`, (goals) => {
       setState(s => ({ ...s, goals }));
+      updateSyncTime();
     });
     const unsubR = FirebaseService.subscribeToCollection(`users/${user.uid}/recurring_transactions`, (recurring) => {
       setState(s => ({ ...s, recurring }));
+      updateSyncTime();
     });
     const unsubN = FirebaseService.subscribeToCollection(`users/${user.uid}/net_worth`, (netWorthSnapshots) => {
       setState(s => ({ ...s, netWorthSnapshots }));
+      updateSyncTime();
     });
     const unsubL = FirebaseService.subscribeToCollection(`users/${user.uid}/loans`, (loans) => {
       setState(s => ({ ...s, loans }));
+      updateSyncTime();
     });
     const unsubLP = FirebaseService.subscribeToCollection(`users/${user.uid}/loan_repayments`, (loanRepayments) => {
       setState(s => ({ ...s, loanRepayments }));
+      updateSyncTime();
     });
     const unsubC = FirebaseService.subscribeToCollection(`users/${user.uid}/categories`, (categories) => {
       if (categories.length > 0) {
         setState(s => ({ ...s, categories }));
+        updateSyncTime();
       }
     });
     const unsubTR = FirebaseService.subscribeToCollection(`users/${user.uid}/tax_reminders`, (taxReminders) => {
       setState(s => ({ ...s, taxReminders }));
+      updateSyncTime();
     });
 
     return () => {
@@ -217,45 +251,64 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       unsubC();
       unsubTR();
     };
-  }, [user]);
+  }, [user, state.settings.firebaseSyncDisabled]);
 
-  // Persistent local save if not logged in
+  // Persistent local save if not logged in OR if sync is disabled
   useEffect(() => {
-    if (!user) {
+    if (!user || state.settings.firebaseSyncDisabled) {
       StorageService.save(state);
     }
-  }, [state, user]);
+  }, [state, user, state.settings.firebaseSyncDisabled]);
 
   const signIn = async () => {
     clearNotification();
     try {
+      if (Capacitor.isNativePlatform()) {
+        showNotification(
+          "Android Sign-In Setup",
+          "Third-party popups are restricted in native builds. Please use 'Sign In with Email' for instant, zero-setup sign-in! To enable Google, configure your SHA1 Key (06:23:A8:04:8C:04:96:5E:5F:81:32:C7:87:BB:9E:64:CD:1A:B3:13) and Whitelist 'localhost' in your Firebase Console Authorized Domains."
+        );
+        return;
+      }
       const result = await signInWithPopup(auth, googleProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       if (credential?.accessToken) {
         setAccessToken(credential.accessToken);
       }
     } catch (error: any) {
-      showNotification("Sign-In Error", error.message);
+      if (error.message && error.message.includes("operation-not-supported")) {
+        showNotification("Sign-In Info", "This sign-in method is not supported inside standard WebViews. Please use the secure 'Sign In with Email' login variant!");
+      } else {
+        showNotification("Sign-In Error", error.message);
+      }
     }
   };
 
   const signInWithFacebook = async () => {
     clearNotification();
     try {
-      await signInWithPopup(auth, facebookProvider);
+      if (Capacitor.isNativePlatform()) {
+        showNotification(
+          "Android Sign-In Setup",
+          "Third-party popups are restricted in native builds. Please use 'Sign In with Email' for instant, zero-setup sign-in!"
+        );
+        return;
+      }
+      const result = await signInWithPopup(auth, facebookProvider);
+      const credential = FacebookAuthProvider.credentialFromResult(result);
+      if (credential?.accessToken) {
+        setAccessToken(credential.accessToken);
+      }
     } catch (error: any) {
-      showNotification("Sign-In Error", error.message);
+      if (error.message && error.message.includes("operation-not-supported")) {
+        showNotification("Sign-In Info", "This sign-in method is not supported inside standard WebViews. Please use the secure 'Sign In with Email' login variant!");
+      } else {
+        showNotification("Sign-In Error", error.message);
+      }
     }
   };
 
-  const signInWithApple = async () => {
-    clearNotification();
-    try {
-      await signInWithPopup(auth, appleProvider);
-    } catch (error: any) {
-      showNotification("Sign-In Error", error.message);
-    }
-  };
+
 
   const signInWithEmail = async (email: string) => {
     clearNotification();
@@ -265,9 +318,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         handleCodeInApp: true,
       });
       window.localStorage.setItem('emailForSignIn', email);
-      showNotification("Success", "Magic link sent! Check your email to complete the login.");
     } catch (error: any) {
       showNotification("Sign-In Error", error.message);
+    }
+  };
+
+  const signInWithPassword = async (email: string, password: string) => {
+    clearNotification();
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error: any) {
+      showNotification("Sign-In Error", error.message);
+      throw error;
+    }
+  };
+
+  const signUpWithPassword = async (email: string, password: string) => {
+    clearNotification();
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } catch (error: any) {
+      showNotification("Registration Error", error.message);
+      throw error;
     }
   };
 
@@ -292,7 +364,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addTransaction = async (t: Omit<Transaction, 'id'>) => {
     try {
-      if (user) {
+      if (user && !state.settings.firebaseSyncDisabled) {
         const newId = Math.random().toString(36).substring(2, 9);
         await FirebaseService.saveDocument(`users/${user.uid}/transactions`, newId, t);
       } else {
@@ -306,7 +378,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateTransaction = (id: string, updates: Partial<Transaction>) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, updates);
     }
     setState(s => ({
@@ -316,14 +388,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTransaction = (id: string) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.deleteDocument(`users/${user.uid}/transactions`, id);
     }
     setState(s => ({ ...s, transactions: s.transactions.filter(t => t.id !== id) }));
   };
   
   const bulkDeleteTransactions = (ids: string[]) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       ids.forEach(id => FirebaseService.deleteDocument(`users/${user.uid}/transactions`, id));
     }
     setState(s => ({ 
@@ -333,7 +405,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const bulkUpdateTransactions = (ids: string[], updates: Partial<Transaction>) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       ids.forEach(id => FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, updates));
     }
     setState(s => ({
@@ -344,7 +416,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addGoal = (g: Omit<Goal, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/goals`, newId, g);
     } else {
       const newG = { ...g, id: newId } as Goal;
@@ -353,7 +425,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateGoal = (id: string, updates: Partial<Goal>) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/goals`, id, updates);
     }
     setState(s => ({
@@ -363,7 +435,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteGoal = (id: string) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.deleteDocument(`users/${user.uid}/goals`, id);
     }
     setState(s => ({ ...s, goals: s.goals.filter(g => g.id !== id) }));
@@ -371,7 +443,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addRecurring = (r: Omit<RecurringTransaction, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/recurring_transactions`, newId, r);
     } else {
       const newR = { ...r, id: newId } as RecurringTransaction;
@@ -380,7 +452,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteRecurring = (id: string) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.deleteDocument(`users/${user.uid}/recurring_transactions`, id);
     }
     setState(s => ({ ...s, recurring: s.recurring.filter(r => r.id !== id) }));
@@ -388,7 +460,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addNetWorthSnapshot = (snapshot: Omit<NetWorthSnapshot, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/net_worth`, newId, snapshot);
     } else {
       const newS = { ...snapshot, id: newId };
@@ -396,12 +468,91 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateSettings = (updates: Partial<AppState['settings']>) => {
-    const newSettings = { ...state.settings, ...updates };
-    if (user) {
-      FirebaseService.saveUserProfile(user.uid, updates);
+  const pushLocalDataToFirebase = async (uid: string, curState: AppState) => {
+    // 1. User profile settings
+    const { firebaseSyncDisabled, ...profileSettings } = curState.settings;
+    await FirebaseService.saveUserProfile(uid, {
+      ...profileSettings,
+      tags: curState.tags || []
+    });
+
+    // 2. Categories
+    if (curState.categories) {
+      for (const cat of curState.categories) {
+        const { id, ...data } = cat;
+        await FirebaseService.saveDocument(`users/${uid}/categories`, id, data);
+      }
     }
+
+    // 3. Transactions
+    if (curState.transactions) {
+      for (const t of curState.transactions) {
+        const { id, ...data } = t;
+        await FirebaseService.saveDocument(`users/${uid}/transactions`, id, data);
+      }
+    }
+
+    // 4. Goals
+    if (curState.goals) {
+      for (const g of curState.goals) {
+        const { id, ...data } = g;
+        await FirebaseService.saveDocument(`users/${uid}/goals`, id, data);
+      }
+    }
+
+    // 5. Recurring transactions
+    if (curState.recurring) {
+      for (const r of curState.recurring) {
+        const { id, ...data } = r;
+        await FirebaseService.saveDocument(`users/${uid}/recurring_transactions`, id, data);
+      }
+    }
+
+    // 6. Loans
+    if (curState.loans) {
+      for (const l of curState.loans) {
+        const { id, ...data } = l;
+        await FirebaseService.saveDocument(`users/${uid}/loans`, id, data);
+      }
+    }
+
+    // 7. Loan Repayments
+    if (curState.loanRepayments) {
+      for (const lr of curState.loanRepayments) {
+        const { id, ...data } = lr;
+        await FirebaseService.saveDocument(`users/${uid}/loan_repayments`, id, data);
+      }
+    }
+
+    // 8. Tax Reminders
+    if (curState.taxReminders) {
+      for (const tr of curState.taxReminders) {
+        const { id, ...data } = tr;
+        await FirebaseService.saveDocument(`users/${uid}/tax_reminders`, id, data);
+      }
+    }
+  };
+
+  const updateSettings = async (updates: Partial<AppState['settings']>) => {
+    const previousDisabled = state.settings.firebaseSyncDisabled;
+    const newSettings = { ...state.settings, ...updates };
+    
     setState(s => ({ ...s, settings: newSettings }));
+
+    if (user) {
+      if (previousDisabled && !newSettings.firebaseSyncDisabled) {
+        showNotification("Cloud Synchronization", "Syncing all local updates to your Firebase cloud database... Please wait, this may take a moment.");
+        try {
+          await pushLocalDataToFirebase(user.uid, { ...state, settings: newSettings });
+          showNotification("Sync Complete", "Synchronization successful! All your local data has been seamlessly updated and stored securely in the cloud.");
+        } catch (error: any) {
+          console.error("Cloud synchronization failed:", error);
+          showNotification("Sync Alert", `We couldn't push some changes to the cloud automatically: ${error.message}. Real-time synchronization is still active.`);
+        }
+      } else if (!newSettings.firebaseSyncDisabled) {
+        FirebaseService.saveUserProfile(user.uid, updates);
+      }
+    }
   };
 
   const addMember = (m: Omit<HouseholdMember, 'id'>) => {
@@ -421,7 +572,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
   
   const updateCategory = (id: string, updates: Partial<Category>) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/categories`, id, updates);
     }
     setState(s => ({
@@ -443,7 +594,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const currentTags = state.tags || [];
     if (normalized && !currentTags.includes(normalized)) {
       const newTags = [...currentTags, normalized];
-      if (user) {
+      if (user && !state.settings.firebaseSyncDisabled) {
         FirebaseService.saveUserProfile(user.uid, { tags: newTags });
       }
       setState(s => ({ ...s, tags: newTags }));
@@ -452,7 +603,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const removeTag = (tag: string) => {
     const newTags = (state.tags || []).filter(t => t !== tag);
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveUserProfile(user.uid, { tags: newTags });
     }
     setState(s => ({ ...s, tags: newTags }));
@@ -460,7 +611,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addTaxReminder = (r: Omit<TaxReminder, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/tax_reminders`, newId, r);
     } else {
       const newR = { ...r, id: newId } as TaxReminder;
@@ -469,7 +620,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateTaxReminder = (id: string, updates: Partial<TaxReminder>) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/tax_reminders`, id, updates);
     }
     setState(s => ({
@@ -479,7 +630,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTaxReminder = (id: string) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.deleteDocument(`users/${user.uid}/tax_reminders`, id);
     }
     setState(s => ({ ...s, taxReminders: (s.taxReminders || []).filter(r => r.id !== id) }));
@@ -491,7 +642,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   
   const addLoan = (l: Omit<Loan, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/loans`, newId, l);
     } else {
       const newL = { ...l, id: newId } as Loan;
@@ -500,7 +651,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateLoan = (id: string, updates: Partial<Loan>) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/loans`, id, updates);
     }
     setState(s => ({
@@ -510,7 +661,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteLoan = (id: string) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.deleteDocument(`users/${user.uid}/loans`, id);
     }
     setState(s => ({
@@ -522,7 +673,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addLoanRepayment = (r: Omit<LoanRepayment, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.saveDocument(`users/${user.uid}/loan_repayments`, newId, r);
     } else {
       const newR = { ...r, id: newId } as LoanRepayment;
@@ -531,7 +682,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteLoanRepayment = (id: string) => {
-    if (user) {
+    if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.deleteDocument(`users/${user.uid}/loan_repayments`, id);
     }
     setState(s => ({
@@ -582,13 +733,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loanRepayments: state.loanRepayments || [],
       user,
       loading,
+      isLocalMode,
+      enableLocalMode,
       notificationError,
       notificationTitle,
       accessToken,
       signIn,
-      signInWithEmail,
       signInWithFacebook,
-      signInWithApple,
+      signInWithEmail,
+      signInWithPassword,
+      signUpWithPassword,
       logout,
       showNotification,
       clearNotification,
@@ -622,7 +776,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addLoanRepayment,
       deleteLoanRepayment,
       backupToDrive,
-      restoreFromDrive
+      restoreFromDrive,
+      lastSyncTime
     }}>
       {children}
     </AppContext.Provider>
