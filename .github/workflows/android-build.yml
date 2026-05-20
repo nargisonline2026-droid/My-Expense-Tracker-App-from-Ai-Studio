@@ -41,6 +41,9 @@ jobs:
       - name: Make gradlew executable (android dir)
         run: chmod +x ./android/gradlew
 
+      - name: Clean Gradle cache
+        run: ./gradlew clean
+
       - name: Build Debug APK
         run: |
           cd android
