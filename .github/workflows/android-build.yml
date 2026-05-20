@@ -45,13 +45,13 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --refresh-dependencies --stacktrace
 
       - name: Build Release Bundle (AAB)
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease --stacktrace
+          ./gradlew bundleRelease --refresh-dependencies --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -66,3 +66,6 @@ jobs:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+          
+          
+
