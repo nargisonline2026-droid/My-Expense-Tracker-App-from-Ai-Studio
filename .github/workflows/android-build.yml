@@ -28,33 +28,32 @@ jobs:
       - name: Build Web Project
         run: npm run build
 
-      - name: Set up JDK 21
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'temurin'
           cache: 'gradle'
 
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Make gradlew executable (android dir)
-        run: chmod +x ./android/gradlew
-
-      - name: Clean Gradle cache
-        run: ./gradlew clean
+      - name: Get Signing Report (SHA-1 Fingerprint)
+        run: |
+          cd android
+          ./gradlew signingReport
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --refresh-dependencies --stacktrace
+          ./gradlew assembleDebug --stacktrace
 
       - name: Build Release Bundle (AAB)
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease --refresh-dependencies --stacktrace
+          ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -69,6 +68,3 @@ jobs:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
-          
-          
-

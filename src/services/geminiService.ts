@@ -109,33 +109,6 @@ export async function getForecast(state: AppState): Promise<ForecastResult | nul
   }
 }
 
-export async function scanReceipt(file: File): Promise<any> {
-    // Convert file to base64
-    const base64Data = await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve((reader.result as string).split(',')[1]);
-      reader.readAsDataURL(file);
-    });
-  
-    try {
-      const response = await fetch("/api/ai/scan-receipt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: base64Data, mimeType: file.type }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || `Server error: ${response.status}`);
-      }
-      
-      return await response.json();
-    } catch (error) {
-      console.error("AI Receipt Scan failed:", error);
-      return null;
-    }
-  }
-  
   export async function detectAnomalies(transactions: Transaction[]) {
   const summary = (transactions || []).slice(-20).map(t => `${t.date}: ${t.amount} (${t.category})`).join('\n');
   

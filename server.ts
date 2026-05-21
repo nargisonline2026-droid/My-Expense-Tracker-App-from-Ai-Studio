@@ -201,39 +201,6 @@ app.post("/api/ai/anomalies", async (req, res) => {
   }
 });
 
-app.post("/api/ai/scan-receipt", async (req, res) => {
-  try {
-    const { image, mimeType } = req.body;
-    
-    const prompt = `Extract financial data from this receipt image. 
-      Return ONLY a JSON object with: 
-      "merchantName", "amount" (number), "date" (YYYY-MM-DD), "category" (Food, Transport, Utilities, Entertainment, Housing, Health, Shopping, Salary, Other), and "notes".`;
-
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: {
-        parts: [
-          { inlineData: { data: image, mimeType: mimeType || "image/jpeg" } },
-          { text: prompt }
-        ]
-      },
-      config: {
-        responseMimeType: "application/json",
-      }
-    }));
-
-    const text = response.text;
-    if (!text) throw new Error("Empty AI response");
-    res.json(JSON.parse(text));
-  } catch (error: any) {
-    console.error("AI Receipt Scan failed:", error);
-    if (error.status === 429 || (error.message && error.message.toLowerCase().includes("quota"))) {
-      return res.status(429).json({ error: "AI service quota exceeded. High-volume receipt scanning may require a paid Gemini API key." });
-    }
-    res.status(500).json({ error: "Failed to scan receipt" });
-  }
-});
-
 // Vite middleware for development
 async function setupServer() {
   if (process.env.NODE_ENV !== "production") {

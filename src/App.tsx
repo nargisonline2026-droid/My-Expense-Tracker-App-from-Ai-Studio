@@ -13,14 +13,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
-  Camera,
   LogIn, 
   LogOut,
   Loader2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
-import { scanReceipt } from './services/geminiService';
 import { Dashboard } from './components/Dashboard';
 import { Transactions } from './components/Transactions';
 import { Budgets } from './components/Budgets';
@@ -44,9 +42,6 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isGlobalModalOpen, setIsGlobalModalOpen] = useState(false);
-  const [isScanning, setIsScanning] = useState(false);
-  const [scanResult, setScanResult] = useState<any>(null);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [showBypass, setShowBypass] = useState(false);
 
   useEffect(() => {
@@ -60,6 +55,8 @@ export default function App() {
     }
   }, [loading]);
 
+  const [prefilledData, setPrefilledData] = useState<any>(null);
+
   useEffect(() => {
     const handleSetTab = (e: any) => {
       if (e.detail) {
@@ -67,13 +64,13 @@ export default function App() {
       }
     };
     const handleOpen = (e: any) => {
-      setScanResult(e.detail?.transaction || null);
+      setPrefilledData(e.detail?.transaction || null);
       setIsGlobalModalOpen(true);
     };
     const handleKeydown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
         e.preventDefault();
-        setScanResult(null);
+        setPrefilledData(null);
         setIsGlobalModalOpen(true);
       }
     };
@@ -86,28 +83,6 @@ export default function App() {
       window.removeEventListener('keydown', handleKeydown);
     };
   }, []);
-
-  const handleScanReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsScanning(true);
-    try {
-      const result = await scanReceipt(file);
-      if (result) {
-        setScanResult(result);
-        setIsGlobalModalOpen(true);
-      } else {
-        throw new Error("No data could be extracted from this receipt.");
-      }
-    } catch (error: any) {
-      console.error("Scan failed:", error);
-      showNotification("AI Service Error", error.message || "Failed to scan receipt. Please try again.");
-    } finally {
-      setIsScanning(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
 
   const navigation = [
     { id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
@@ -464,22 +439,13 @@ export default function App() {
              )}
 
              <div className="flex items-center gap-2">
-               <button 
-                 onClick={() => fileInputRef.current?.click()}
-                 disabled={isScanning}
-                 className="btn-secondary flex h-10 w-10 md:w-auto md:px-4 items-center justify-center rounded-xl"
-                 title="Scan Receipt"
-               >
-                 {isScanning ? <Loader2 size={16} className="animate-spin" /> : <Camera size={18} />}
-                 <span className="text-xs uppercase tracking-wider font-bold hidden md:inline ml-2">Scan</span>
-               </button>
-               
+
                <button 
                  id="new-entry-button"
                  className="flex h-10 w-10 items-center justify-center bg-primary text-surface-50 rounded-xl hover:bg-primary/90 active:scale-95 transition-all shadow-sm"
                  title="Add Record"
                  onClick={() => {
-                   setScanResult(null);
+                   setPrefilledData(null);
                    setIsGlobalModalOpen(true);
                  }}
                >
@@ -532,7 +498,7 @@ export default function App() {
                 key={item.id}
                 onClick={() => {
                   if (item.id === 'new') {
-                    setScanResult(null);
+                    setPrefilledData(null);
                     setIsGlobalModalOpen(true);
                   } else {
                     setActiveTab(item.id as Tab);
@@ -567,10 +533,10 @@ export default function App() {
             <TransactionModal 
               onClose={() => {
                 setIsGlobalModalOpen(false);
-                setScanResult(null);
+                setPrefilledData(null);
               }} 
               transaction={null}
-              initialData={scanResult}
+              initialData={prefilledData}
             />
           )}
         </AnimatePresence>
