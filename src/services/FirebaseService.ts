@@ -41,17 +41,50 @@ export interface FirestoreErrorInfo {
   }
 }
 
+function checkIsOffline(error: any, errorMessage: string = '', errorCode: string = ''): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return true;
+  }
+
+  const errStr = String(error || '').toLowerCase();
+  const msgStr = (errorMessage || error?.message || '').toLowerCase();
+  const codeStr = (errorCode || error?.code || '').toLowerCase();
+  
+  let jsonStr = '';
+  try {
+    jsonStr = JSON.stringify(error).toLowerCase();
+  } catch (e) {
+    // ignore
+  }
+
+  return (
+    msgStr.includes('offline') || 
+    msgStr.includes('network-error') || 
+    msgStr.includes('unavailable') ||
+    msgStr.includes('failed-precondition') ||
+    codeStr.includes('offline') ||
+    codeStr.includes('network') ||
+    codeStr === 'unavailable' ||
+    codeStr === 'failed-precondition' ||
+    errStr.includes('offline') ||
+    errStr.includes('network') ||
+    errStr.includes('unavailable') ||
+    errStr.includes('failed-precondition') ||
+    jsonStr.includes('offline') ||
+    jsonStr.includes('network') ||
+    jsonStr.includes('unavailable') ||
+    jsonStr.includes('failed-precondition') ||
+    jsonStr.includes('client is offline') ||
+    jsonStr.includes('failed to get document because the client is offline')
+  );
+}
+
 function handleFirestoreError(error: any, operationType: OperationType, path: string | null) {
   const errorMessage = error?.message || (error instanceof Error ? error.message : String(error));
   const errorCode = error?.code || '';
   
   // Check if it's an offline error
-  const isOffline = errorCode === 'unavailable' ||
-                    errorCode === 'failed-precondition' ||
-                    errorMessage.toLowerCase().includes('offline') || 
-                    errorMessage.toLowerCase().includes('network-error') || 
-                    errorMessage.toLowerCase().includes('unavailable') ||
-                    !navigator.onLine;
+  const isOffline = checkIsOffline(error, errorMessage, errorCode);
 
   const errInfo: FirestoreErrorInfo = {
     error: errorMessage,
@@ -102,9 +135,7 @@ export const FirebaseService = {
     } catch (error: any) {
       const errorCode = error?.code || '';
       const errorMessage = error?.message || '';
-      const isOffline = errorCode === 'unavailable' || 
-                        errorMessage.toLowerCase().includes('offline') || 
-                        !navigator.onLine;
+      const isOffline = checkIsOffline(error, errorMessage, errorCode);
       
       if (isOffline) {
         console.warn('Sync Profile: Offline, using local cache or ignoring.', errorMessage || errorCode);
@@ -141,7 +172,7 @@ export const FirebaseService = {
     return onSnapshot(q, (snap) => {
       callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, collectionPath);
+      console.warn(`Firestore subscription offline or pending permission for ${collectionPath}:`, error.message || error);
     });
   },
 

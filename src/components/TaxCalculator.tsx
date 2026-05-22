@@ -71,6 +71,11 @@ const NEXT_SLABS = [
 
 export function TaxCalculator() {
   const { settings, taxReminders, addTaxReminder, updateTaxReminder, deleteTaxReminder } = useApp();
+  const [isMounted, setIsMounted] = useState(false);
+  
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
   
   // Basic State
   const [category, setCategory] = useState<TaxPayerCategory>(TaxPayerCategory.MALE);
@@ -536,72 +541,74 @@ export function TaxCalculator() {
               {/* Detailed Bracket Utilization Chart */}
               <div className="space-y-6">
                 <p className="text-[10px] font-black text-surface-500 uppercase tracking-widest px-1">Per-Bracket Utilization Impact</p>
-                <div className="h-[400px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      layout="vertical"
-                      data={calculations.slabBreakdown.map(s => ({
-                        name: s.label,
-                        utilized: s.amount,
-                        remaining: s.limit === Infinity ? 0 : Math.max(0, s.limit - s.amount),
-                        rate: s.rate,
-                        tax: s.tax
-                      }))}
-                      margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
-                      barSize={32}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-                      <XAxis type="number" hide />
-                      <YAxis 
-                        dataKey="name" 
-                        type="category" 
-                        fontSize={10} 
-                        fontWeight={900}
-                        axisLine={false}
-                        tickLine={false}
-                        width={120}
-                        tick={{ fill: '#64748B', fontFamily: 'Inter' }}
-                      />
-                      <Tooltip 
-                        cursor={{ fill: 'transparent' }} 
-                        content={({ active, payload }) => {
-                          if (active && payload && payload.length) {
-                            const data = payload[0].payload;
-                            return (
-                              <div className="bg-surface-900 p-4 rounded-2xl shadow-2xl border border-white/10 text-white space-y-2">
-                                <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">{data.name}</p>
-                                <div className="flex justify-between gap-8">
-                                  <span className="text-xs font-bold text-white/60 text-[10px] uppercase">Utilized</span>
-                                  <span className="text-sm font-black">{formatCurrency(data.utilized, settings.currency)}</span>
+                <div className="h-[400px] w-full min-w-0">
+                  {isMounted && (
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                      <BarChart
+                        layout="vertical"
+                        data={calculations.slabBreakdown.map(s => ({
+                          name: s.label,
+                          utilized: s.amount,
+                          remaining: s.limit === Infinity ? 0 : Math.max(0, s.limit - s.amount),
+                          rate: s.rate,
+                          tax: s.tax
+                        }))}
+                        margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
+                        barSize={32}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
+                        <XAxis type="number" hide />
+                        <YAxis 
+                          dataKey="name" 
+                          type="category" 
+                          fontSize={10} 
+                          fontWeight={900}
+                          axisLine={false}
+                          tickLine={false}
+                          width={120}
+                          tick={{ fill: '#64748B', fontFamily: 'Inter' }}
+                        />
+                        <Tooltip 
+                          cursor={{ fill: 'transparent' }} 
+                          content={({ active, payload }) => {
+                            if (active && payload && payload.length) {
+                              const data = payload[0].payload;
+                              return (
+                                <div className="bg-surface-900 p-4 rounded-2xl shadow-2xl border border-white/10 text-white space-y-2">
+                                  <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">{data.name}</p>
+                                  <div className="flex justify-between gap-8">
+                                    <span className="text-xs font-bold text-white/60 text-[10px] uppercase">Utilized</span>
+                                    <span className="text-sm font-black">{formatCurrency(data.utilized, settings.currency)}</span>
+                                  </div>
+                                  <div className="flex justify-between gap-8">
+                                    <span className="text-xs font-bold text-white/60 text-[10px] uppercase">Bracket Tax</span>
+                                    <span className="text-sm font-black text-white">{formatCurrency(data.tax, settings.currency)}</span>
+                                  </div>
+                                  <div className="pt-2 border-t border-white/10 flex justify-between items-center">
+                                     <span className="text-[9px] font-black bg-white/10 px-2 py-0.5 rounded uppercase tracking-widest">{data.rate}% Rate</span>
+                                  </div>
                                 </div>
-                                <div className="flex justify-between gap-8">
-                                  <span className="text-xs font-bold text-white/60 text-[10px] uppercase">Bracket Tax</span>
-                                  <span className="text-sm font-black text-white">{formatCurrency(data.tax, settings.currency)}</span>
-                                </div>
-                                <div className="pt-2 border-t border-white/10 flex justify-between items-center">
-                                   <span className="text-[9px] font-black bg-white/10 px-2 py-0.5 rounded uppercase tracking-widest">{data.rate}% Rate</span>
-                                </div>
-                              </div>
-                            );
-                          }
-                          return null;
-                        }}
-                      />
-                      <Bar dataKey="utilized" stackId="a" radius={[0, 0, 0, 0]}>
-                        {calculations.slabBreakdown.map((entry, index) => (
-                          <Cell 
-                            key={`cell-${index}`} 
-                            fill={
-                              entry.rate === 0 ? "#94A3B8" : 
-                              entry.rate === 5 ? "#10B981" : 
-                              "#0F172A"
-                            } 
-                          />
-                        ))}
-                      </Bar>
-                      <Bar dataKey="remaining" stackId="a" fill="#F1F5F9" radius={[0, 16, 16, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                              );
+                            }
+                            return null;
+                          }}
+                        />
+                        <Bar dataKey="utilized" stackId="a" radius={[0, 0, 0, 0]}>
+                          {calculations.slabBreakdown.map((entry, index) => (
+                            <Cell 
+                              key={`cell-${index}`} 
+                              fill={
+                                entry.rate === 0 ? "#94A3B8" : 
+                                entry.rate === 5 ? "#10B981" : 
+                                "#0F172A"
+                              } 
+                            />
+                          ))}
+                        </Bar>
+                        <Bar dataKey="remaining" stackId="a" fill="#F1F5F9" radius={[0, 16, 16, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
               </div>
 

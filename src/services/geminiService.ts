@@ -1,10 +1,10 @@
 import { Transaction, Category, AppState, Goal } from "../types";
 
 export async function getCategorizationSuggestion(description: string, categories: Category[]) {
-  if (!description) return null;
+  const finalDesc = (description || "").trim() || "general transaction";
   
   // Cache check
-  const cacheKey = `cat-suggest-${description.toLowerCase().trim()}`;
+  const cacheKey = `cat-suggest-${finalDesc.toLowerCase().trim()}`;
   const cached = localStorage.getItem(cacheKey);
   if (cached) return cached;
 
@@ -12,7 +12,7 @@ export async function getCategorizationSuggestion(description: string, categorie
     const response = await fetch("/api/ai/categorize", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description, categories: categories.map(c => c.name) }),
+      body: JSON.stringify({ description: finalDesc, categories: categories.map(c => c.name) }),
     });
     
     if (!response.ok) {

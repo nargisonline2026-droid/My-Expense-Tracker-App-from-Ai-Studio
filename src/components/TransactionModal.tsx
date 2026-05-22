@@ -45,15 +45,12 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
 
   const getAISuggestion = useCallback(async (notes: string) => {
-    if (!notes || notes.length < 3) {
-      setSuggestedCategory(null);
-      return;
-    }
+    const finalNotes = (notes || "").trim() || `${formData.type} transaction`;
     
     setIsSuggesting(true);
     setAiError(null);
     try {
-      const suggestion = await getCategorizationSuggestion(notes, categories);
+      const suggestion = await getCategorizationSuggestion(finalNotes, categories);
       if (suggestion) {
         const matched = categories.find(c => c.name.toLowerCase() === suggestion.toLowerCase());
         if (matched && matched.name !== formData.category) {
@@ -71,7 +68,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
     } finally {
       setIsSuggesting(false);
     }
-  }, [categories, formData.category]);
+  }, [categories, formData.category, formData.type]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -97,11 +94,11 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
   };
 
   const handleSuggestCategory = async () => {
-    if (!formData.notes) return;
+    const finalNotes = (formData.notes || "").trim() || `${formData.type} transaction`;
     setIsSuggesting(true);
     setAiError(null);
     try {
-      const suggestion = await getCategorizationSuggestion(formData.notes, categories);
+      const suggestion = await getCategorizationSuggestion(finalNotes, categories);
       if (suggestion) {
         const matched = categories.find(c => c.name.toLowerCase() === suggestion.toLowerCase());
         if (matched) setFormData(s => ({ ...s, category: matched.name }));
@@ -308,7 +305,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                   <button 
                     type="button"
                     onClick={handleSuggestCategory}
-                    disabled={isSuggesting || !formData.notes}
+                    disabled={isSuggesting}
                     className="text-[9px] font-black text-primary flex items-center gap-1.5 hover:bg-primary/5 px-2 py-1 rounded transition-all disabled:opacity-50 uppercase tracking-widest"
                   >
                     <Sparkles size={10} strokeWidth={3} />

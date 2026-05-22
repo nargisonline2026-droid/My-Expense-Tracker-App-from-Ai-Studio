@@ -32,10 +32,15 @@ import ReactMarkdown from 'react-markdown';
 
 export function Dashboard() {
   const { transactions, categories, recurring, settings } = useApp();
+  const [isMounted, setIsMounted] = useState(false);
   const [aiInsights, setAiInsights] = useState<string | null>(null);
   const [anomalies, setAnomalies] = useState<string | null>(null);
   const [loadingAI, setLoadingAI] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const monthTransactions = transactions.filter(t => t.date.startsWith(selectedMonth));
   
@@ -222,31 +227,33 @@ export function Dashboard() {
                 <button className="flex-1 md:flex-none px-4 py-1.5 text-surface-500 text-[10px] font-bold uppercase tracking-wider rounded-lg">Forecast</button>
               </div>
             </div>
-            <div className="h-[280px] md:h-[350px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={last6Months}>
-                  <XAxis 
-                    dataKey="month" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 9, fill: 'var(--color-surface-400)', fontWeight: 700 }} 
-                    dy={10} 
-                  />
-                  <YAxis 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fontSize: 9, fill: 'var(--color-surface-400)', fontWeight: 700 }} 
-                  />
-                  <Tooltip 
-                    cursor={{ fill: 'var(--color-surface-200)', radius: 6 }}
-                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '10px', background: 'var(--color-surface-100)' }}
-                    itemStyle={{ fontSize: '10px', fontWeight: '700' }}
-                    labelStyle={{ fontSize: '9px', color: 'var(--color-surface-500)', marginBottom: '6px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-                  />
-                  <Bar dataKey="income" fill="var(--color-primary)" radius={[4, 4, 0, 0]} barSize={24} />
-                  <Bar dataKey="expense" fill="var(--color-surface-300)" radius={[4, 4, 0, 0]} barSize={24} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="h-[280px] md:h-[350px] w-full min-w-0">
+              {isMounted && (
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                  <BarChart data={last6Months}>
+                    <XAxis 
+                      dataKey="month" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 9, fill: 'var(--color-surface-400)', fontWeight: 700 }} 
+                      dy={10} 
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 9, fill: 'var(--color-surface-400)', fontWeight: 700 }} 
+                    />
+                    <Tooltip 
+                      cursor={{ fill: 'var(--color-surface-200)', radius: 6 }}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '10px', background: 'var(--color-surface-100)' }}
+                      itemStyle={{ fontSize: '10px', fontWeight: '700' }}
+                      labelStyle={{ fontSize: '9px', color: 'var(--color-surface-500)', marginBottom: '6px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                    />
+                    <Bar dataKey="income" fill="var(--color-primary)" radius={[4, 4, 0, 0]} barSize={24} />
+                    <Bar dataKey="expense" fill="var(--color-surface-300)" radius={[4, 4, 0, 0]} barSize={24} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </section>
 
@@ -261,27 +268,29 @@ export function Dashboard() {
                   <p className="text-[9px] font-bold text-surface-500 uppercase tracking-wider">Weight Distribution</p>
                 </div>
               </div>
-              <div className="h-[240px] md:h-[280px] relative">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categorySpending}
-                      innerRadius="75%"
-                      outerRadius="95%"
-                      paddingAngle={4}
-                      cornerRadius={6}
-                      dataKey="value"
-                    >
-                      {categorySpending.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
-                      ))}
-                    </Pie>
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '10px', background: 'var(--color-surface-200)' }}
-                      itemStyle={{ fontSize: '10px', fontWeight: 700 }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div className="h-[240px] md:h-[280px] relative min-w-0">
+                {isMounted && (
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                    <PieChart>
+                      <Pie
+                        data={categorySpending}
+                        innerRadius="75%"
+                        outerRadius="95%"
+                        paddingAngle={4}
+                        cornerRadius={6}
+                        dataKey="value"
+                      >
+                        {categorySpending.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
+                        ))}
+                      </Pie>
+                      <Tooltip 
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '10px', background: 'var(--color-surface-200)' }}
+                        itemStyle={{ fontSize: '10px', fontWeight: 700 }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                   <span className="text-[8px] text-surface-500 font-bold uppercase tracking-wider mb-0.5">Total</span>
                   <span className="text-xl md:text-2xl font-black text-surface-900">-{formatCurrency(totalExpenses, settings.currency).split('.')[0]}</span>

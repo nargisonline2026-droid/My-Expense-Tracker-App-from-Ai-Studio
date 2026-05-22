@@ -1,19 +1,47 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppState, Transaction, Goal, RecurringTransaction, NetWorthSnapshot, Category, HouseholdMember, TaxReminder, ExchangeRate, Loan, LoanRepayment } from '../types';
 import { StorageService } from '../services/storageService';
+import { DEFAULT_MEMBERS } from '../constants';
 import { Capacitor } from '@capacitor/core';
 import { auth, googleProvider, facebookProvider } from '../lib/firebase';
 import { User, onAuthStateChanged, signInWithPopup, signInWithEmailLink, isSignInWithEmailLink, sendSignInLinkToEmail, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, FacebookAuthProvider } from 'firebase/auth';
 import { FirebaseService } from '../services/FirebaseService';
 import { DriveService } from '../services/driveService';
 
+export interface ToastMessage {
+  id: string;
+  message: string;
+  type: 'success' | 'error' | 'info' | 'warning';
+  title?: string;
+  duration?: number;
+}
+
+export interface MonetizationConfig {
+  enabled: boolean;
+  networks: ('adsense' | 'unity' | 'facebook' | 'applovin')[];
+  placement: 'bottom' | 'sidebar' | 'both';
+  impressions: number;
+  clicks: number;
+  earnings: number;
+  cpc: number;
+  autoSimulate: boolean;
+}
+
 interface AppContextType extends AppState {
   user: User | null;
+  isAdmin: boolean;
   loading: boolean;
   isLocalMode: boolean;
+  monetization: MonetizationConfig;
+  updateMonetization: (updates: Partial<MonetizationConfig>) => void;
+  triggerSimulatedAdImpression: () => void;
+  triggerSimulatedAdClick: () => void;
   enableLocalMode: (enabled: boolean) => void;
   notificationError: string | null;
   notificationTitle: string | null;
+  toasts: ToastMessage[];
+  addToast: (message: string, type: 'success' | 'error' | 'info' | 'warning', duration?: number, title?: string) => void;
+  removeToast: (id: string) => void;
   signIn: () => Promise<void>;
   signInWithFacebook: () => Promise<void>;
   signInWithEmail: (email: string) => Promise<void>;
@@ -60,6 +88,31 @@ interface AppContextType extends AppState {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+const getCleanUserProfile = (settings: any, email: string, tags: string[]) => {
+  const clean: any = {
+    email: email || '',
+    currency: settings.currency || 'USD',
+    theme: (settings.theme === 'dark' || settings.theme === 'light') ? settings.theme : 'light',
+    members: Array.isArray(settings.members) ? settings.members.map((m: any) => ({
+      id: String(m.id || ''),
+      name: String(m.name || ''),
+      color: String(m.color || ''),
+    })) : DEFAULT_MEMBERS,
+    taxRates: Array.isArray(settings.taxRates) ? settings.taxRates.map((t: any) => ({
+      id: String(t.id || ''),
+      name: String(t.name || ''),
+      rate: Number(t.rate || 0),
+    })) : [],
+    tags: Array.isArray(tags) ? tags.map(t => String(t)) : [],
+  };
+
+  if (settings.lastUsedCurrency) {
+    clean.lastUsedCurrency = String(settings.lastUsedCurrency);
+  }
+
+  return clean;
+};
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(StorageService.load());
   const [user, setUser] = useState<User | null>(null);
@@ -71,6 +124,156 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLocalMode, setIsLocalMode] = useState(() => {
     return window.localStorage.getItem('isLocalMode') === 'true';
   });
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const addToast = (
+    message: string,
+    type: 'success' | 'error' | 'info' | 'warning',
+    duration = 4000,
+    title?: string
+  ) => {
+    const id = Math.random().toString(36).substring(2, 9);
+    setToasts(prev => [...prev, { id, message, type, title, duration }]);
+    if (duration > 0) {
+      setTimeout(() => {
+        setToasts(prev => prev.filter(t => t.id !== id));
+      }, duration);
+    }
+  };
+
+  const removeToast = (id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  };
+
+  const [monetization, setMonetization] = useState<MonetizationConfig>(() => {
+    const saved = localStorage.getItem('monetization_v1');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && 'enabled' in parsed) {
+          return parsed;
+        }
+      } catch (e) {}
+    }
+    return {
+      enabled: true,
+      networks: ['adsense', 'unity', 'facebook'],
+      placement: 'both',
+      impressions: 1240,
+      clicks: 42,
+      earnings: 89.25,
+      cpc: 1.50,
+      autoSimulate: true
+    };
+  });
+
+  const updateMonetization = (updates: Partial<MonetizationConfig>) => {
+    setMonetization(prev => {
+      const next = { ...prev, ...updates };
+      localStorage.setItem('monetization_v1', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const triggerSimulatedAdImpression = () => {
+    setMonetization(prev => {
+      const next = {
+        ...prev,
+        impressions: prev.impressions + 1
+      };
+      localStorage.setItem('monetization_v1', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const triggerSimulatedAdClick = () => {
+    setMonetization(prev => {
+      const addUSD = prev.cpc || 1.50;
+      const next = {
+        ...prev,
+        clicks: prev.clicks + 1,
+        earnings: parseFloat((prev.earnings + addUSD).toFixed(2))
+      };
+      localStorage.setItem('monetization_v1', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  // Monte Carlo Real-time Traffic and Revenue Simulator for monetization config
+  useEffect(() => {
+    if (!monetization.enabled || !monetization.autoSimulate) return;
+    
+    const interval = setInterval(() => {
+      setMonetization(prev => {
+        const newImpressions = prev.impressions + Math.floor(Math.random() * 3) + 1;
+        // 5% organic click probability
+        const didClick = Math.random() < 0.051;
+        const newClicks = prev.clicks + (didClick ? 1 : 0);
+        const earnedThisCycle = didClick ? parseFloat((Math.random() * 0.45 + 0.15).toFixed(2)) : 0;
+        const newEarnings = parseFloat((prev.earnings + earnedThisCycle).toFixed(2));
+        
+        const next = {
+          ...prev,
+          impressions: newImpressions,
+          clicks: newClicks,
+          earnings: newEarnings
+        };
+        localStorage.setItem('monetization_v1', JSON.stringify(next));
+        return next;
+      });
+    }, 15000); // Trigger simulation check every 15 seconds
+    
+    return () => clearInterval(interval);
+  }, [monetization.enabled, monetization.autoSimulate]);
+
+  // Global Exception & Rejection Interceptor with Nice Toast Messages
+  useEffect(() => {
+    const handleGlobalError = (event: ErrorEvent) => {
+      const msg = event.error?.message || event.message || "";
+      // Ignore benign HMR/WebSocket/Vite developer framework logs
+      if (/websocket|vite|hmr|failed to connect/i.test(msg)) {
+        return;
+      }
+      console.error("Exception handled naturally:", event.error || event.message);
+      addToast(
+        msg || "An unexpected system error occurred",
+        'error',
+        6000,
+        "System Error"
+      );
+    };
+
+    const handleGlobalRejection = (event: PromiseRejectionEvent) => {
+      console.error("Async rejection handled naturally:", event.reason);
+      const msg = event.reason instanceof Error 
+        ? event.reason.message 
+        : typeof event.reason === 'string' 
+          ? event.reason 
+          : event.reason && typeof event.reason === 'object' && (event.reason as any).message
+            ? (event.reason as any).message
+            : "Asynchronous operation failed";
+      
+      // Ignore benign HMR/WebSocket/Vite developer framework logs
+      if (/websocket|vite|hmr|failed to connect/i.test(msg)) {
+        return;
+      }
+
+      addToast(
+        msg,
+        'error',
+        6010,
+        "Background Task Error"
+      );
+    };
+
+    window.addEventListener('error', handleGlobalError);
+    window.addEventListener('unhandledrejection', handleGlobalRejection);
+
+    return () => {
+      window.removeEventListener('error', handleGlobalError);
+      window.removeEventListener('unhandledrejection', handleGlobalRejection);
+    };
+  }, []);
 
   const enableLocalMode = (enabled: boolean) => {
     setIsLocalMode(enabled);
@@ -104,11 +307,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Check if magic link redirect
     if (isSignInWithEmailLink(auth, window.location.href)) {
-      let email = window.localStorage.getItem('emailForSignIn');
+      const email = window.localStorage.getItem('emailForSignIn');
       if (!email) {
-        email = window.prompt('Please provide your email for confirmation');
-      }
-      if (email) {
+        showNotification("Sign-In Error", "Email confirmation is required. Please provide your email for confirmation below to complete sign-in.");
+      } else {
         signInWithEmailLink(auth, email, window.location.href)
           .then(() => {
             window.localStorage.removeItem('emailForSignIn');
@@ -132,14 +334,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const syncProfile = async (u: User) => {
-    if (state.settings.firebaseSyncDisabled) {
-      console.log("Firebase sync is disabled. Skipping profile download from cloud.");
-      return;
-    }
     try {
-      const profile = await FirebaseService.getUserProfile(u.uid);
-      
+      // Force enable cloud sync for the active authenticated user to download eligible profile and start dynamic subscriptions
+      const isSyncDisabledInitially = state.settings.firebaseSyncDisabled;
       const currentCurrency = state.settings.currency;
+      
+      const profile = await FirebaseService.getUserProfile(u.uid);
 
       if (profile) {
         setState(s => ({ 
@@ -147,30 +347,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           settings: { 
             ...s.settings, 
             ...profile,
+            firebaseSyncDisabled: false,
             currency: profile.currency || currentCurrency
           } as any,
           tags: profile.tags || s.tags || []
         }));
         
-        if (!profile.currency) {
-          await FirebaseService.saveUserProfile(u.uid, { currency: currentCurrency });
+        if (!profile.currency || isSyncDisabledInitially) {
+          const cleanProfile = getCleanUserProfile({ ...state.settings, ...profile, firebaseSyncDisabled: false, currency: profile.currency || currentCurrency }, u.email || '', state.tags || []);
+          await FirebaseService.saveUserProfile(u.uid, cleanProfile);
         }
       } else {
         // If we got null, it might be a new user OR we are offline and it's not in cache.
         // We check navigator.onLine as a heuristic.
         if (navigator.onLine) {
-          // First time login - initialize profile and categories
-          await FirebaseService.saveUserProfile(u.uid, { 
-            ...state.settings, 
-            email: u.email || '',
-            tags: state.tags || []
-          });
-
-          // Initialize default categories in Firestore if they don't exist
-          for (const cat of state.categories) {
-            const { id, ...data } = cat;
-            await FirebaseService.saveDocument(`users/${u.uid}/categories`, id, data);
-          }
+          // Robust Migration of offline/sandbox data to cloud database upon account security/signup
+          console.log("New user registered/detected on cloud. Migrating current offline ledger states to cloud container...");
+          await pushLocalDataToFirebase(u.uid, state);
+          showNotification("Account Secured", "Your local transactions, goals, and budgets have been fully secured and synchronized with your new cloud account!");
         } else {
           console.log("App is offline, skipping initial profile sync/init.");
         }
@@ -179,7 +373,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Check for offline error
       const isOffline = error.isOffline || 
                        (error.code === 'unavailable') ||
-                       (error.message && error.message.toLowerCase().includes('offline')) ||
+                       (error.message && (
+                         error.message.toLowerCase().includes('offline') || 
+                         error.message.toLowerCase().includes('client is offline') || 
+                         error.message.toLowerCase().includes('unavailable') ||
+                         error.message.toLowerCase().includes('failed to get document')
+                       )) ||
                        !navigator.onLine;
       
       if (isOffline) {
@@ -347,6 +546,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const showNotification = (title: string, message: string) => {
     setNotificationTitle(title);
     setNotificationError(message);
+    
+    // Supplement with a sleek, automated toast notification
+    const lt = title ? title.toLowerCase() : '';
+    const type = (lt.includes('error') || lt.includes('fail')) 
+      ? 'error' 
+      : (lt.includes('success') || lt.includes('complete') || lt.includes('secured'))
+        ? 'success'
+        : lt.includes('warn')
+          ? 'warning'
+          : 'info';
+    addToast(message, type, 5000, title);
   };
 
   const clearNotification = () => {
@@ -471,11 +681,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const pushLocalDataToFirebase = async (uid: string, curState: AppState) => {
     // 1. User profile settings
-    const { firebaseSyncDisabled, ...profileSettings } = curState.settings;
-    await FirebaseService.saveUserProfile(uid, {
-      ...profileSettings,
-      tags: curState.tags || []
-    });
+    const cleanProfile = getCleanUserProfile(
+      curState.settings,
+      user?.email || auth.currentUser?.email || '',
+      curState.tags || []
+    );
+    await FirebaseService.saveUserProfile(uid, cleanProfile);
 
     // 2. Categories
     if (curState.categories) {
@@ -532,6 +743,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await FirebaseService.saveDocument(`users/${uid}/tax_reminders`, id, data);
       }
     }
+
+    // 9. Net Worth Snapshots
+    if (curState.netWorthSnapshots) {
+      for (const nw of curState.netWorthSnapshots) {
+        const { id, ...data } = nw;
+        await FirebaseService.saveDocument(`users/${uid}/net_worth`, id, data);
+      }
+    }
   };
 
   const updateSettings = async (updates: Partial<AppState['settings']>) => {
@@ -551,7 +770,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           showNotification("Sync Alert", `We couldn't push some changes to the cloud automatically: ${error.message}. Real-time synchronization is still active.`);
         }
       } else if (!newSettings.firebaseSyncDisabled) {
-        FirebaseService.saveUserProfile(user.uid, updates);
+        const { firebaseSyncDisabled, ...dbUpdates } = updates;
+        if (Object.keys(dbUpdates).length > 0) {
+          FirebaseService.saveUserProfile(user.uid, dbUpdates);
+        }
       }
     }
   };
@@ -735,52 +957,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       showNotification("Database Syncing", "Replicating local ledger nodes to secure Firebase Firestore cloud database...");
       
-      // 1. Sync settings profile
-      await FirebaseService.saveUserProfile(user.uid, {
-        ...state.settings,
-        email: user.email || '',
-        tags: state.tags || []
-      });
-
-      // 2. Sync categories
-      for (const cat of state.categories) {
-        const { id, ...data } = cat;
-        await FirebaseService.saveDocument(`users/${user.uid}/categories`, id, data);
-      }
-
-      // 3. Sync transactions
-      for (const tx of state.transactions) {
-        const { id, ...data } = tx;
-        await FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, data);
-      }
-
-      // 4. Sync goals
-      for (const g of state.goals) {
-        const { id, ...data } = g;
-        await FirebaseService.saveDocument(`users/${user.uid}/goals`, id, data);
-      }
-
-      // 5. Sync recurring
-      for (const rec of state.recurring) {
-        const { id, ...data } = rec;
-        await FirebaseService.saveDocument(`users/${user.uid}/recurring_transactions`, id, data);
-      }
-
-      // 6. Sync net worth snapshots
-      for (const nw of state.netWorthSnapshots) {
-        const { id, ...data } = nw;
-        await FirebaseService.saveDocument(`users/${user.uid}/net_worth`, id, data);
-      }
-
-      // 7. Sync loans & repayments
-      for (const l of (state.loans || [])) {
-        const { id, ...data } = l;
-        await FirebaseService.saveDocument(`users/${user.uid}/loans`, id, data);
-      }
-      for (const rep of (state.loanRepayments || [])) {
-        const { id, ...data } = rep;
-        await FirebaseService.saveDocument(`users/${user.uid}/loan_repayments`, id, data);
-      }
+      await pushLocalDataToFirebase(user.uid, state);
 
       // Turn on continuous sync
       updateSettings({ firebaseSyncDisabled: false });
@@ -793,6 +970,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const isAdmin = !!(user?.email && ['nargis.online2026@gmail.com', 'learningbd07@gmail.com'].includes(user.email.toLowerCase()));
+
   return (
     <AppContext.Provider value={{
       ...state,
@@ -800,11 +979,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loans: state.loans || [],
       loanRepayments: state.loanRepayments || [],
       user,
+      isAdmin,
       loading,
       isLocalMode,
+      monetization,
+      updateMonetization,
+      triggerSimulatedAdImpression,
+      triggerSimulatedAdClick,
       enableLocalMode,
       notificationError,
       notificationTitle,
+      toasts,
+      addToast,
+      removeToast,
       accessToken,
       signIn,
       signInWithFacebook,

@@ -32,16 +32,17 @@ import { Settings } from './components/Settings';
 import { Login } from './components/Login';
 import { TransactionModal } from './components/TransactionModal';
 import { useApp } from './contexts/AppContext';
-import { DevCommandPrompt } from './components/DevCommandPrompt';
+import { ToastContainer } from './components/Toasts';
 
 type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'splits' | 'currency-converter' | 'settings';
 
 export default function App() {
-  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode } = useApp();
+  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, monetization, triggerSimulatedAdClick, triggerSimulatedAdImpression, addToast } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isGlobalModalOpen, setIsGlobalModalOpen] = useState(false);
+  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
   const [showBypass, setShowBypass] = useState(false);
 
   useEffect(() => {
@@ -163,6 +164,7 @@ export default function App() {
 
   return (
     <div id="app-root" className="flex h-screen bg-surface-50 text-surface-900 overflow-hidden font-sans relative selection:bg-accent/10 selection:text-accent">
+      <ToastContainer />
       {/* Mobile Backdrop */}
       <AnimatePresence>
         {isMobileMenuOpen && (
@@ -178,8 +180,10 @@ export default function App() {
 
       {/* Configuration Alert */}
       {!(import.meta as any).env.VITE_SUPABASE_URL && (
-        <div id="config-warning" className="fixed top-0 left-0 right-0 z-[100] bg-danger text-white text-[9px] font-bold py-1 px-4 text-center uppercase tracking-wider shadow-lg">
-          Local Storage Mode Enabled • Connect Database for Cloud Sync
+        <div id="config-warning" className="fixed top-0 left-0 right-0 z-[100] bg-amber-600 text-white text-[9px] font-extrabold py-1 px-4 text-center uppercase tracking-wider shadow-lg flex items-center justify-center gap-2">
+          <span>🌍 Connection: Bypass Local Persistence is {isLocalMode ? 'ON' : 'OFF'}</span>
+          <span className="opacity-60">•</span>
+          <span>{isLocalMode ? "Offline Sandbox" : "Connect Database for Cloud Sync"}</span>
         </div>
       )}
 
@@ -316,6 +320,45 @@ export default function App() {
           ))}
         </nav>
         
+        {/* MONETIZED ADVERTISING SIDEBAR PLACEMENT */}
+        {monetization?.enabled && (monetization.placement === 'sidebar' || monetization.placement === 'both') && (
+          <div className="mx-4 my-3 p-3 bg-gradient-to-br from-indigo-50 to-indigo-100/40 dark:from-indigo-950/20 dark:to-indigo-950/10 rounded-xl border border-indigo-100 dark:border-indigo-900/50 space-y-2">
+            <div className="flex items-center justify-between text-[8px] font-black text-indigo-600/70 dark:text-indigo-400 uppercase tracking-widest leading-none">
+              <span>SPONSOR PRESENTS</span>
+              <span className="bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-1 py-0.5 rounded text-[7px] font-extrabold uppercase tracking-widest animate-pulse border border-emerald-200">Ad</span>
+            </div>
+            
+            {isSidebarOpen ? (
+              <div className="space-y-1">
+                <p className="text-[10px] font-black text-indigo-100 tracking-tight text-indigo-900 dark:text-indigo-300">Claim Instant Stipend!</p>
+                <p className="text-[9px] text-surface-400 font-medium leading-normal">Boost dynamic rewards parameters. Tap below to claim immediate ad yield payout.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerSimulatedAdClick();
+                    addToast(`Claimed $${monetization.cpc.toFixed(2)} support credit!`, 'success', 3000, 'Reward Paid');
+                  }}
+                  className="w-full bg-indigo-600 text-white font-extrabold text-[9px] uppercase tracking-wider py-1.5 px-3 rounded-lg hover:bg-indigo-700 active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow"
+                >
+                  💵 Claim ${monetization.cpc.toFixed(2)} USD
+                </button>
+              </div>
+            ) : (
+              <button 
+                type="button"
+                onClick={() => {
+                  triggerSimulatedAdClick();
+                  addToast(`Claimed $${monetization.cpc.toFixed(2)} support credit!`, 'success', 3000, 'Reward Paid');
+                }}
+                className="w-10 h-10 mx-auto rounded-lg bg-indigo-600 flex items-center justify-center text-white hover:bg-indigo-700 font-black text-xs active:scale-95 transition-all shadow-md"
+                title={`Claim ${monetization.cpc.toFixed(2)}`}
+              >
+                💵
+              </button>
+            )}
+          </div>
+        )}
+
         <div id="sidebar-footer" className="p-4 border-t border-surface-200">
           {user ? (
             isSidebarOpen ? (
@@ -338,7 +381,7 @@ export default function App() {
                 </div>
                 <button 
                   id="logout-button"
-                  onClick={() => logout()}
+                  onClick={() => setIsExitModalOpen(true)}
                   className="p-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-lg transition-all"
                   title="Logout"
                 >
@@ -348,7 +391,7 @@ export default function App() {
             ) : (
                <div className="relative group flex justify-center">
                  <img 
-                   id="user-avatar-mini"
+                   id="user-avatar-mini" onClick={() => setIsExitModalOpen(true)} title="Exit Session"
                    src={user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}`} 
                    alt="Avatar" 
                    className="w-10 h-10 rounded-lg shadow-sm cursor-pointer ring-2 ring-surface-100 hover:ring-surface-300 transition-all"
@@ -360,19 +403,34 @@ export default function App() {
                </div>
             )
           ) : (
-            <button 
-              id="login-button"
-              onClick={handleSignIn}
-              disabled={isSigningIn}
-              className={cn(
-                "w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all btn-primary",
-                !isSidebarOpen && "px-0",
-                isSigningIn && "opacity-80 cursor-wait"
-              )}
-            >
-              {isSigningIn ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} />}
-              {isSidebarOpen && <span className="text-xs uppercase tracking-wider">{isSigningIn ? 'Connecting...' : 'Connect'}</span>}
-            </button>
+            <div className="space-y-2">
+              <button 
+                id="login-button"
+                onClick={handleSignIn}
+                disabled={isSigningIn}
+                className={cn(
+                  "w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold transition-all btn-primary",
+                  !isSidebarOpen && "px-0",
+                  isSigningIn && "opacity-80 cursor-wait"
+                )}
+              >
+                {isSigningIn ? <Loader2 size={18} className="animate-spin" /> : <LogIn size={18} />}
+                {isSidebarOpen && <span className="text-xs uppercase tracking-wider">{isSigningIn ? 'Connecting...' : 'Connect'}</span>}
+              </button>
+
+              <button 
+                id="exit-local-mode-button"
+                onClick={() => setIsExitModalOpen(true)}
+                className={cn(
+                  "w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold transition-all bg-surface-100 hover:bg-surface-200 border border-surface-200 text-surface-600 text-xs",
+                  !isSidebarOpen && "px-0"
+                )}
+                title="Exit Local Workspace"
+              >
+                <LogOut size={14} className="text-surface-500" />
+                {isSidebarOpen && <span className="text-[10px] font-bold uppercase tracking-wider">Exit Session</span>}
+              </button>
+            </div>
           )}
         </div>
       </motion.aside>
@@ -475,10 +533,40 @@ export default function App() {
               {activeTab === 'recurring' && <Recurring />}
               {activeTab === 'currency-converter' && <CurrencyConverter />}
               {activeTab === 'splits' && <Splits />}
-              {activeTab === 'settings' && <Settings />}
+              {activeTab === 'settings' && <Settings onTriggerExit={() => setIsExitModalOpen(true)} />}
             </motion.div>
           </AnimatePresence>
         </div>
+
+        {/* MONETIZED STICKY BOTTOM LEADERBOARD BANNER */}
+        {monetization?.enabled && (monetization.placement === 'bottom' || monetization.placement === 'both') && (
+          <div className="bg-amber-50/95 dark:bg-amber-950/20 border-t border-amber-200/80 dark:border-amber-900/40 p-3 flex flex-col sm:flex-row items-center justify-between gap-4 px-6 md:px-10 z-[25] relative transition-all shadow-[0_-4px_12px_rgba(0,0,0,0.03)] selection:bg-amber-100">
+            <div className="flex items-center gap-3">
+              <span className="text-[8px] font-black bg-amber-600 text-white px-2 py-0.5 rounded uppercase tracking-widest leading-none">
+                AdSense
+              </span>
+              <div>
+                <p className="text-[10.5px] font-black text-amber-950 dark:text-amber-100 tracking-tight leading-snug">
+                  Smart Financial Tracking System Sponsor Presentation
+                </p>
+                <p className="text-[9.5px] text-surface-500 font-medium">
+                  "Streamline your tax filing pipeline. Click below to support active project development!"
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                triggerSimulatedAdClick();
+                addToast(`Sponsor Support Verified! Earnings increased by $${monetization.cpc.toFixed(2)} USD.`, 'success', 3500, 'Direct Support Paid');
+              }}
+              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[10px] uppercase tracking-wider rounded-xl shadow-md shadow-amber-600/10 active:scale-95 transition-all flex items-center gap-2 whitespace-nowrap self-stretch sm:self-auto justify-center"
+            >
+              💵 Click to Support (+${monetization.cpc.toFixed(2)} USD)
+            </button>
+          </div>
+        )}
 
         {/* Mobile Navigation Interface */}
         <div id="mobile-navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-[45] px-4 pb-6 pt-2 bg-gradient-to-t from-surface-100 via-surface-100 to-transparent pointer-events-none">
@@ -540,8 +628,70 @@ export default function App() {
             />
           )}
         </AnimatePresence>
-        
-        <DevCommandPrompt />
+
+        <AnimatePresence>
+          {isExitModalOpen && (
+            <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
+              {/* Backdrop Blur */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setIsExitModalOpen(false)}
+                className="absolute inset-0 bg-surface-950/60 backdrop-blur-md"
+              />
+
+              {/* Modal Body */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95, y: 15 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 15 }}
+                transition={{ type: "spring", duration: 0.5, bounce: 0.2 }}
+                className="relative bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 md:p-8 shadow-2xl max-w-sm w-full z-10 space-y-6 text-center animate-fade-in"
+              >
+                <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl flex items-center justify-center mx-auto border border-emerald-100 dark:border-emerald-900/30">
+                  <LogOut size={28} className="text-emerald-500" />
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-xl font-extrabold text-surface-900 dark:text-white tracking-tight">
+                    Exit Workspace?
+                  </h3>
+                  <p className="text-xs text-surface-500 dark:text-surface-400 leading-relaxed">
+                    {user 
+                      ? "Are you sure you want to exit your safe workspace? Your session will be closed on this browser."
+                      : "Exiting will return you to the Sign-In Workspace, allowing you to use other account methods like Google or cloud authentication."
+                    }
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsExitModalOpen(false);
+                      // Disable local mode if in local mode, so we return to home screen
+                      enableLocalMode(false);
+                      // Logout Firebase if logged in
+                      await logout();
+                    }}
+                    className="w-full py-3.5 bg-slate-950 dark:bg-emerald-500 text-white dark:text-slate-950 font-bold text-xs uppercase tracking-wider rounded-2xl shadow-md hover:bg-slate-900 dark:hover:bg-emerald-400 active:scale-95 transition-all cursor-pointer"
+                  >
+                    Exit & Switch Account
+                  </button>
+                  
+                  <button
+                    type="button"
+                    onClick={() => setIsExitModalOpen(false)}
+                    className="w-full py-3.5 border border-surface-200 dark:border-surface-800 hover:bg-surface-50 dark:hover:bg-slate-800/50 text-surface-600 dark:text-slate-300 font-bold text-xs uppercase tracking-wider rounded-2xl active:scale-95 transition-all cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );
