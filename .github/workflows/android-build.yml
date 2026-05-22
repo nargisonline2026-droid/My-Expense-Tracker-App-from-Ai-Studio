@@ -60,12 +60,6 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
-      - name: Build Release Bundle (AAB)
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease --stacktrace
-
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
