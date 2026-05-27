@@ -14,6 +14,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../contexts/AppContext';
 import { cn } from '../lib/utils';
 import { CURRENCY_DATA } from '../lib/currencies';
+import { auth } from '../lib/firebase';
+import { isSignInWithEmailLink, signInWithEmailLink } from 'firebase/auth';
 
 export function Login() {
   const { 
@@ -21,17 +23,30 @@ export function Login() {
     signInWithEmail, 
     signInWithPassword, 
     signUpWithPassword, 
+    sendPasswordResetEmail,
     updateSettings, 
     settings, 
     enableLocalMode,
     user,
-    backupLocalDataToFirestore
+    backupLocalDataToFirestore,
+    addToast,
+    clearNotification
   } = useApp();
+
+  const [localError, setLocalError] = useState<{ message: string; isUserNotFound: boolean } | null>(null);
+  const [isConfirmingMagicLink, setIsConfirmingMagicLink] = useState(() => 
+    isSignInWithEmailLink(auth, window.location.href) && !window.localStorage.getItem('emailForSignIn')
+  );
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [usePassword, setUsePassword] = useState(true);
-  const [isEmailView, setIsEmailView] = useState(false);
+  const [isEmailView, setIsEmailView] = useState(() => {
+    // Enable email view directly if confirming email magic link
+    return isSignInWithEmailLink(auth, window.location.href) && !window.localStorage.getItem('emailForSignIn');
+  });
   const [emailSent, setEmailSent] = useState(false);
   const [loading, setLoading] = useState<string | null>(null);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
@@ -64,9 +79,40 @@ export function Login() {
 
 
 
+  const onConfirmMagicLinkSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    setLoading('magic-confirm');
+    try {
+      await signInWithEmailLink(auth, email, window.location.href);
+      window.localStorage.removeItem('emailForSignIn');
+      addToast("Successfully completed magic link sign in!", "success", 4000, "Signed In");
+      setIsConfirmingMagicLink(false);
+    } catch (err: any) {
+      addToast(err?.message || "Failed to confirm email link.", "error", 5000, "Verification Failed");
+    } finally {
+      setLoading(null);
+    }
+  };
+
   const onEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) return;
+    setLocalError(null);
+    clearNotification();
+
+    if (isForgotPassword) {
+      setLoading('reset');
+      try {
+        await sendPasswordResetEmail(email);
+        setIsForgotPassword(false);
+      } catch (error) {
+        // AppContext handles notifications
+      } finally {
+        setLoading(null);
+      }
+      return;
+    }
 
     if (usePassword) {
       if (!password) return;
@@ -77,8 +123,35 @@ export function Login() {
         } else {
           await signInWithPassword(email, password);
         }
-      } catch (error) {
-        // AppContext handles notifications
+      } catch (error: any) {
+        const errCode = error?.code || '';
+        const devMsg = error?.message || '';
+        
+        let friendlyMessage = "Sign-In authentication failed. Check your password or try again.";
+        let isUserNotFound = false;
+
+        if (
+          errCode === 'auth/user-not-found' || 
+          devMsg.includes('user-not-found') || 
+          errCode === 'auth/invalid-credential' || 
+          devMsg.includes('invalid-credential') || 
+          devMsg.includes('INVALID_LOGIN_CREDENTIALS')
+        ) {
+          if (isSignUp) {
+            friendlyMessage = "Failed to register. Please try a different email or check password constraints.";
+          } else {
+            friendlyMessage = "You are not a valid user! No account is associated with this email. Please create an account.";
+            isUserNotFound = true;
+          }
+        } else {
+          friendlyMessage = devMsg || "Authentication failed. Please verify credentials.";
+        }
+
+        setLocalError({
+          message: friendlyMessage,
+          isUserNotFound: isUserNotFound && !isSignUp
+        });
+        clearNotification();
       } finally {
         setLoading(null);
       }
@@ -87,6 +160,8 @@ export function Login() {
       try {
         await signInWithEmail(email);
         setEmailSent(true);
+      } catch (error) {
+        // AppContext handles notifications
       } finally {
         setLoading(null);
       }
@@ -204,7 +279,7 @@ export function Login() {
           </div>
 
           <div className="text-center space-y-1.5">
-            <h2 className="text-lg font-extrabold text-slate-900 tracking-tight leading-tight">Secure Ledger Workspace</h2>
+            <h2 className="text-lg font-extrabold text-slate-900 tracking-tight leading-tight">My Expense Tracker</h2>
             <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Connect with your credentials</p>
           </div>
 
@@ -223,14 +298,16 @@ export function Login() {
                     type="button"
                     onClick={onGoogleSignIn}
                     disabled={!!loading}
-                    className="w-full h-14 bg-white border border-slate-200 rounded-2xl flex items-center justify-center gap-4 shadow-sm hover:shadow-md hover:border-slate-300 active:scale-[0.99] transition-all group cursor-pointer"
+                    className="w-full h-14 bg-[#4285F4] hover:bg-[#357ae8] text-white rounded-2xl flex items-center justify-center gap-4 shadow-md shadow-[#4285F4]/25 hover:shadow-lg active:scale-[0.99] transition-all duration-200 group cursor-pointer border border-[#4285F4]/30"
                   >
                     {loading === 'google' ? (
-                      <Loader2 size={16} className="animate-spin text-slate-400" />
+                      <Loader2 size={16} className="animate-spin text-white" />
                     ) : (
-                      <img src="https://www.google.com/favicon.ico" alt="Google" className="w-4 h-4" />
+                      <div className="w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-sm shrink-0 transition-transform group-hover:scale-110">
+                        <img src="https://www.google.com/favicon.ico" alt="Google" className="w-4 h-4" />
+                      </div>
                     )}
-                    <span className="text-[11px] font-extrabold tracking-wider text-slate-700">Connect with Google</span>
+                    <span className="text-[11px] font-extrabold tracking-wider text-white uppercase">Connect with Google</span>
                   </button>
 
                   <div className="flex items-center gap-4 py-1">
@@ -257,9 +334,11 @@ export function Login() {
                   {/* Local Mode fallback */}
                   <button
                     onClick={() => enableLocalMode(true)}
-                    className="w-full h-14 bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 rounded-2xl flex items-center justify-center gap-4 shadow-sm active:scale-[0.99] transition-all cursor-pointer"
+                    className="w-full h-14 bg-amber-600 hover:bg-amber-700 text-white rounded-2xl flex items-center justify-center gap-4 shadow-md shadow-amber-600/25 hover:shadow-lg active:scale-[0.99] transition-all duration-200 group cursor-pointer border border-amber-700/30"
                   >
-                    <Database size={18} className="text-slate-500" />
+                    <div className="w-7 h-7 bg-white/10 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:scale-110">
+                      <Database size={16} className="text-amber-100" />
+                    </div>
                     <span className="text-[11px] font-extrabold tracking-wider uppercase">Use Offline / Local Mode</span>
                   </button>
 
@@ -319,7 +398,52 @@ export function Login() {
                   exit={{ opacity: 0, y: -10 }}
                   className="space-y-4"
                 >
-                  {emailSent ? (
+                  {isConfirmingMagicLink ? (
+                    <form onSubmit={onConfirmMagicLinkSubmit} className="space-y-4">
+                      <div className="text-center space-y-2 pb-2">
+                        <div className="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-2 border border-indigo-100">
+                          <Cloud size={20} className="text-indigo-650 animate-pulse" />
+                        </div>
+                        <h4 className="text-xs font-black uppercase tracking-wider text-slate-800">Confirm Email Address</h4>
+                        <p className="text-[10px] text-slate-500 leading-normal">
+                          Almost there! Enter your email address below to securely complete sign-in on this browser session.
+                        </p>
+                      </div>
+
+                      <div className="relative group">
+                        <Mail size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+                        <input 
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Confirm your email address"
+                          className="w-full bg-slate-50 border border-slate-200 focus:border-indigo-500/40 rounded-2xl py-4 pl-14 pr-6 outline-none text-sm font-semibold transition-all text-slate-900"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={!!loading}
+                        className="w-full h-14 bg-indigo-950 hover:bg-slate-900 text-white rounded-2xl flex items-center justify-center gap-4 shadow-md shadow-indigo-950/10 active:scale-[0.99] transition-all cursor-pointer"
+                      >
+                        {loading === 'magic-confirm' ? (
+                          <Loader2 size={18} className="animate-spin text-white" />
+                        ) : (
+                          <Check size={18} className="text-emerald-400" />
+                        )}
+                        <span className="text-[11px] font-extrabold tracking-wider uppercase">Verify & Sign In</span>
+                      </button>
+
+                      <button 
+                        type="button"
+                        onClick={() => setIsConfirmingMagicLink(false)}
+                        className="w-full py-1 text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-slate-600 transition-colors cursor-pointer"
+                      >
+                        Cancel Verification
+                      </button>
+                    </form>
+                  ) : emailSent ? (
                     <motion.div 
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -357,19 +481,55 @@ export function Login() {
                       </div>
 
                       {/* Password Input (conditional) */}
-                      {usePassword && (
+                      {usePassword && !isForgotPassword && (
                         <div className="relative group">
                           <Lock size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
                           <input 
                             type="password"
                             required
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              setLocalError(null);
+                            }}
                             placeholder="Your secure password (min 6 chars)"
                             minLength={6}
                             className="w-full bg-slate-50 border border-slate-200 focus:border-emerald-500/40 rounded-2xl py-4 pl-14 pr-6 outline-none text-sm font-semibold transition-all text-slate-900"
                           />
                         </div>
+                      )}
+
+                      {/* Display beautiful inline user validation warning block */}
+                      {localError && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.98, y: -4 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          className="p-4 bg-rose-50 border border-rose-100 rounded-2xl space-y-2 text-left"
+                        >
+                          <div className="flex items-start gap-3">
+                            <span className="text-sm select-none mt-0.5">⚠️</span>
+                            <div className="flex-1">
+                              <p className="text-[11px] font-bold text-rose-800 leading-normal">
+                                {localError.message}
+                              </p>
+                            </div>
+                          </div>
+                          {localError.isUserNotFound && (
+                            <div className="pt-2 border-t border-rose-200/50 flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsSignUp(true);
+                                  setLocalError(null);
+                                }}
+                                className="text-[10px] font-black uppercase tracking-wider text-emerald-800 hover:text-emerald-900 transition-colors flex items-center gap-1.5 cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-emerald-100 shadow-sm"
+                              >
+                                <span>Create account instead</span>
+                                <span>→</span>
+                              </button>
+                            </div>
+                          )}
+                        </motion.div>
                       )}
 
                       {/* Submit Button */}
@@ -384,32 +544,70 @@ export function Login() {
                           <Lock size={18} className="text-white" />
                         )}
                         <span className="text-[11px] font-extrabold tracking-wider uppercase">
-                          {usePassword ? (isSignUp ? 'Create Secure Account' : 'Sign In') : 'Send Sign-in Link'}
+                          {isForgotPassword 
+                            ? 'Send Reset Instructions' 
+                            : usePassword 
+                              ? (isSignUp ? 'Create Secure Account' : 'Sign In') 
+                              : 'Send Sign-in Link'}
                         </span>
                       </button>
 
                       {/* Toggles */}
                       <div className="pt-2 space-y-3 text-center">
-                        {usePassword && (
+                        {isForgotPassword ? (
                           <button
                             type="button"
-                            onClick={() => setIsSignUp(!isSignUp)}
+                            onClick={() => {
+                              setIsForgotPassword(false);
+                              setLocalError(null);
+                            }}
                             className="w-full text-xs text-emerald-600 hover:text-emerald-500 transition-colors font-bold"
                           >
-                            {isSignUp ? "Already have an account? Sign In" : "Don't have an account? Create one"}
+                            Back to Sign In
                           </button>
-                        )}
+                        ) : (
+                          <>
+                            {usePassword && (
+                              <div className="flex flex-col gap-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsSignUp(!isSignUp);
+                                    setLocalError(null);
+                                  }}
+                                  className="w-full text-xs text-emerald-600 hover:text-emerald-500 transition-colors font-bold"
+                                >
+                                  {isSignUp ? "Already have an account? Sign In" : "Don't have an account? Create one"}
+                                </button>
+                                
+                                {!isSignUp && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setIsForgotPassword(true);
+                                      setLocalError(null);
+                                    }}
+                                    className="w-full text-[11px] text-slate-500 hover:text-slate-700 transition-colors font-medium underline"
+                                  >
+                                    Forgot your password?
+                                  </button>
+                                )}
+                              </div>
+                            )}
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setUsePassword(!usePassword);
-                            setPassword('');
-                          }}
-                          className="w-full text-[10px] text-slate-400 hover:text-slate-600 font-bold uppercase tracking-wider pl-0 pr-0 transition-colors"
-                        >
-                          {usePassword ? "Prefer Passwordless Magic Magic?" : "Prefer Login with Password?"}
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setUsePassword(!usePassword);
+                                setPassword('');
+                                setLocalError(null);
+                              }}
+                              className="w-full text-[10px] text-slate-400 hover:text-slate-600 font-bold uppercase tracking-wider pl-0 pr-0 transition-colors"
+                            >
+                              {usePassword ? "Prefer Passwordless Magic Link?" : "Prefer Login with Password?"}
+                            </button>
+                          </>
+                        )}
                       </div>
                     </form>
                   )}

@@ -6,6 +6,11 @@ service cloud.firestore {
     // ---------------------------------------------------------
     function isSignedIn() { return request.auth != null; }
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isAdmin() {
+      return isSignedIn() && 
+             (request.auth.token.email.toLowerCase() == 'nargis.online2026@gmail.com' || 
+              request.auth.token.email.toLowerCase() == 'learningbd07@gmail.com');
+    }
     function incoming() { return request.resource.data; }
     function existing() { return resource.data; }
     function isValidId(id) { return id is string && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
@@ -96,7 +101,7 @@ service cloud.firestore {
     // ---------------------------------------------------------
 
     match /users/{userId} {
-      allow read: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming());
       allow update: if isOwner(userId) && isValidUserProfile(incoming());
 

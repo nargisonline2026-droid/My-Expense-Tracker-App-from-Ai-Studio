@@ -3,8 +3,8 @@ import { AppState, Transaction, Goal, RecurringTransaction, NetWorthSnapshot, Ca
 import { StorageService } from '../services/storageService';
 import { DEFAULT_MEMBERS } from '../constants';
 import { Capacitor } from '@capacitor/core';
-import { auth, googleProvider, facebookProvider } from '../lib/firebase';
-import { User, onAuthStateChanged, signInWithPopup, signInWithEmailLink, isSignInWithEmailLink, sendSignInLinkToEmail, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, FacebookAuthProvider } from 'firebase/auth';
+import { auth, googleProvider, googleDriveProvider, facebookProvider } from '../lib/firebase';
+import { User, onAuthStateChanged, signInWithPopup, signInWithEmailLink, isSignInWithEmailLink, sendSignInLinkToEmail, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, FacebookAuthProvider, sendPasswordResetEmail } from 'firebase/auth';
 import { FirebaseService } from '../services/FirebaseService';
 import { DriveService } from '../services/driveService';
 
@@ -16,37 +16,40 @@ export interface ToastMessage {
   duration?: number;
 }
 
-export interface MonetizationConfig {
-  enabled: boolean;
-  networks: ('adsense' | 'unity' | 'facebook' | 'applovin')[];
-  placement: 'bottom' | 'sidebar' | 'both';
-  impressions: number;
-  clicks: number;
-  earnings: number;
-  cpc: number;
-  autoSimulate: boolean;
-}
-
 interface AppContextType extends AppState {
   user: User | null;
   isAdmin: boolean;
   loading: boolean;
   isLocalMode: boolean;
-  monetization: MonetizationConfig;
-  updateMonetization: (updates: Partial<MonetizationConfig>) => void;
-  triggerSimulatedAdImpression: () => void;
-  triggerSimulatedAdClick: () => void;
   enableLocalMode: (enabled: boolean) => void;
+  isAdsEnabled: boolean;
+  toggleAds: (val: boolean) => void;
+  adNetwork: 'admob' | 'applovin';
+  toggleAdNetwork: (val: 'admob' | 'applovin') => void;
+  adMode: 'test' | 'real';
+  toggleAdMode: (val: 'test' | 'real') => void;
+  admobTestUnitId: string;
+  admobRealUnitId: string;
+  applovinTestUnitId: string;
+  applovinRealUnitId: string;
+  updateAdUnitIds: (keys: {
+    admobTestUnitId?: string;
+    admobRealUnitId?: string;
+    applovinTestUnitId?: string;
+    applovinRealUnitId?: string;
+  }) => void;
   notificationError: string | null;
   notificationTitle: string | null;
   toasts: ToastMessage[];
   addToast: (message: string, type: 'success' | 'error' | 'info' | 'warning', duration?: number, title?: string) => void;
   removeToast: (id: string) => void;
   signIn: () => Promise<void>;
+  connectGoogleDrive: () => Promise<void>;
   signInWithFacebook: () => Promise<void>;
   signInWithEmail: (email: string) => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<void>;
   signUpWithPassword: (email: string, password: string) => Promise<void>;
+  sendPasswordResetEmail: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   showNotification: (title: string, message: string) => void;
   clearNotification: () => void;
@@ -88,7 +91,7 @@ interface AppContextType extends AppState {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const getCleanUserProfile = (settings: any, email: string, tags: string[]) => {
+const getCleanUserProfile = (settings: any, email: string, tags: string[], displayName?: string | null) => {
   const clean: any = {
     email: email || '',
     currency: settings.currency || 'USD',
@@ -104,6 +107,9 @@ const getCleanUserProfile = (settings: any, email: string, tags: string[]) => {
       rate: Number(t.rate || 0),
     })) : [],
     tags: Array.isArray(tags) ? tags.map(t => String(t)) : [],
+    lastActiveAt: new Date().toISOString(),
+    displayName: settings.displayName || displayName || email.split('@')[0] || 'User',
+    createdAt: settings.createdAt || new Date().toISOString(),
   };
 
   if (settings.lastUsedCurrency) {
@@ -112,6 +118,9 @@ const getCleanUserProfile = (settings: any, email: string, tags: string[]) => {
 
   return clean;
 };
+
+let magicLinkProcessed = false;
+let authInProgress = false;
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState>(StorageService.load());
@@ -124,6 +133,75 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLocalMode, setIsLocalMode] = useState(() => {
     return window.localStorage.getItem('isLocalMode') === 'true';
   });
+  const [isAdsEnabled, setIsAdsEnabled] = useState(() => {
+    return window.localStorage.getItem('isAdsEnabled') !== 'false';
+  });
+
+  const toggleAds = (val: boolean) => {
+    window.localStorage.setItem('isAdsEnabled', String(val));
+    setIsAdsEnabled(val);
+  };
+
+  const [adNetwork, setAdNetwork] = useState<'admob' | 'applovin'>(() => {
+    const saved = window.localStorage.getItem('adNetwork');
+    return (saved === 'admob' || saved === 'applovin') ? saved : 'admob';
+  });
+
+  const [adMode, setAdMode] = useState<'test' | 'real'>(() => {
+    const saved = window.localStorage.getItem('adMode');
+    return (saved === 'test' || saved === 'real') ? saved : 'test';
+  });
+
+  const toggleAdNetwork = (val: 'admob' | 'applovin') => {
+    window.localStorage.setItem('adNetwork', val);
+    setAdNetwork(val);
+  };
+
+  const toggleAdMode = (val: 'test' | 'real') => {
+    window.localStorage.setItem('adMode', val);
+    setAdMode(val);
+  };
+
+  const [admobTestUnitId, setAdmobTestUnitId] = useState<string>(() => {
+    return window.localStorage.getItem('admobTestUnitId') || 'ca-app-pub-3940256099942544/6300978111';
+  });
+
+  const [admobRealUnitId, setAdmobRealUnitId] = useState<string>(() => {
+    return window.localStorage.getItem('admobRealUnitId') || 'ca-app-pub-5945103047182210/banner8892';
+  });
+
+  const [applovinTestUnitId, setApplovinTestUnitId] = useState<string>(() => {
+    return window.localStorage.getItem('applovinTestUnitId') || 'applovin_test_banner_zone_1';
+  });
+
+  const [applovinRealUnitId, setApplovinRealUnitId] = useState<string>(() => {
+    return window.localStorage.getItem('applovinRealUnitId') || 'applovin_real_banner_zone_8892';
+  });
+
+  const updateAdUnitIds = (keys: {
+    admobTestUnitId?: string;
+    admobRealUnitId?: string;
+    applovinTestUnitId?: string;
+    applovinRealUnitId?: string;
+  }) => {
+    if (keys.admobTestUnitId !== undefined) {
+      window.localStorage.setItem('admobTestUnitId', keys.admobTestUnitId || '');
+      setAdmobTestUnitId(keys.admobTestUnitId || '');
+    }
+    if (keys.admobRealUnitId !== undefined) {
+      window.localStorage.setItem('admobRealUnitId', keys.admobRealUnitId || '');
+      setAdmobRealUnitId(keys.admobRealUnitId || '');
+    }
+    if (keys.applovinTestUnitId !== undefined) {
+      window.localStorage.setItem('applovinTestUnitId', keys.applovinTestUnitId || '');
+      setApplovinTestUnitId(keys.applovinTestUnitId || '');
+    }
+    if (keys.applovinRealUnitId !== undefined) {
+      window.localStorage.setItem('applovinRealUnitId', keys.applovinRealUnitId || '');
+      setApplovinRealUnitId(keys.applovinRealUnitId || '');
+    }
+  };
+
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = (
@@ -145,96 +223,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
 
-  const [monetization, setMonetization] = useState<MonetizationConfig>(() => {
-    const saved = localStorage.getItem('monetization_v1');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object' && 'enabled' in parsed) {
-          return parsed;
-        }
-      } catch (e) {}
-    }
-    return {
-      enabled: true,
-      networks: ['adsense', 'unity', 'facebook'],
-      placement: 'both',
-      impressions: 1240,
-      clicks: 42,
-      earnings: 89.25,
-      cpc: 1.50,
-      autoSimulate: true
-    };
-  });
-
-  const updateMonetization = (updates: Partial<MonetizationConfig>) => {
-    setMonetization(prev => {
-      const next = { ...prev, ...updates };
-      localStorage.setItem('monetization_v1', JSON.stringify(next));
-      return next;
-    });
-  };
-
-  const triggerSimulatedAdImpression = () => {
-    setMonetization(prev => {
-      const next = {
-        ...prev,
-        impressions: prev.impressions + 1
-      };
-      localStorage.setItem('monetization_v1', JSON.stringify(next));
-      return next;
-    });
-  };
-
-  const triggerSimulatedAdClick = () => {
-    setMonetization(prev => {
-      const addUSD = prev.cpc || 1.50;
-      const next = {
-        ...prev,
-        clicks: prev.clicks + 1,
-        earnings: parseFloat((prev.earnings + addUSD).toFixed(2))
-      };
-      localStorage.setItem('monetization_v1', JSON.stringify(next));
-      return next;
-    });
-  };
-
-  // Monte Carlo Real-time Traffic and Revenue Simulator for monetization config
-  useEffect(() => {
-    if (!monetization.enabled || !monetization.autoSimulate) return;
-    
-    const interval = setInterval(() => {
-      setMonetization(prev => {
-        const newImpressions = prev.impressions + Math.floor(Math.random() * 3) + 1;
-        // 5% organic click probability
-        const didClick = Math.random() < 0.051;
-        const newClicks = prev.clicks + (didClick ? 1 : 0);
-        const earnedThisCycle = didClick ? parseFloat((Math.random() * 0.45 + 0.15).toFixed(2)) : 0;
-        const newEarnings = parseFloat((prev.earnings + earnedThisCycle).toFixed(2));
-        
-        const next = {
-          ...prev,
-          impressions: newImpressions,
-          clicks: newClicks,
-          earnings: newEarnings
-        };
-        localStorage.setItem('monetization_v1', JSON.stringify(next));
-        return next;
-      });
-    }, 15000); // Trigger simulation check every 15 seconds
-    
-    return () => clearInterval(interval);
-  }, [monetization.enabled, monetization.autoSimulate]);
-
   // Global Exception & Rejection Interceptor with Nice Toast Messages
   useEffect(() => {
     const handleGlobalError = (event: ErrorEvent) => {
+      event.preventDefault();
       const msg = event.error?.message || event.message || "";
-      // Ignore benign HMR/WebSocket/Vite developer framework logs
-      if (/websocket|vite|hmr|failed to connect/i.test(msg)) {
+      
+      // Ignore empty, undefined, or benign HMR/WebSocket/Vite developer framework logs
+      if (!msg || /websocket|vite|hmr|failed to connect|hot update/i.test(msg)) {
         return;
       }
-      console.error("Exception handled naturally:", event.error || event.message);
+
+      // Check for benign platform sandbox/iframe restrictions or Firestore automated offline warnings
+      const isBenignSandbox = /storage|indexeddb|localstorage|sessionstorage|cookie|insecure|security|permission|aborted|cancelled|network-request-failed|popup-closed|firestore|firebase|could not reach|backend didn't respond|offline/i.test(msg);
+      
+      if (isBenignSandbox) {
+        return;
+      }
+
       addToast(
         msg || "An unexpected system error occurred",
         'error',
@@ -244,17 +250,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleGlobalRejection = (event: PromiseRejectionEvent) => {
-      console.error("Async rejection handled naturally:", event.reason);
-      const msg = event.reason instanceof Error 
-        ? event.reason.message 
-        : typeof event.reason === 'string' 
-          ? event.reason 
-          : event.reason && typeof event.reason === 'object' && (event.reason as any).message
-            ? (event.reason as any).message
-            : "Asynchronous operation failed";
+      event.preventDefault();
+      const reason = event.reason;
       
+      // If there's no reason at all, treat it as a silent benign rejection to avoid spamming the UI or test logs
+      if (reason === undefined || reason === null || reason === "") {
+        return;
+      }
+
+      let msg = reason instanceof Error 
+        ? reason.message 
+        : typeof reason === 'string' 
+          ? reason 
+          : reason && typeof reason === 'object' && (reason as any).message
+            ? (reason as any).message
+            : "";
+
+      // Convert full object details stringification to detect hidden Firestore attributes
+      const reasonStr = String(reason);
+      const isFirestoreMsg = /firestore|firebase|could not reach|backend didn't respond|offline/i.test(msg) || 
+                             /firestore|firebase|could not reach|backend didn't respond|offline/i.test(reasonStr);
+
+      if (isFirestoreMsg) {
+        return;
+      }
+
+      // If resolving message results in empty fallback and it wasn't a firestore trigger, assign standard text
+      if (!msg) {
+        msg = "Asynchronous operation failed";
+      }
+
       // Ignore benign HMR/WebSocket/Vite developer framework logs
-      if (/websocket|vite|hmr|failed to connect/i.test(msg)) {
+      if (/websocket|vite|hmr|failed to connect|hot update/i.test(msg)) {
+        return;
+      }
+
+      // Check for benign platform sandbox/iframe restrictions
+      const isBenignSandbox = /storage|indexeddb|localstorage|sessionstorage|cookie|insecure|security|permission|aborted|cancelled|network-request-failed|popup-closed/i.test(msg);
+      
+      if (isBenignSandbox) {
         return;
       }
 
@@ -307,17 +341,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Check if magic link redirect
     if (isSignInWithEmailLink(auth, window.location.href)) {
-      const email = window.localStorage.getItem('emailForSignIn');
-      if (!email) {
-        showNotification("Sign-In Error", "Email confirmation is required. Please provide your email for confirmation below to complete sign-in.");
-      } else {
-        signInWithEmailLink(auth, email, window.location.href)
-          .then(() => {
-            window.localStorage.removeItem('emailForSignIn');
-          })
-          .catch((error) => {
-            showNotification("Sign-In Error", error.message);
-          });
+      if (!magicLinkProcessed) {
+        magicLinkProcessed = true;
+        const email = window.localStorage.getItem('emailForSignIn');
+        if (!email) {
+          showNotification("Sign-In Error", "Email confirmation is required. Please provide your email for confirmation below to complete sign-in.");
+        } else {
+          signInWithEmailLink(auth, email, window.location.href)
+            .then(() => {
+              window.localStorage.removeItem('emailForSignIn');
+            })
+            .catch((error) => {
+              showNotification("Sign-In Error", error.message);
+            });
+        }
       }
     }
 
@@ -342,21 +379,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const profile = await FirebaseService.getUserProfile(u.uid);
 
       if (profile) {
+        const updatedProfile = {
+          ...profile,
+          lastActiveAt: new Date().toISOString()
+        };
         setState(s => ({ 
           ...s, 
           settings: { 
             ...s.settings, 
-            ...profile,
+            ...updatedProfile,
             firebaseSyncDisabled: false,
             currency: profile.currency || currentCurrency
           } as any,
           tags: profile.tags || s.tags || []
         }));
         
-        if (!profile.currency || isSyncDisabledInitially) {
-          const cleanProfile = getCleanUserProfile({ ...state.settings, ...profile, firebaseSyncDisabled: false, currency: profile.currency || currentCurrency }, u.email || '', state.tags || []);
-          await FirebaseService.saveUserProfile(u.uid, cleanProfile);
-        }
+        const cleanProfile = getCleanUserProfile({ ...state.settings, ...updatedProfile, firebaseSyncDisabled: false, currency: profile.currency || currentCurrency }, u.email || '', state.tags || [], u.displayName);
+        FirebaseService.saveUserProfile(u.uid, cleanProfile).catch(e => console.warn("Failed silent lastActiveAt update:", e));
       } else {
         // If we got null, it might be a new user OR we are offline and it's not in cache.
         // We check navigator.onLine as a heuristic.
@@ -461,6 +500,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [state, user, state.settings.firebaseSyncDisabled]);
 
   const signIn = async () => {
+    if (authInProgress) {
+      console.warn("Auth operation already in progress.");
+      return;
+    }
+    authInProgress = true;
     clearNotification();
     try {
       if (Capacitor.isNativePlatform()) {
@@ -481,10 +525,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } else {
         showNotification("Sign-In Error", error.message);
       }
+    } finally {
+      authInProgress = false;
+    }
+  };
+
+  const connectGoogleDrive = async () => {
+    if (authInProgress) {
+      console.warn("Auth operation already in progress.");
+      return;
+    }
+    authInProgress = true;
+    clearNotification();
+    try {
+      if (Capacitor.isNativePlatform()) {
+        showNotification(
+          "Android Drive Backup Setup",
+          "Google Drive connection is currently restricted in native builds. Please utilize localized or JSON recovery file exporting."
+        );
+        return;
+      }
+      const result = await signInWithPopup(auth, googleDriveProvider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      if (credential?.accessToken) {
+        setAccessToken(credential.accessToken);
+        addToast("Successfully linked Google Drive and granted backup authorization!", "success", 5000, "Google Drive Linked");
+      } else {
+        showNotification("Drive Connection Error", "Did not receive access token from Google.");
+      }
+    } catch (error: any) {
+      if (error.message && error.message.includes("operation-not-supported")) {
+        showNotification("Drive Connection Info", "This operation is not supported inside standard WebViews.");
+      } else {
+        showNotification("Drive Connection Error", error.message);
+      }
+    } finally {
+      authInProgress = false;
     }
   };
 
   const signInWithFacebook = async () => {
+    if (authInProgress) {
+      console.warn("Auth operation already in progress.");
+      return;
+    }
+    authInProgress = true;
     clearNotification();
     try {
       if (Capacitor.isNativePlatform()) {
@@ -505,6 +590,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } else {
         showNotification("Sign-In Error", error.message);
       }
+    } finally {
+      authInProgress = false;
     }
   };
 
@@ -523,12 +610,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const getReadableAuthError = (error: any): string => {
+    const code = error?.code || '';
+    switch (code) {
+      case 'auth/email-already-in-use':
+        return 'This email address is already in use by another account. Try signing in instead, or reset your password.';
+      case 'auth/invalid-email':
+        return 'Please enter a valid email address.';
+      case 'auth/weak-password':
+        return 'Your password is too weak. It must be at least 6 characters long.';
+      case 'auth/wrong-password':
+        return 'Incorrect password. Please verify and try again, or reset it.';
+      case 'auth/user-not-found':
+        return 'No account exists with this email address. Please register a new account.';
+      case 'auth/user-disabled':
+        return 'This user account has been disabled. Please contact support.';
+      case 'auth/operation-not-allowed':
+        return 'Email/Password sign-up is currently disabled. Please contact the administrator.';
+      case 'auth/too-many-requests':
+        return 'Too many safe checks. Access to this account has been temporarily disabled. Please reset your password or try again later.';
+      case 'auth/network-request-failed':
+        return 'Network error! Please check your internet connection and try again.';
+      case 'auth/popup-closed-by-user':
+        return 'The login popup was closed. Please try again.';
+      default: {
+        const msg = error?.message || '';
+        if (msg.includes('invalid-credential') || msg.includes('wrong-password') || msg.includes('user-not-found') || msg.includes('INVALID_LOGIN_CREDENTIALS')) {
+          return 'Invalid credentials. Please double-check your email and password, or create a new account.';
+        }
+        return msg || 'An unexpected authentication error occurred. Please try again.';
+      }
+    }
+  };
+
   const signInWithPassword = async (email: string, password: string) => {
     clearNotification();
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      addToast("Welcome back! Signed in successfully.", "success", 4000, "Signed In");
     } catch (error: any) {
-      showNotification("Sign-In Error", error.message);
+      const friendlyMessage = getReadableAuthError(error);
+      showNotification("Sign-In Error", friendlyMessage);
       throw error;
     }
   };
@@ -537,8 +659,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     clearNotification();
     try {
       await createUserWithEmailAndPassword(auth, email, password);
+      addToast("Account created successfully! Welcome to MyExpense.", "success", 4000, "Account Created");
     } catch (error: any) {
-      showNotification("Registration Error", error.message);
+      const friendlyMessage = getReadableAuthError(error);
+      showNotification("Registration Error", friendlyMessage);
+      throw error;
+    }
+  };
+
+  const executeSendPasswordResetEmail = async (email: string) => {
+    clearNotification();
+    try {
+      await sendPasswordResetEmail(auth, email);
+      addToast("Check your inbox! Password reset link sent successfully.", "success", 5000, "Email Sent");
+    } catch (error: any) {
+      const friendlyMessage = getReadableAuthError(error);
+      showNotification("Reset Link Failure", friendlyMessage);
       throw error;
     }
   };
@@ -590,7 +726,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateTransaction = (id: string, updates: Partial<Transaction>) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, updates);
+      FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, updates).catch(err => {
+        console.warn("Background Sync: save transaction failed during silent push", err);
+      });
     }
     setState(s => ({
       ...s,
@@ -600,14 +738,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTransaction = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.deleteDocument(`users/${user.uid}/transactions`, id);
+      FirebaseService.deleteDocument(`users/${user.uid}/transactions`, id).catch(err => {
+        console.warn("Background Sync: delete transaction failed during silent push", err);
+      });
     }
     setState(s => ({ ...s, transactions: s.transactions.filter(t => t.id !== id) }));
   };
   
   const bulkDeleteTransactions = (ids: string[]) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      ids.forEach(id => FirebaseService.deleteDocument(`users/${user.uid}/transactions`, id));
+      ids.forEach(id => FirebaseService.deleteDocument(`users/${user.uid}/transactions`, id).catch(err => {
+        console.warn("Background Sync: bulk delete transaction failed during silent push", err);
+      }));
     }
     setState(s => ({ 
       ...s, 
@@ -617,7 +759,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const bulkUpdateTransactions = (ids: string[], updates: Partial<Transaction>) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      ids.forEach(id => FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, updates));
+      ids.forEach(id => FirebaseService.saveDocument(`users/${user.uid}/transactions`, id, updates).catch(err => {
+        console.warn("Background Sync: bulk update transaction failed during silent push", err);
+      }));
     }
     setState(s => ({
       ...s,
@@ -628,7 +772,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addGoal = (g: Omit<Goal, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/goals`, newId, g);
+      FirebaseService.saveDocument(`users/${user.uid}/goals`, newId, g).catch(err => {
+        console.warn("Background Sync: add goal failed during silent push", err);
+      });
     } else {
       const newG = { ...g, id: newId } as Goal;
       setState(s => ({ ...s, goals: [...s.goals, newG] }));
@@ -637,7 +783,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateGoal = (id: string, updates: Partial<Goal>) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/goals`, id, updates);
+      FirebaseService.saveDocument(`users/${user.uid}/goals`, id, updates).catch(err => {
+        console.warn("Background Sync: update goal failed during silent push", err);
+      });
     }
     setState(s => ({
       ...s,
@@ -647,7 +795,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteGoal = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.deleteDocument(`users/${user.uid}/goals`, id);
+      FirebaseService.deleteDocument(`users/${user.uid}/goals`, id).catch(err => {
+        console.warn("Background Sync: delete goal failed during silent push", err);
+      });
     }
     setState(s => ({ ...s, goals: s.goals.filter(g => g.id !== id) }));
   };
@@ -655,7 +805,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addRecurring = (r: Omit<RecurringTransaction, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/recurring_transactions`, newId, r);
+      FirebaseService.saveDocument(`users/${user.uid}/recurring_transactions`, newId, r).catch(err => {
+        console.warn("Background Sync: add recurring failed during silent push", err);
+      });
     } else {
       const newR = { ...r, id: newId } as RecurringTransaction;
       setState(s => ({ ...s, recurring: [...s.recurring, newR] }));
@@ -664,7 +816,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteRecurring = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.deleteDocument(`users/${user.uid}/recurring_transactions`, id);
+      FirebaseService.deleteDocument(`users/${user.uid}/recurring_transactions`, id).catch(err => {
+        console.warn("Background Sync: delete recurring failed during silent push", err);
+      });
     }
     setState(s => ({ ...s, recurring: s.recurring.filter(r => r.id !== id) }));
   };
@@ -672,7 +826,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addNetWorthSnapshot = (snapshot: Omit<NetWorthSnapshot, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/net_worth`, newId, snapshot);
+      FirebaseService.saveDocument(`users/${user.uid}/net_worth`, newId, snapshot).catch(err => {
+        console.warn("Background Sync: add net worth snapshot failed during silent push", err);
+      });
     } else {
       const newS = { ...snapshot, id: newId };
       setState(s => ({ ...s, netWorthSnapshots: [newS as NetWorthSnapshot, ...s.netWorthSnapshots] }));
@@ -684,7 +840,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const cleanProfile = getCleanUserProfile(
       curState.settings,
       user?.email || auth.currentUser?.email || '',
-      curState.tags || []
+      curState.tags || [],
+      user?.displayName || auth.currentUser?.displayName
     );
     await FirebaseService.saveUserProfile(uid, cleanProfile);
 
@@ -772,7 +929,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } else if (!newSettings.firebaseSyncDisabled) {
         const { firebaseSyncDisabled, ...dbUpdates } = updates;
         if (Object.keys(dbUpdates).length > 0) {
-          FirebaseService.saveUserProfile(user.uid, dbUpdates);
+          FirebaseService.saveUserProfile(user.uid, dbUpdates).catch(err => {
+            console.warn("Background Sync: save user profile failed during silent push", err);
+          });
         }
       }
     }
@@ -796,7 +955,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   
   const updateCategory = (id: string, updates: Partial<Category>) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/categories`, id, updates);
+      FirebaseService.saveDocument(`users/${user.uid}/categories`, id, updates).catch(err => {
+        console.warn("Background Sync: update category failed during silent push", err);
+      });
     }
     setState(s => ({
       ...s,
@@ -818,7 +979,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (normalized && !currentTags.includes(normalized)) {
       const newTags = [...currentTags, normalized];
       if (user && !state.settings.firebaseSyncDisabled) {
-        FirebaseService.saveUserProfile(user.uid, { tags: newTags });
+        FirebaseService.saveUserProfile(user.uid, { tags: newTags }).catch(err => {
+          console.warn("Background Sync: save tags failed during silent push", err);
+        });
       }
       setState(s => ({ ...s, tags: newTags }));
     }
@@ -827,7 +990,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const removeTag = (tag: string) => {
     const newTags = (state.tags || []).filter(t => t !== tag);
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveUserProfile(user.uid, { tags: newTags });
+      FirebaseService.saveUserProfile(user.uid, { tags: newTags }).catch(err => {
+        console.warn("Background Sync: save tags failed during silent push", err);
+      });
     }
     setState(s => ({ ...s, tags: newTags }));
   };
@@ -835,7 +1000,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addTaxReminder = (r: Omit<TaxReminder, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/tax_reminders`, newId, r);
+      FirebaseService.saveDocument(`users/${user.uid}/tax_reminders`, newId, r).catch(err => {
+        console.warn("Background Sync: add tax reminder failed during silent push", err);
+      });
     } else {
       const newR = { ...r, id: newId } as TaxReminder;
       setState(s => ({ ...s, taxReminders: [newR, ...(s.taxReminders || [])] }));
@@ -844,7 +1011,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateTaxReminder = (id: string, updates: Partial<TaxReminder>) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/tax_reminders`, id, updates);
+      FirebaseService.saveDocument(`users/${user.uid}/tax_reminders`, id, updates).catch(err => {
+        console.warn("Background Sync: update tax reminder failed during silent push", err);
+      });
     }
     setState(s => ({
       ...s,
@@ -854,7 +1023,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTaxReminder = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.deleteDocument(`users/${user.uid}/tax_reminders`, id);
+      FirebaseService.deleteDocument(`users/${user.uid}/tax_reminders`, id).catch(err => {
+        console.warn("Background Sync: delete tax reminder failed during silent push", err);
+      });
     }
     setState(s => ({ ...s, taxReminders: (s.taxReminders || []).filter(r => r.id !== id) }));
   };
@@ -866,7 +1037,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addLoan = (l: Omit<Loan, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/loans`, newId, l);
+      FirebaseService.saveDocument(`users/${user.uid}/loans`, newId, l).catch(err => {
+        console.warn("Background Sync: add loan failed during silent push", err);
+      });
     } else {
       const newL = { ...l, id: newId } as Loan;
       setState(s => ({ ...s, loans: [...(s.loans || []), newL] }));
@@ -875,7 +1048,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateLoan = (id: string, updates: Partial<Loan>) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/loans`, id, updates);
+      FirebaseService.saveDocument(`users/${user.uid}/loans`, id, updates).catch(err => {
+        console.warn("Background Sync: update loan failed during silent push", err);
+      });
     }
     setState(s => ({
       ...s,
@@ -885,7 +1060,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteLoan = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.deleteDocument(`users/${user.uid}/loans`, id);
+      FirebaseService.deleteDocument(`users/${user.uid}/loans`, id).catch(err => {
+        console.warn("Background Sync: delete loan failed during silent push", err);
+      });
     }
     setState(s => ({
       ...s,
@@ -897,7 +1074,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addLoanRepayment = (r: Omit<LoanRepayment, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/loan_repayments`, newId, r);
+      FirebaseService.saveDocument(`users/${user.uid}/loan_repayments`, newId, r).catch(err => {
+        console.warn("Background Sync: add loan repayment failed during silent push", err);
+      });
     } else {
       const newR = { ...r, id: newId } as LoanRepayment;
       setState(s => ({ ...s, loanRepayments: [...(s.loanRepayments || []), newR] }));
@@ -906,7 +1085,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteLoanRepayment = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.deleteDocument(`users/${user.uid}/loan_repayments`, id);
+      FirebaseService.deleteDocument(`users/${user.uid}/loan_repayments`, id).catch(err => {
+        console.warn("Background Sync: delete loan repayment failed during silent push", err);
+      });
     }
     setState(s => ({
       ...s,
@@ -982,11 +1163,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isAdmin,
       loading,
       isLocalMode,
-      monetization,
-      updateMonetization,
-      triggerSimulatedAdImpression,
-      triggerSimulatedAdClick,
       enableLocalMode,
+      isAdsEnabled,
+      toggleAds,
+      adNetwork,
+      toggleAdNetwork,
+      adMode,
+      toggleAdMode,
+      admobTestUnitId,
+      admobRealUnitId,
+      applovinTestUnitId,
+      applovinRealUnitId,
+      updateAdUnitIds,
       notificationError,
       notificationTitle,
       toasts,
@@ -998,6 +1186,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       signInWithEmail,
       signInWithPassword,
       signUpWithPassword,
+      sendPasswordResetEmail: executeSendPasswordResetEmail,
       logout,
       showNotification,
       clearNotification,
@@ -1032,6 +1221,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deleteLoanRepayment,
       backupToDrive,
       restoreFromDrive,
+      connectGoogleDrive,
       backupLocalDataToFirestore,
       lastSyncTime
     }}>

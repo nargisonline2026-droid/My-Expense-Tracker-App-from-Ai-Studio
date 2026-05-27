@@ -15,7 +15,8 @@ import {
   Plus,
   LogIn, 
   LogOut,
-  Loader2
+  Loader2,
+  Shield
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
@@ -29,15 +30,16 @@ import { TaxCalculator } from './components/TaxCalculator';
 import { CurrencyConverter } from './components/CurrencyConverter';
 import { LoanManager } from './components/LoanManager';
 import { Settings } from './components/Settings';
+import { AdminPanel } from './components/AdminPanel';
 import { Login } from './components/Login';
 import { TransactionModal } from './components/TransactionModal';
 import { useApp } from './contexts/AppContext';
 import { ToastContainer } from './components/Toasts';
 
-type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'splits' | 'currency-converter' | 'settings';
+type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'splits' | 'currency-converter' | 'settings' | 'admin';
 
 export default function App() {
-  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, monetization, triggerSimulatedAdClick, triggerSimulatedAdImpression, addToast } = useApp();
+  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -55,6 +57,12 @@ export default function App() {
       setShowBypass(false);
     }
   }, [loading]);
+  
+  useEffect(() => {
+    if (activeTab === 'admin' && !isAdmin) {
+      setActiveTab('dashboard');
+    }
+  }, [activeTab, isAdmin]);
 
   const [prefilledData, setPrefilledData] = useState<any>(null);
 
@@ -96,6 +104,7 @@ export default function App() {
     { id: 'recurring', name: 'Recurring', icon: Repeat },
     { id: 'splits', name: 'Splits', icon: Users },
     { id: 'settings', name: 'Settings', icon: SettingsIcon },
+    ...(isAdmin ? [{ id: 'admin', name: 'Admin / User Metrics', icon: Shield }] : []),
   ];
 
   const [emailInput, setEmailInput] = useState('');
@@ -203,7 +212,10 @@ export default function App() {
               {notificationError}
             </p>
 
-            {(notificationTitle === "Sign-In Error" || notificationError.includes('403')) && (
+            {/* Offer magic link only if it is a standard non-Google sign-in error or 403, and does not relate to popups */}
+            {(notificationTitle === "Sign-In Error" || notificationError.includes('403')) && 
+              !notificationError.toLowerCase().includes('popup') && 
+              !notificationError.toLowerCase().includes('google') && (
               <form onSubmit={handleEmailSignIn} className="space-y-3 mb-6">
                 <input 
                   type="email"
@@ -221,6 +233,48 @@ export default function App() {
                   {isSubmittingEmail ? <Loader2 size={16} className="animate-spin mx-auto" /> : "Send Magic Link"}
                 </button>
               </form>
+            )}
+
+            {/* Support Google Account Selector / Popup Blocked Troubleshooting without requiring manual email typing */}
+            {(notificationError.toLowerCase().includes('popup') || notificationError.toLowerCase().includes('google')) && (
+              <div className="mb-6 p-5 rounded-2xl bg-primary/5 border border-primary/10 text-left space-y-3.5">
+                <p className="text-[11px] font-black text-primary uppercase tracking-widest leading-none">Account Chooser / Popup Support</p>
+                <p className="text-xs text-surface-600 leading-relaxed font-semibold">
+                  Authentication popups can be restricted inside embedded standard sandboxed frames. Please choose an option below to complete your Google account selection:
+                </p>
+                <div className="space-y-2 pl-0.5">
+                  <p className="text-[11px] text-surface-600 font-semibold flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[9px] shrink-0 mt-0.5">1</span>
+                    <span>Allow popups for this site in your browser's address bar settings.</span>
+                  </p>
+                  <p className="text-[11px] text-surface-600 font-semibold flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[9px] shrink-0 mt-0.5">2</span>
+                    <span><strong>Recommended:</strong> Open this application in a full direct chrome tab where account selectors run natively.</span>
+                  </p>
+                </div>
+                
+                <div className="flex flex-col gap-2 pt-1.5">
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      window.open(window.location.href, '_blank');
+                    }}
+                    className="w-full py-3 px-4 bg-primary hover:bg-primary/95 text-white rounded-xl text-[10px] font-black uppercase tracking-widest text-center cursor-pointer transition-all shadow-sm flex items-center justify-center gap-1.5"
+                  >
+                    🚀 Open App in New Tab
+                  </button>
+                  <button 
+                    type="button"
+                    onClick={async () => {
+                      clearNotification();
+                      await signIn();
+                    }}
+                    className="w-full py-3 px-4 bg-white hover:bg-surface-50 text-surface-700 border border-surface-250 rounded-xl text-[10px] font-black uppercase tracking-widest text-center cursor-pointer transition-all"
+                  >
+                    🔄 Retry Google Selection
+                  </button>
+                </div>
+              </div>
             )}
 
             <button 
@@ -319,45 +373,6 @@ export default function App() {
             </button>
           ))}
         </nav>
-        
-        {/* MONETIZED ADVERTISING SIDEBAR PLACEMENT */}
-        {monetization?.enabled && (monetization.placement === 'sidebar' || monetization.placement === 'both') && (
-          <div className="mx-4 my-3 p-3 bg-gradient-to-br from-indigo-50 to-indigo-100/40 dark:from-indigo-950/20 dark:to-indigo-950/10 rounded-xl border border-indigo-100 dark:border-indigo-900/50 space-y-2">
-            <div className="flex items-center justify-between text-[8px] font-black text-indigo-600/70 dark:text-indigo-400 uppercase tracking-widest leading-none">
-              <span>SPONSOR PRESENTS</span>
-              <span className="bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-1 py-0.5 rounded text-[7px] font-extrabold uppercase tracking-widest animate-pulse border border-emerald-200">Ad</span>
-            </div>
-            
-            {isSidebarOpen ? (
-              <div className="space-y-1">
-                <p className="text-[10px] font-black text-indigo-100 tracking-tight text-indigo-900 dark:text-indigo-300">Claim Instant Stipend!</p>
-                <p className="text-[9px] text-surface-400 font-medium leading-normal">Boost dynamic rewards parameters. Tap below to claim immediate ad yield payout.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerSimulatedAdClick();
-                    addToast(`Claimed $${monetization.cpc.toFixed(2)} support credit!`, 'success', 3000, 'Reward Paid');
-                  }}
-                  className="w-full bg-indigo-600 text-white font-extrabold text-[9px] uppercase tracking-wider py-1.5 px-3 rounded-lg hover:bg-indigo-700 active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow"
-                >
-                  💵 Claim ${monetization.cpc.toFixed(2)} USD
-                </button>
-              </div>
-            ) : (
-              <button 
-                type="button"
-                onClick={() => {
-                  triggerSimulatedAdClick();
-                  addToast(`Claimed $${monetization.cpc.toFixed(2)} support credit!`, 'success', 3000, 'Reward Paid');
-                }}
-                className="w-10 h-10 mx-auto rounded-lg bg-indigo-600 flex items-center justify-center text-white hover:bg-indigo-700 font-black text-xs active:scale-95 transition-all shadow-md"
-                title={`Claim ${monetization.cpc.toFixed(2)}`}
-              >
-                💵
-              </button>
-            )}
-          </div>
-        )}
 
         <div id="sidebar-footer" className="p-4 border-t border-surface-200">
           {user ? (
@@ -514,6 +529,107 @@ export default function App() {
         </header>
 
         <div id="view-container" className="flex-1 overflow-y-auto p-4 md:p-8 relative scroll-smooth">
+          {isAdsEnabled && (
+            <motion.div 
+              key={`${adNetwork}-${adMode}`}
+              initial={{ height: 0, opacity: 0 }} 
+              animate={{ height: 'auto', opacity: 1 }} 
+              exit={{ height: 0, opacity: 0 }}
+              className={cn(
+                "max-w-7xl mx-auto mb-6 border p-4 md:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 overflow-hidden relative group rounded-3xl transition-all duration-300",
+                adNetwork === 'admob'
+                  ? adMode === 'test'
+                    ? "bg-gradient-to-r from-emerald-100 to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/10 border-emerald-200 dark:border-emerald-800/30"
+                    : "bg-gradient-to-r from-rose-100 to-amber-50 dark:from-rose-950/20 dark:to-amber-950/10 border-rose-200 dark:border-rose-800/30"
+                  : adMode === 'test'
+                  ? "bg-gradient-to-r from-indigo-100 to-violet-50 dark:from-indigo-950/20 dark:to-violet-950/10 border-indigo-200 dark:border-indigo-800/30"
+                  : "bg-gradient-to-r from-purple-100 to-fuchsia-50 dark:from-purple-950/20 dark:to-fuchsia-950/10 border-purple-200 dark:border-purple-800/30"
+              )}
+            >
+              <div className="absolute right-0 top-0 text-[65px] font-black font-sans text-surface-900/5 dark:text-white/5 select-none pointer-events-none transform translate-y-1 translate-x-2 uppercase">
+                {adNetwork === 'admob' ? 'ADMOB' : 'APPLOVIN'}
+              </div>
+              <div className="flex items-center gap-4 shrink-0 sm:self-start md:self-center">
+                <div className={cn(
+                  "w-10 h-10 rounded-2xl text-white font-black flex items-center justify-center shadow-lg transition-all duration-300",
+                  adNetwork === 'admob'
+                    ? adMode === 'test'
+                      ? "bg-emerald-600 shadow-emerald-500/10"
+                      : "bg-rose-600 shadow-rose-500/10"
+                    : adMode === 'test'
+                    ? "bg-indigo-600 shadow-indigo-500/10"
+                    : "bg-purple-600 shadow-purple-500/10"
+                )}>
+                  💵
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className={cn(
+                      "text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase font-sans tracking-wider leading-none shadow-sm transition-all duration-300",
+                      adNetwork === 'admob'
+                        ? adMode === 'test'
+                          ? "bg-emerald-600 shadow-emerald-500/20"
+                          : "bg-rose-600 shadow-rose-500/20"
+                        : adMode === 'test'
+                        ? "bg-indigo-600 shadow-indigo-500/20"
+                        : "bg-purple-600 shadow-purple-500/20"
+                    )}>
+                      {adNetwork === 'admob' ? 'AdMob' : 'AppLovin MAX'}&nbsp;
+                      {adMode === 'test' ? 'Test Mode' : 'Campaign'}
+                    </span>
+                    <span className="text-xs font-bold text-surface-900 dark:text-white font-sans">
+                      {adNetwork === 'admob'
+                        ? adMode === 'test'
+                          ? "Monte Carlo Budget Stimulator"
+                          : "Google Direct Campaign Sponsorship"
+                        : adMode === 'test'
+                        ? "Mediation Stack Routing Verification"
+                        : "Claim Daily Ledger Reward Partner Cash"}
+                    </span>
+                    <span className="font-mono text-[9px] bg-surface-200/60 dark:bg-surface-800/90 text-surface-500 dark:text-surface-400 px-2 py-0.5 rounded-lg font-black max-w-[180px] truncate" title={adNetwork === 'admob' ? (adMode === 'test' ? admobTestUnitId : admobRealUnitId) : (adMode === 'test' ? applovinTestUnitId : applovinRealUnitId)}>
+                      SDK KEY: {adNetwork === 'admob' ? (adMode === 'test' ? admobTestUnitId : admobRealUnitId) : (adMode === 'test' ? applovinTestUnitId : applovinRealUnitId)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-surface-600 dark:text-surface-300 font-medium leading-relaxed mt-1 font-sans">
+                    {adNetwork === 'admob'
+                      ? adMode === 'test'
+                        ? "Claim free BDT 500 Daily Reward package for simulator evaluation."
+                        : "Automated spreadsheet synchronization and cross-border bank accounting."
+                      : adMode === 'test'
+                      ? "Testing ad integration with real-time analytics. Applovin SDK successfully initialized."
+                      : "Sign up and link high-speed mobile bank to gain reward points automatically!"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 w-full sm:w-auto shrink-0 z-10">
+                <a 
+                  href="#" 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    addToast(
+                      `Bypassed sponsor redirect! Monetization simulated with ${adNetwork === 'admob' ? 'Google' : 'AppLovin MAX'} network successfully.`, 
+                      'success', 
+                      3000, 
+                      'Cashflow Complete'
+                    );
+                  }}
+                  className={cn(
+                    "w-full sm:w-auto text-center px-4 py-2 text-white rounded-xl text-xs font-extrabold active:scale-95 transition-all shadow-md",
+                    adNetwork === 'admob'
+                      ? adMode === 'test'
+                        ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/10"
+                        : "bg-rose-600 hover:bg-rose-700 shadow-rose-600/10"
+                      : adMode === 'test'
+                      ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/10"
+                      : "bg-purple-600 hover:bg-purple-700 shadow-purple-600/10"
+                  )}
+                >
+                  {adMode === 'test' ? 'Activate Test Bonus' : 'Redeem Offer'}
+                </a>
+              </div>
+            </motion.div>
+          )}
+
           <AnimatePresence mode="wait">
             <motion.div
               id={`tab-content-${activeTab}`}
@@ -534,39 +650,10 @@ export default function App() {
               {activeTab === 'currency-converter' && <CurrencyConverter />}
               {activeTab === 'splits' && <Splits />}
               {activeTab === 'settings' && <Settings onTriggerExit={() => setIsExitModalOpen(true)} />}
+              {activeTab === 'admin' && isAdmin && <AdminPanel />}
             </motion.div>
           </AnimatePresence>
         </div>
-
-        {/* MONETIZED STICKY BOTTOM LEADERBOARD BANNER */}
-        {monetization?.enabled && (monetization.placement === 'bottom' || monetization.placement === 'both') && (
-          <div className="bg-amber-50/95 dark:bg-amber-950/20 border-t border-amber-200/80 dark:border-amber-900/40 p-3 flex flex-col sm:flex-row items-center justify-between gap-4 px-6 md:px-10 z-[25] relative transition-all shadow-[0_-4px_12px_rgba(0,0,0,0.03)] selection:bg-amber-100">
-            <div className="flex items-center gap-3">
-              <span className="text-[8px] font-black bg-amber-600 text-white px-2 py-0.5 rounded uppercase tracking-widest leading-none">
-                AdSense
-              </span>
-              <div>
-                <p className="text-[10.5px] font-black text-amber-950 dark:text-amber-100 tracking-tight leading-snug">
-                  Smart Financial Tracking System Sponsor Presentation
-                </p>
-                <p className="text-[9.5px] text-surface-500 font-medium">
-                  "Streamline your tax filing pipeline. Click below to support active project development!"
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                triggerSimulatedAdClick();
-                addToast(`Sponsor Support Verified! Earnings increased by $${monetization.cpc.toFixed(2)} USD.`, 'success', 3500, 'Direct Support Paid');
-              }}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[10px] uppercase tracking-wider rounded-xl shadow-md shadow-amber-600/10 active:scale-95 transition-all flex items-center gap-2 whitespace-nowrap self-stretch sm:self-auto justify-center"
-            >
-              💵 Click to Support (+${monetization.cpc.toFixed(2)} USD)
-            </button>
-          </div>
-        )}
 
         {/* Mobile Navigation Interface */}
         <div id="mobile-navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-[45] px-4 pb-6 pt-2 bg-gradient-to-t from-surface-100 via-surface-100 to-transparent pointer-events-none">
