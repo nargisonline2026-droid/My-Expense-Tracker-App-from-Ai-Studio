@@ -159,7 +159,7 @@ export function LoanManager() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 className={cn(
-                  "group relative overflow-hidden bg-white rounded-[40px] border border-surface-200 shadow-sm hover:shadow-2xl transition-all duration-500",
+                  "group relative overflow-hidden bg-surface-100 rounded-[40px] border border-surface-300 shadow-sm hover:shadow-2xl transition-all duration-500",
                   loan.isSettled && "opacity-60 bg-surface-100/50 grayscale-[50%]"
                 )}
               >
@@ -271,10 +271,10 @@ export function LoanManager() {
                       <CreditCard size={16} />
                       Repayment
                     </button>
-                    {!loan.isSettled && (
+                     {!loan.isSettled && (
                       <button 
                         onClick={() => updateLoan(loan.id, { isSettled: true })}
-                        className="p-4 px-6 rounded-[24px] bg-white border-2 border-surface-200 text-surface-900 font-black text-xs uppercase tracking-widest hover:border-success/30 hover:text-success transition-all shadow-sm"
+                        className="p-4 px-6 rounded-[24px] bg-surface-200 border-2 border-surface-300 text-surface-900 font-black text-xs uppercase tracking-widest hover:border-success/30 hover:text-success transition-all shadow-sm"
                       >
                         Settle All
                       </button>
@@ -302,7 +302,7 @@ export function LoanManager() {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="bg-white w-full max-w-lg rounded-[48px] overflow-hidden shadow-2xl relative border border-surface-200"
+              className="bg-surface-100 w-full max-w-lg rounded-[48px] overflow-hidden shadow-2xl relative border border-surface-300"
             >
               <div className="p-10 space-y-8">
                 <div className="flex justify-between items-center">
@@ -391,7 +391,7 @@ export function LoanManager() {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="bg-white w-full max-w-sm rounded-[40px] overflow-hidden shadow-2xl relative border border-surface-200"
+              className="bg-surface-100 w-full max-w-sm rounded-[40px] overflow-hidden shadow-2xl relative border border-surface-300"
             >
               <div className="p-8 space-y-6">
                 <div className="flex justify-between items-center">
@@ -423,7 +423,7 @@ export function LoanManager() {
                         required
                         type="number"
                         placeholder="0.00"
-                        className="w-full bg-white border-b-4 border-surface-100 focus:border-primary outline-none py-6 px-16 text-4xl font-black text-center text-surface-900 transition-all placeholder:text-surface-100"
+                        className="w-full bg-surface-200 border-b-4 border-surface-300 focus:border-primary outline-none py-6 px-16 text-4xl font-black text-center text-surface-900 transition-all placeholder:text-surface-300"
                       />
                     </div>
                   </div>

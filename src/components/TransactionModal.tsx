@@ -392,34 +392,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-               <div className="space-y-2">
-                <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-1">Resource Owner</label>
-                <div className="relative">
-                  <select 
-                    className="input-standard appearance-none pr-10 font-bold"
-                    value={formData.memberId}
-                    onChange={(e) => setFormData({ ...formData, memberId: e.target.value })}
-                  >
-                    {settings.members.map(m => <option key={m.id} value={m.id} className="bg-surface-100 text-surface-900">{m.name}</option>)}
-                  </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={14} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-1">Settlement Method</label>
-                <div className="relative">
-                   <select 
-                    className="input-standard appearance-none pr-10 font-bold"
-                    value={formData.paidById}
-                    onChange={(e) => setFormData({ ...formData, paidById: e.target.value })}
-                  >
-                    {settings.members.map(m => <option key={m.id} value={m.id} className="bg-surface-100 text-surface-900">{m.name}</option>)}
-                  </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={14} />
-                </div>
-              </div>
-            </div>
+
           </form>
         </div>
 

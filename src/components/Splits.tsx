@@ -68,20 +68,20 @@ export function Splits() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Balances Card */}
         <div className="card-professional space-y-8">
-          <div className="flex items-center gap-2 text-black">
+          <div className="flex items-center gap-2 text-surface-900">
              <Scale size={20} className="text-primary" />
              <h3 className="text-xl font-bold tracking-tight">Member Balances</h3>
           </div>
           
           <div className="grid gap-3">
              {members.map(member => (
-               <div key={member.id} className="flex items-center justify-between p-4 bg-surface-50 rounded-2xl border border-surface-100 transition-all hover:bg-white hover:shadow-sm group">
+               <div key={member.id} className="flex items-center justify-between p-4 bg-surface-50 rounded-2xl border border-surface-200 transition-all hover:bg-surface-150 hover:shadow-sm group">
                  <div className="flex items-center gap-3">
                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-white shadow-sm transition-transform group-hover:scale-105" style={{ backgroundColor: member.color }}>
                      {member.name[0]}
                    </div>
                    <div>
-                     <p className="font-bold text-black tracking-tight leading-none mb-1">{member.name}</p>
+                     <p className="font-bold text-surface-900 tracking-tight leading-none mb-1">{member.name}</p>
                      <p className="text-[10px] font-bold text-surface-400 uppercase tracking-wider">
                        {balances[member.id] > 0 ? "To Receive" : balances[member.id] < 0 ? "To Pay" : "Balanced"}
                      </p>
@@ -102,7 +102,7 @@ export function Splits() {
 
         {/* Settlements Summary */}
         <div className="card-professional space-y-8">
-          <div className="flex items-center gap-2 text-black">
+          <div className="flex items-center gap-2 text-surface-900">
              <ArrowRightLeft size={20} className="text-primary" />
              <h3 className="text-xl font-bold tracking-tight">Settlement Plan</h3>
           </div>
@@ -118,13 +118,13 @@ export function Splits() {
                         <div className="w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-white font-bold text-lg shadow-sm" style={{ backgroundColor: fromMember?.color }}>
                           {fromMember?.name[0]}
                         </div>
-                        <p className="text-[10px] font-bold text-black uppercase tracking-wider">{fromMember?.name}</p>
+                        <p className="text-[10px] font-bold text-surface-900 uppercase tracking-wider">{fromMember?.name}</p>
                       </div>
 
                       <div className="flex flex-col items-center flex-1 px-4">
                         <div className="w-full h-px bg-surface-200 relative mb-4">
-                           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1.5 rounded-lg border border-surface-200 shadow-sm">
-                             <span className="text-xs font-bold text-black tabular-nums tracking-tight">
+                           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-surface-200 px-3 py-1.5 rounded-lg border border-surface-300 shadow-sm">
+                             <span className="text-xs font-bold text-surface-900 tabular-nums tracking-tight">
                                {formatCurrency(s.amount, settings.currency)}
                              </span>
                            </div>
@@ -136,18 +136,18 @@ export function Splits() {
                          <div className="w-12 h-12 rounded-xl mx-auto flex items-center justify-center text-white font-bold text-lg shadow-sm" style={{ backgroundColor: toMember?.color }}>
                           {toMember?.name[0]}
                         </div>
-                        <p className="text-[10px] font-bold text-black uppercase tracking-wider">{toMember?.name}</p>
+                        <p className="text-[10px] font-bold text-surface-900 uppercase tracking-wider">{toMember?.name}</p>
                       </div>
                    </div>
                 </div>
               );
             }) : (
-              <div className="py-12 text-center space-y-4 bg-surface-50 rounded-2xl border border-surface-100">
-                 <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mx-auto shadow-sm">
+              <div className="py-12 text-center space-y-4 bg-surface-50 rounded-2xl border border-surface-200">
+                 <div className="w-16 h-16 bg-surface-200 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
                     <CheckCircle2 size={28} className="text-success" />
                  </div>
                  <div>
-                    <h4 className="font-bold text-black tracking-tight">All Settled</h4>
+                    <h4 className="font-bold text-surface-900 tracking-tight">All Settled</h4>
                     <p className="text-xs text-surface-400 mt-1 font-medium max-w-[180px] mx-auto leading-normal">Shared expenses are perfectly balanced among all members.</p>
                  </div>
               </div>

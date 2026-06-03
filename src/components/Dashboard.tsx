@@ -11,6 +11,20 @@ import {
   Target
 } from 'lucide-react';
 import { 
+  ReceiptText, 
+  DollarSign, 
+  Users, 
+  Calculator as CalcIcon, 
+  Repeat, 
+  ArrowRightLeft, 
+  Settings as SettingsIcon, 
+  Plus, 
+  Sparkles, 
+  BookOpen, 
+  Wallet,
+  CheckCircle2
+} from 'lucide-react';
+import { 
   BarChart, 
   Bar, 
   XAxis, 
@@ -31,12 +45,71 @@ import { getMonthReview, detectAnomalies } from '../services/geminiService';
 import ReactMarkdown from 'react-markdown';
 
 export function Dashboard() {
-  const { transactions, categories, recurring, settings } = useApp();
+  const { transactions, categories, recurring, settings, addTransaction, addToast } = useApp();
   const [isMounted, setIsMounted] = useState(false);
   const [aiInsights, setAiInsights] = useState<string | null>(null);
   const [anomalies, setAnomalies] = useState<string | null>(null);
   const [loadingAI, setLoadingAI] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+
+  // Local states for Fast Transaction Logger (manual entry form)
+  const [fastType, setFastType] = useState<'expense' | 'income'>('expense');
+  const [fastAmount, setFastAmount] = useState('');
+  const [fastCategory, setFastCategory] = useState('');
+  const [fastNotes, setFastNotes] = useState('');
+  const [fastDate, setFastDate] = useState(new Date().toISOString().split('T')[0]);
+  const [fastSubmitting, setFastSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (categories && categories.length > 0 && !fastCategory) {
+      setFastCategory(categories[0].name);
+    }
+  }, [categories, fastCategory]);
+
+  const handleFastSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fastAmount || isNaN(Number(fastAmount)) || Number(fastAmount) <= 0) {
+      addToast('Please enter a valid numeric amount', 'error', 3000, 'Invalid Input');
+      return;
+    }
+    if (!fastCategory) {
+      addToast('Please select a category', 'error', 3000, 'Invalid Category');
+      return;
+    }
+    setFastSubmitting(true);
+    try {
+      const data = {
+        date: fastDate,
+        amount: Number(fastAmount),
+        category: fastCategory,
+        notes: fastNotes.trim(),
+        type: fastType,
+        memberId: settings.members[0]?.id || 'default',
+        paidById: settings.members[0]?.id || 'default',
+        currency: settings.lastUsedCurrency || settings.currency || 'USD',
+        tags: [],
+        taxRateId: '',
+        taxAmount: 0,
+        comments: [],
+      };
+      await addTransaction(data);
+      addToast(
+        `Successfully logged ${formatCurrency(data.amount, settings.currency)} to ${data.category}!`,
+        'success',
+        3000,
+        'Transaction Recorded'
+      );
+      // Reset form
+      setFastAmount('');
+      setFastNotes('');
+      setFastDate(new Date().toISOString().split('T')[0]);
+    } catch (err) {
+      console.error(err);
+      addToast('Failed to record transaction', 'error', 3000, 'Logging Failed');
+    } finally {
+      setFastSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     setIsMounted(true);
@@ -49,13 +122,14 @@ export function Dashboard() {
   const balance = totalIncome - totalExpenses;
   const savingsRate = totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome) * 100 : 0;
 
-  // Pie chart data
+  // Pie chart data and distribution stats sorted by amount descending
   const categorySpending = categories.map(cat => {
-    const amount = monthTransactions
-      .filter(t => t.category === cat.name && t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0);
-    return { name: cat.name, value: amount, color: cat.color };
-  }).filter(c => c.value > 0);
+    const expenses = monthTransactions.filter(t => t.category === cat.name && t.type === 'expense');
+    const amount = expenses.reduce((sum, t) => sum + t.amount, 0);
+    return { name: cat.name, value: amount, color: cat.color, count: expenses.length };
+  })
+  .filter(c => c.value > 0)
+  .sort((a, b) => b.value - a.value);
 
   // Available months for selector
   const availableMonths = Array.from(new Set(transactions.map(t => t.date.slice(0, 7)))).sort().reverse();
@@ -213,6 +287,167 @@ export function Dashboard() {
         </div>
       </div>
 
+      {/* Interactive Hub: Fast Transaction Logger & Explore Feature Suite */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+        {/* Fast Transaction Logger Card */}
+        <div id="fast-logger-card" className="lg:col-span-5 card-professional flex flex-col justify-between border-surface-250 relative overflow-hidden !p-6">
+           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[50px] -mr-16 -mt-16 pointer-events-none" />
+           <div className="space-y-4">
+              <div>
+                 <div className="flex items-center gap-2">
+                    <span className="p-2 bg-primary/10 rounded-xl text-primary flex items-center justify-center">
+                       <Wallet size={16} />
+                    </span>
+                    <h3 className="font-bold text-surface-900 text-lg tracking-tight">Fast Logger</h3>
+                 </div>
+                 <p className="text-[10px] uppercase tracking-wider font-extrabold text-surface-400 mt-1.5 leading-none">Record manual ledger entries instantly</p>
+              </div>
+
+              <form onSubmit={handleFastSubmit} className="space-y-3">
+                 {/* Type selection: Expense / Income */}
+                 <div className="grid grid-cols-2 gap-2 bg-surface-150 p-1 rounded-xl border border-surface-200">
+                    <button
+                       type="button"
+                       onClick={() => setFastType('expense')}
+                       className={cn(
+                          "py-2 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer",
+                          fastType === 'expense' 
+                             ? "bg-danger text-white shadow-md shadow-danger/10" 
+                             : "text-surface-500 hover:text-surface-900"
+                       )}
+                    >
+                       Expense
+                    </button>
+                    <button
+                       type="button"
+                       onClick={() => setFastType('income')}
+                       className={cn(
+                          "py-2 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all cursor-pointer",
+                          fastType === 'income' 
+                             ? "bg-success text-white shadow-md shadow-success/10" 
+                             : "text-surface-500 hover:text-surface-900"
+                       )}
+                    >
+                       Income
+                    </button>
+                 </div>
+
+                 {/* Amount Input */}
+                 <div className="space-y-1">
+                    <label className="text-[9px] font-bold text-surface-500 uppercase tracking-widest block">Value</label>
+                    <div className="relative">
+                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-extrabold text-sm">
+                          {settings.currency === 'BDT' ? '৳' : settings.currency === 'INR' ? '₹' : settings.currency === 'EUR' ? '€' : settings.currency === 'GBP' ? '£' : '$'}
+                       </span>
+                       <input
+                          type="number"
+                          step="any"
+                          required
+                          value={fastAmount}
+                          onChange={(e) => setFastAmount(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full pl-10 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-primary focus:bg-surface-150 transition-all focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-surface-300"
+                       />
+                    </div>
+                 </div>
+
+                 {/* Row of Category & Date */}
+                 <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                       <label className="text-[9px] font-bold text-surface-500 uppercase tracking-widest block">Category</label>
+                       <select
+                          value={fastCategory}
+                          onChange={(e) => setFastCategory(e.target.value)}
+                          className="w-full px-3 py-3 bg-surface-50 border border-surface-200 rounded-xl text-xs font-bold text-surface-900 focus:border-primary focus:bg-surface-150 focus:outline-none focus:ring-1 focus:ring-primary"
+                       >
+                          {categories.map(c => (
+                             <option key={c.id} value={c.name}>{c.name}</option>
+                          ))}
+                       </select>
+                    </div>
+
+                    <div className="space-y-1">
+                       <label className="text-[9px] font-bold text-surface-500 uppercase tracking-widest block">Date</label>
+                       <input
+                          type="date"
+                          required
+                          value={fastDate}
+                          onChange={(e) => setFastDate(e.target.value)}
+                          className="w-full px-3 py-2.5 bg-surface-50 border border-surface-200 rounded-xl text-xs font-bold text-surface-900 focus:border-primary focus:bg-surface-150 focus:outline-none focus:ring-1 focus:ring-primary"
+                       />
+                    </div>
+                 </div>
+
+                 {/* Notes / Merchant */}
+                 <div className="space-y-1">
+                    <label className="text-[9px] font-bold text-surface-500 uppercase tracking-widest block">Merchant / Notes</label>
+                    <input
+                       type="text"
+                       value={fastNotes}
+                       onChange={(e) => setFastNotes(e.target.value)}
+                       placeholder="e.g. Starbucks, Rent Outlay"
+                       className="w-full px-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-xs font-bold text-surface-900 focus:border-primary focus:bg-surface-150 transition-all focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-surface-300"
+                    />
+                 </div>
+
+                 <button
+                    type="submit"
+                    disabled={fastSubmitting}
+                    className="w-full mt-2 py-3 bg-primary text-surface-50 rounded-xl font-bold text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-primary/95 active:scale-[0.98] transition-all disabled:opacity-55 cursor-pointer shadow-sm shadow-primary/10"
+                 >
+                    <Plus size={14} strokeWidth={2.5} />
+                    {fastSubmitting ? 'Recording Entry...' : 'Acknowledge Record'}
+                 </button>
+              </form>
+           </div>
+        </div>
+
+        {/* Explore Feature Suite Grid */}
+        <div id="feature-grid-card" className="lg:col-span-7 card-professional flex flex-col justify-between border-surface-250 !p-6">
+           <div className="space-y-4">
+              <div>
+                 <div className="flex items-center gap-2">
+                    <span className="p-2 bg-primary/10 rounded-xl text-primary flex items-center justify-center">
+                       <BookOpen size={16} />
+                    </span>
+                    <h3 className="font-bold text-surface-900 text-lg tracking-tight">Explore Modules</h3>
+                 </div>
+                 <p className="text-[10px] uppercase tracking-wider font-extrabold text-surface-400 mt-1.5 leading-none">Navigation grid to application features</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                 {[
+                    { id: 'transactions', title: 'Ledger Records', desc: 'Statements list & filters', icon: ReceiptText, color: 'text-indigo-500', bg: 'bg-indigo-500/10' },
+                    { id: 'tax-calculation', title: 'Tax Calculator', desc: 'Progressive rate simulation', icon: CalcIcon, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+                    { id: 'loan-manager', title: 'Loan Manager', desc: 'Borrowed & lent tallies', icon: Users, color: 'text-amber-500', bg: 'bg-amber-500/10' },
+                    { id: 'budgets', title: 'Budgets Bound', desc: 'Threshold spending rules', icon: TrendingUp, color: 'text-rose-500', bg: 'bg-rose-500/10' },
+                    { id: 'goals', title: 'Savings Goals', desc: 'Secure target progression', icon: Target, color: 'text-sky-500', bg: 'bg-sky-500/10' },
+                    { id: 'recurring', title: 'Liabilities Bills', desc: 'Subscriptions pipeline', icon: Repeat, color: 'text-violet-500', bg: 'bg-violet-500/10' },
+                    { id: 'splits', title: 'Splits Expense', desc: 'Balance member tallies', icon: ArrowRightLeft, color: 'text-teal-500', bg: 'bg-teal-500/10' },
+                    { id: 'currency-converter', title: 'Live Converter', desc: 'Real-time exchange rates', icon: DollarSign, color: 'text-pink-500', bg: 'bg-pink-500/10' },
+                    { id: 'settings', title: 'Settings Core', desc: 'Backups, profile & values', icon: SettingsIcon, color: 'text-slate-500', bg: 'bg-slate-500/10' },
+                 ].map(item => (
+                    <button
+                       key={item.id}
+                       onClick={() => {
+                          window.dispatchEvent(new CustomEvent('set-active-tab', { detail: item.id }));
+                       }}
+                       className="group text-left p-3.5 bg-surface-150 border border-surface-200 rounded-2xl hover:bg-surface-200 hover:border-surface-300 active:scale-[0.97] transition-all flex flex-col justify-between items-start gap-2.5 h-[105px] font-sans shadow-sm cursor-pointer"
+                    >
+                       <span className={cn("p-2 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110", item.bg, item.color)}>
+                          <item.icon size={15} strokeWidth={2.5} />
+                       </span>
+                       <div className="min-w-0">
+                          <h4 className="text-xs font-black text-surface-900 truncate leading-none group-hover:text-primary transition-colors">{item.title}</h4>
+                          <p className="text-[9px] text-block font-bold text-surface-400 mt-1 max-w-full leading-normal line-clamp-2">{item.desc}</p>
+                       </div>
+                    </button>
+                 ))}
+              </div>
+           </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Main Charts Row */}
         <div className="lg:col-span-8 space-y-6">
@@ -257,71 +492,141 @@ export function Dashboard() {
             </div>
           </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <section className="card-professional !p-5 md:!p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
-                  <PieIcon size={18} />
+          <div className="space-y-6">
+            {/* COMPREHENSIVE CATEGORY DISTRIBUTION CHART & ANALYSIS */}
+            <section id="category-distribution-analysis" className="card-professional !p-5 md:!p-8 transition-shadow hover:shadow-md">
+              <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4 border-b border-surface-200 pb-5">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-primary/15 rounded-xl text-primary">
+                    <PieIcon size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-surface-900 text-xl tracking-tight">Category Distribution</h3>
+                    <p className="text-[10px] font-bold text-surface-500 uppercase tracking-wider">Visual breakdown of expense weights and transactional frequencies</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-bold text-surface-900 text-base tracking-tight">Category Mix</h3>
-                  <p className="text-[9px] font-bold text-surface-500 uppercase tracking-wider">Weight Distribution</p>
+                <div className="flex flex-col md:items-end font-mono">
+                  <span className="text-[9px] font-bold text-surface-400 uppercase tracking-wider leading-none">Total Classified Outflows</span>
+                  <span className="text-xl font-black text-danger mt-1">-{formatCurrency(totalExpenses, settings.currency)}</span>
                 </div>
               </div>
-              <div className="h-[240px] md:h-[280px] relative min-w-0">
-                {isMounted && (
-                  <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                    <PieChart>
-                      <Pie
-                        data={categorySpending}
-                        innerRadius="75%"
-                        outerRadius="95%"
-                        paddingAngle={4}
-                        cornerRadius={6}
-                        dataKey="value"
-                      >
-                        {categorySpending.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '10px', background: 'var(--color-surface-200)' }}
-                        itemStyle={{ fontSize: '10px', fontWeight: 700 }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                )}
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-[8px] text-surface-500 font-bold uppercase tracking-wider mb-0.5">Total</span>
-                  <span className="text-xl md:text-2xl font-black text-surface-900">-{formatCurrency(totalExpenses, settings.currency).split('.')[0]}</span>
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                {/* Visual Pie-Chart Canvas */}
+                <div className="md:col-span-5 h-[230px] relative flex items-center justify-center min-w-0">
+                  {isMounted && (
+                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                      <PieChart>
+                        <Pie
+                          data={categorySpending}
+                          innerRadius="72%"
+                          outerRadius="92%"
+                          paddingAngle={3}
+                          cornerRadius={5}
+                          dataKey="value"
+                        >
+                          {categorySpending.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
+                          ))}
+                        </Pie>
+                        <Tooltip 
+                          contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '10.5px', background: 'var(--color-surface-100)' }}
+                          itemStyle={{ fontSize: '10.5px', fontWeight: 700 }}
+                          formatter={(value: number) => [formatCurrency(value, settings.currency), 'Outflow']}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <span className="text-[9px] text-surface-400 font-bold uppercase tracking-wider">Spent</span>
+                    <span className="text-xl md:text-2xl font-black text-surface-900 leading-none mt-0.5">
+                      -{formatCurrency(totalExpenses, settings.currency).split('.')[0]}
+                    </span>
+                    <span className="text-[8px] text-surface-400 font-bold mt-1 text-center bg-surface-200 px-2 py-0.5 rounded-md uppercase">
+                      {categorySpending.length} Categories
+                    </span>
+                  </div>
+                </div>
+
+                {/* Progress-Bar List with Weight Ratios & Frequency Indices */}
+                <div className="md:col-span-7 space-y-4">
+                  {categorySpending.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-10 text-center text-surface-400 border border-dashed border-surface-250 rounded-2xl bg-surface-50">
+                      <PieIcon size={28} className="stroke-1 mb-2 text-surface-300" />
+                      <p className="text-[10px] font-bold uppercase tracking-widest">No evaluation logs found</p>
+                      <p className="text-xs text-surface-500 mt-1 max-w-[200px]">Add expense transactions to generate your dynamic categoric distribution analysis.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3.5 max-h-[240px] overflow-y-auto pr-2 scrollbar-none">
+                      {categorySpending.map((entry: any, index: number) => {
+                        const pct = totalExpenses > 0 ? (entry.value / totalExpenses) * 105 : 0; // Normalized weight ratio
+                        const percentage = totalExpenses > 0 ? (entry.value / totalExpenses) * 100 : 0;
+                        return (
+                          <div key={entry.name} className="space-y-1.5 group/item">
+                            <div className="flex items-center justify-between text-xs font-semibold text-surface-850">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-2.5 h-2.5 rounded-full shrink-0 transition-transform group-hover/item:scale-125" style={{ backgroundColor: entry.color }} />
+                                <span className="truncate font-bold text-surface-900 text-[13px]">{entry.name}</span>
+                                <span className="text-[9px] font-bold font-mono text-surface-400 bg-surface-200 px-1.5 py-0.5 rounded-md uppercase">
+                                  {entry.count} {entry.count === 1 ? 'record' : 'records'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 font-mono text-[11px] shrink-0">
+                                <span className="text-surface-900 font-black">{formatCurrency(entry.value, settings.currency)}</span>
+                                <span className="text-surface-450 font-bold text-[9.5px]">({percentage.toFixed(0)}%)</span>
+                              </div>
+                            </div>
+                            <div className="w-full bg-surface-200 h-2 rounded-full overflow-hidden relative">
+                              <motion.div 
+                                initial={{ width: 0 }}
+                                animate={{ width: `${Math.min(percentage, 100)}%` }}
+                                transition={{ duration: 0.65, delay: index * 0.04 }}
+                                className="h-full rounded-full"
+                                style={{ backgroundColor: entry.color }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             </section>
 
-            <section className="card-professional !p-5 md:!p-8 flex flex-col justify-between">
-              <div className="mb-6">
-                <h4 className="font-bold text-surface-900 text-base tracking-tight">Efficiency</h4>
-                <p className="text-[9px] font-bold text-surface-500 uppercase tracking-wider">Actual Surplus</p>
+            {/* EXPANDED EFFICIENCY / SURPLUS INDEX */}
+            <section id="efficiency-tracker" className="card-professional !p-5 md:!p-8 flex flex-col justify-between transition-shadow hover:shadow-md">
+              <div className="mb-6 flex items-center justify-between">
+                <div>
+                  <h4 className="font-bold text-surface-900 text-lg tracking-tight">Efficiency & Surplus Index</h4>
+                  <p className="text-[9px] font-bold text-surface-500 uppercase tracking-wider">Relative metrics measuring actual savings output</p>
+                </div>
+                <div className="bg-primary/10 text-primary px-3 py-1 rounded-xl text-[10px] font-bold font-mono">
+                  LTM Balance
+                </div>
               </div>
               <div className="space-y-6">
                 <div>
-                  <div className="flex justify-between items-end mb-2">
-                    <span className="text-[9px] font-bold text-surface-500 uppercase tracking-wider">Savings Rate</span>
-                    <span className="text-lg font-black text-surface-900 tabular-nums">{savingsRate.toFixed(1)}%</span>
+                  <div className="flex justify-between items-end mb-2.5">
+                    <span className="text-[9.5px] font-bold text-surface-500 uppercase tracking-widest font-mono">Month-over-month Savings Rate</span>
+                    <span className="text-xl font-black text-surface-900 tabular-nums">
+                      {savingsRate.toFixed(1)}%
+                    </span>
                   </div>
-                  <div className="w-full bg-surface-200 h-2.5 rounded-full overflow-hidden">
+                  <div className="w-full bg-surface-200 h-3 rounded-full overflow-hidden pr-0.5">
                     <motion.div 
                       initial={{ width: 0 }}
-                      animate={{ width: `${Math.min(savingsRate, 100)}%` }}
+                      animate={{ width: `${Math.max(0, Math.min(savingsRate, 100))}%` }}
                       className="bg-primary h-full rounded-full"
                     />
                   </div>
                 </div>
-                <div className="p-4 bg-surface-200 rounded-xl border border-surface-300">
-                  <p className="text-[11px] text-surface-700 font-bold leading-relaxed italic">
+                <div className="p-4 bg-surface-150 rounded-2xl border border-surface-250 flex items-start gap-3">
+                  <span className="text-lg select-none">💡</span>
+                  <p className="text-[11.5px] text-surface-700 font-bold leading-relaxed italic">
                     "{savingsRate >= 20 
-                      ? "Healthy savings rate. Your buffer is expanding at a sustainable level." 
-                      : "Action recommended: Savings rate is below target. Analyze recurring costs."}"
+                      ? "Excellent performance. Your monthly savings rate beats the target. Consider routing surplus assets directly into goals to earn compounding value." 
+                      : "Optimization recommended: Your surplus is lower than recommended parameters. Review recurring liabilities and category weights to unlock cash flow."}"
                   </p>
                 </div>
               </div>

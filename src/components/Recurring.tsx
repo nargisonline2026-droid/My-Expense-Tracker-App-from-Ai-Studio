@@ -35,11 +35,11 @@ export function Recurring() {
         ))}
         {recurring.length === 0 && (
            <div className="col-span-full py-20 bg-surface-50 border border-dashed border-surface-200 rounded-3xl flex flex-col items-center gap-4 text-center">
-              <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex items-center justify-center text-surface-200">
+              <div className="w-16 h-16 bg-surface-200 rounded-2xl shadow-sm flex items-center justify-center text-surface-400">
                 <Repeat size={32} />
               </div>
               <div>
-                 <p className="font-bold text-black text-xl tracking-tight">No Recurring Items</p>
+                 <p className="font-bold text-surface-900 text-xl tracking-tight">No Recurring Items</p>
                  <p className="text-sm text-surface-400 max-w-sm mx-auto mt-1 font-medium">Track your subscriptions and fixed bills to automate your budget projections.</p>
               </div>
               <button 
@@ -135,14 +135,14 @@ function RecurringModal({ onClose, onSave }: any) {
        <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white rounded-3xl p-8 w-full max-w-lg shadow-xl border border-surface-200 max-h-[90vh] overflow-y-auto"
+        className="bg-surface-100 rounded-3xl p-8 w-full max-w-lg shadow-xl border border-surface-300 max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h2 className="text-2xl font-bold text-black tracking-tight">Add Recurring Item</h2>
+            <h2 className="text-2xl font-bold text-surface-900 tracking-tight">Add Recurring Item</h2>
             <p className="text-[10px] font-bold text-surface-500 uppercase tracking-wider mt-1">Configure subscription details</p>
           </div>
-          <button onClick={onClose} className="p-2 transition-all text-surface-400 hover:text-black">
+          <button onClick={onClose} className="p-2 transition-all text-surface-400 hover:text-surface-900">
             <X size={24} />
           </button>
         </div>

@@ -275,21 +275,21 @@ export function Transactions() {
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      className="absolute left-0 top-full mt-2 w-56 bg-white rounded-xl shadow-2xl border border-surface-200 p-2 z-50"
+                      className="absolute left-0 top-full mt-2 w-56 bg-surface-100 rounded-xl shadow-2xl border border-surface-250 p-2 z-50"
                     >
-                      <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest px-3 py-2 border-b border-surface-100 mb-1">Select Sector</p>
+                      <p className="text-[10px] font-bold text-surface-500 uppercase tracking-widest px-3 py-2 border-b border-surface-200 mb-1">Select Sector</p>
                       <div className="max-h-60 overflow-y-auto scrollbar-hide">
                         {categories.map(cat => (
                           <button
                             key={cat.id}
                             onClick={() => handleBulkCategorize(cat.name)}
-                            className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-surface-50 text-[12px] font-semibold text-black flex items-center justify-between group transition-colors"
+                            className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-surface-200 text-[12px] font-semibold text-surface-900 flex items-center justify-between group transition-colors"
                           >
                             <div className="flex items-center gap-3">
                               <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat.color }} />
                               {cat.name}
                             </div>
-                            <ChevronRight size={12} className="text-surface-300 opacity-0 group-hover:opacity-100" />
+                            <ChevronRight size={12} className="text-surface-400 opacity-0 group-hover:opacity-100" />
                           </button>
                         ))}
                       </div>

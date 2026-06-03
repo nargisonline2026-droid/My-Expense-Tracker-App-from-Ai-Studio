@@ -336,8 +336,8 @@ export function TaxCalculator() {
                     className={cn(
                       "p-5 rounded-3xl border-2 transition-all flex items-center justify-between group",
                       reminder.isPaid 
-                        ? "bg-surface-50 border-surface-100 opacity-60" 
-                        : "bg-white border-primary/10 hover:border-primary/30"
+                        ? "bg-surface-50 border-surface-150 opacity-60" 
+                        : "bg-surface-100 border-primary/10 hover:border-primary/30"
                     )}
                   >
                     <div className="flex items-center gap-4">
@@ -652,7 +652,7 @@ export function TaxCalculator() {
                initial={{ opacity: 0, scale: 0.9, y: 30 }}
                animate={{ opacity: 1, scale: 1, y: 0 }}
                exit={{ opacity: 0, scale: 0.9, y: 30 }}
-               className="relative bg-white w-full max-w-2xl rounded-[48px] shadow-2xl border border-surface-200 overflow-hidden"
+               className="relative bg-surface-100 w-full max-w-2xl rounded-[48px] shadow-2xl border border-surface-300 overflow-hidden"
              >
                 <div className="p-12 space-y-10 max-h-[90vh] overflow-y-auto">
                    <div className="flex items-center justify-between">
@@ -774,7 +774,7 @@ export function TaxCalculator() {
                initial={{ opacity: 0, scale: 0.9, y: 30 }}
                animate={{ opacity: 1, scale: 1, y: 0 }}
                exit={{ opacity: 0, scale: 0.9, y: 30 }}
-               className="relative bg-white w-full max-w-lg rounded-[48px] shadow-2xl border border-surface-200 overflow-hidden"
+               className="relative bg-surface-100 w-full max-w-lg rounded-[48px] shadow-2xl border border-surface-300 overflow-hidden"
              >
                 <div className="p-12 space-y-8">
                    <div className="flex items-center justify-between">

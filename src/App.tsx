@@ -377,7 +377,7 @@ export default function App() {
         <div id="sidebar-footer" className="p-4 border-t border-surface-200">
           {user ? (
             isSidebarOpen ? (
-              <div id="user-profile-card" className="flex items-center gap-3 px-3 py-3 rounded-xl bg-surface-50 border border-surface-200 transition-all hover:bg-white hover:shadow-sm">
+              <div id="user-profile-card" className="flex items-center gap-3 px-3 py-3 rounded-xl bg-surface-50 border border-surface-200 transition-all hover:bg-surface-150 hover:shadow-sm">
                 <img 
                   id="user-avatar"
                   src={user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}`} 
@@ -471,7 +471,7 @@ export default function App() {
           <div className="flex items-center gap-2 md:gap-6">
              {/* Desktop Profile Greeting */}
              {user && (
-               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-white border border-surface-200 shadow-sm hover:shadow-md transition-shadow group cursor-pointer" onClick={() => setActiveTab('settings')}>
+               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-surface-200 border border-surface-300 shadow-sm hover:shadow-md transition-shadow group cursor-pointer" onClick={() => setActiveTab('settings')}>
                  <div className="text-right hidden md:block">
                    <p id="greeting-label" className="text-[9px] font-black text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Hello,</p>
                    <p id="user-display-name" className="text-xs font-black text-surface-900 leading-none truncate max-w-[100px]">
@@ -495,7 +495,7 @@ export default function App() {
              )}
 
              {!user && isLocalMode && (
-               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-white border border-surface-200 shadow-sm hover:shadow-md transition-shadow group cursor-pointer animate-fade-in" onClick={() => setActiveTab('settings')}>
+               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-surface-200 border border-surface-300 shadow-sm hover:shadow-md transition-shadow group cursor-pointer animate-fade-in" onClick={() => setActiveTab('settings')}>
                  <div className="text-right hidden md:block">
                    <p id="greeting-label" className="text-[9px] font-black text-amber-600 uppercase tracking-widest leading-none mb-0.5 font-bold">Local Mode</p>
                    <p id="user-display-name" className="text-xs font-black text-surface-500 leading-none truncate max-w-[100px]">
@@ -515,6 +515,7 @@ export default function App() {
 
                <button 
                  id="new-entry-button"
+                 style={{ display: activeTab === 'dashboard' ? 'none' : 'flex' }}
                  className="flex h-10 w-10 items-center justify-center bg-primary text-surface-50 rounded-xl hover:bg-primary/90 active:scale-95 transition-all shadow-sm"
                  title="Add Record"
                  onClick={() => {
