@@ -5,17 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import { cn, formatCurrency } from '../lib/utils';
 import { Transaction } from '../types';
 import { getCategorizationSuggestion } from '../services/geminiService';
-
-const CURRENCIES = [
-  { code: 'USD', symbol: '$', name: 'US Dollar' },
-  { code: 'EUR', symbol: '€', name: 'Euro' },
-  { code: 'GBP', symbol: '£', name: 'British Pound' },
-  { code: 'JPY', symbol: '¥', name: 'Japanese Yen' },
-  { code: 'BDT', symbol: '৳', name: 'Bangladeshi Taka' },
-  { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
-  { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar' },
-  { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
-];
+import { CURRENCY_DATA, getCurrencyInfo } from '../lib/currencies';
 
 interface TransactionModalProps {
   onClose: () => void;
@@ -138,6 +128,11 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
     t => t.includes(tagInput.toLowerCase()) && !formData.tags.includes(t)
   );
 
+  const isExpense = formData.type === 'expense';
+  const activeBorderClass = isExpense 
+    ? "focus:ring-2 focus:ring-danger/40 border-danger/30" 
+    : "focus:ring-2 focus:ring-success/40 border-success/30";
+
   return (
     <motion.div 
       initial={{ opacity: 0 }}
@@ -170,16 +165,18 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
           </div>
 
           <form id="transaction-form" onSubmit={handleSubmit} className="space-y-6 relative z-10">
-            <div className="flex p-1.5 bg-surface-200 rounded-2xl w-fit border border-surface-300">
+            <div className="flex p-1 bg-surface-200 rounded-2xl w-full sm:w-fit border border-surface-300">
               {['expense', 'income'].map((type) => (
                 <button
                   key={type}
                   type="button"
                   onClick={() => setFormData({ ...formData, type: type as any })}
                   className={cn(
-                    "px-8 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all",
+                    "flex-1 sm:flex-initial px-8 py-3 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer text-center",
                     formData.type === type 
-                      ? "bg-surface-100 text-surface-900 shadow-md ring-1 ring-black/5" 
+                      ? type === 'expense'
+                         ? "bg-danger text-white shadow-lg shadow-danger/20"
+                         : "bg-success text-white shadow-lg shadow-success/20"
                       : "text-surface-500 hover:text-surface-900"
                   )}
                 >
@@ -193,7 +190,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                 <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-1">Currency</label>
                 <div className="relative">
                   <select 
-                    className="input-standard appearance-none pr-10 font-bold"
+                    className={cn("input-standard appearance-none pr-10 font-bold border border-transparent transition-all", activeBorderClass)}
                     value={formData.currency}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -201,7 +198,14 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                       setLastUsedCurrency(val);
                     }}
                   >
-                    {CURRENCIES.map(c => <option key={c.code} value={c.code} className="bg-surface-100 text-surface-900">{c.code} - {c.name}</option>)}
+                    {Object.values(CURRENCY_DATA)
+                      .sort((a, b) => a.code.localeCompare(b.code))
+                      .map(c => (
+                        <option key={c.code} value={c.code} className="bg-surface-100 text-surface-900">
+                          {c.name} ({c.symbol})
+                        </option>
+                      ))
+                    }
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={14} />
                 </div>
@@ -212,7 +216,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                 <input 
                   type="date"
                   required
-                  className="input-standard font-bold"
+                  className={cn("input-standard font-bold border border-transparent transition-all", activeBorderClass)}
                   value={formData.date}
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                 />
@@ -225,7 +229,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                 <div className="relative group">
                   <div className="absolute left-5 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
                     <span className="text-surface-400 font-black text-xl">
-                      {CURRENCIES.find(c => c.code === formData.currency)?.symbol || '$'}
+                      {getCurrencyInfo(formData.currency).symbol}
                     </span>
                   </div>
                   <input 
@@ -233,7 +237,12 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                     step="0.01"
                     required
                     placeholder="0.00"
-                    className="w-full bg-surface-200 border border-surface-300 rounded-2xl pl-12 pr-6 py-4 text-3xl font-black text-surface-900 focus:ring-4 focus:ring-primary/5 transition-all tabular-nums placeholder:text-surface-300 outline-none"
+                    className={cn(
+                      "w-full bg-surface-200 border border-surface-300 rounded-2xl pl-12 pr-6 py-4 text-3xl font-black text-surface-900 transition-all tabular-nums placeholder:text-surface-300 outline-none",
+                      isExpense
+                        ? "focus:ring-4 focus:ring-danger/10 focus:border-danger/40 border-danger/20"
+                        : "focus:ring-4 focus:ring-success/10 focus:border-success/40 border-success/20"
+                    )}
                     value={formData.amount}
                     onChange={(e) => {
                       const amount = e.target.value;
@@ -260,7 +269,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                   </label>
                   <div className="relative">
                     <select 
-                      className="input-standard appearance-none pr-10 font-bold"
+                      className={cn("input-standard appearance-none pr-10 font-bold border border-transparent transition-all", activeBorderClass)}
                       value={formData.taxRateId}
                       onChange={(e) => {
                         const rateId = e.target.value;
@@ -287,7 +296,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
               <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-1">Sector Allocation</label>
               <div className="relative">
                 <select 
-                  className="input-standard appearance-none pr-10 font-bold"
+                  className={cn("input-standard appearance-none pr-10 font-bold border border-transparent transition-all", activeBorderClass)}
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 >
@@ -306,7 +315,12 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                     type="button"
                     onClick={handleSuggestCategory}
                     disabled={isSuggesting}
-                    className="text-[9px] font-black text-primary flex items-center gap-1.5 hover:bg-primary/5 px-2 py-1 rounded transition-all disabled:opacity-50 uppercase tracking-widest"
+                    className={cn(
+                      "text-[9px] font-black flex items-center gap-1.5 px-2 py-1 rounded transition-all disabled:opacity-50 uppercase tracking-widest cursor-pointer",
+                      isExpense 
+                        ? "text-danger hover:bg-danger/5" 
+                        : "text-success hover:bg-success/5"
+                    )}
                   >
                     <Sparkles size={10} strokeWidth={3} />
                     {isSuggesting ? 'Thinking...' : 'AI Assist'}
@@ -314,7 +328,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                 </div>
               </div>
               <textarea 
-                className="input-standard min-h-[100px] py-4 resize-none leading-relaxed font-medium text-sm"
+                className={cn("input-standard min-h-[100px] py-4 resize-none leading-relaxed font-medium text-sm border border-transparent transition-all", activeBorderClass)}
                 placeholder="Operational details for this record..."
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -374,7 +388,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                   <input 
                     type="text"
                     placeholder="Search or create tags..."
-                    className="input-standard pl-10 h-12 font-bold"
+                    className={cn("input-standard pl-10 h-12 font-bold border border-transparent transition-all", activeBorderClass)}
                     value={tagInput}
                     onChange={(e) => {
                       setTagInput(e.target.value);
@@ -399,19 +413,24 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
         {/* Global Modal Actions - Sticky on Mobile */}
         <div className="sticky bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-surface-100 via-surface-100 to-transparent sm:bg-none flex flex-col sm:flex-row gap-3 border-t sm:border-none border-surface-200 backdrop-blur-md sm:backdrop-blur-none z-30">
           <button 
-            type="button"
-            onClick={onClose}
-            className="btn-secondary w-full sm:w-1/3 py-4 font-black uppercase tracking-widest group"
-          >
-            <span className="group-hover:-translate-x-1 transition-transform inline-block mr-2">←</span>
-            Discard
-          </button>
-          <button 
             type="submit"
             form="transaction-form"
-            className="btn-primary w-full sm:w-2/3 py-4 font-black uppercase tracking-widest shadow-xl shadow-primary/20"
+            className={cn(
+              "w-full sm:w-2/3 py-4 font-black uppercase tracking-widest text-sm transition-all rounded-full cursor-pointer shadow-lg active:scale-[0.98] text-white flex items-center justify-center gap-2",
+              isExpense 
+                ? "bg-danger hover:bg-danger/90 shadow-danger/20" 
+                : "bg-success hover:bg-success/90 shadow-success/20"
+            )}
           >
             {transaction ? 'Update Record' : 'Confirm Entry'}
+          </button>
+          <button 
+            type="button"
+            onClick={onClose}
+            className="btn-secondary w-full sm:w-1/3 py-4 font-black uppercase tracking-widest group cursor-pointer"
+          >
+            Discard
+            <span className="group-hover:translate-x-1 transition-transform inline-block ml-2">→</span>
           </button>
         </div>
       </motion.div>

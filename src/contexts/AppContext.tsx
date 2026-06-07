@@ -410,15 +410,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (error: any) {
       // Check for offline error
-      const isOffline = error.isOffline || 
+      let isOffline = error.isOffline || 
                        (error.code === 'unavailable') ||
-                       (error.message && (
-                         error.message.toLowerCase().includes('offline') || 
-                         error.message.toLowerCase().includes('client is offline') || 
-                         error.message.toLowerCase().includes('unavailable') ||
-                         error.message.toLowerCase().includes('failed to get document')
-                       )) ||
                        !navigator.onLine;
+      
+      const errMsgRaw = error.message || '';
+      if (errMsgRaw) {
+        const lowerMsg = errMsgRaw.toLowerCase();
+        if (
+          lowerMsg.includes('offline') || 
+          lowerMsg.includes('unavailable') || 
+          lowerMsg.includes('could not reach') ||
+          lowerMsg.includes('failed to get document')
+        ) {
+          isOffline = true;
+        }
+        try {
+          const errJson = JSON.parse(errMsgRaw);
+          if (errJson.isOffline) {
+            isOffline = true;
+          }
+          const nestedErr = errJson.error || '';
+          if (nestedErr && (
+            nestedErr.toLowerCase().includes('offline') || 
+            nestedErr.toLowerCase().includes('unavailable') ||
+            nestedErr.toLowerCase().includes('could not reach') ||
+            nestedErr.toLowerCase().includes('client is offline') ||
+            nestedErr.toLowerCase().includes('failed to get document')
+          )) {
+            isOffline = true;
+          }
+        } catch (e) {
+          // not JSON, normal message
+        }
+      }
       
       if (isOffline) {
         console.warn("Sync Profile skipped: Offline (document likely not in cache)");

@@ -42,6 +42,7 @@ import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion } from 'motion/react';
 import { getMonthReview, detectAnomalies } from '../services/geminiService';
+import { getCurrencyInfo } from '../lib/currencies';
 import ReactMarkdown from 'react-markdown';
 
 export function Dashboard() {
@@ -337,7 +338,7 @@ export function Dashboard() {
                     <label className="text-[9px] font-bold text-surface-500 uppercase tracking-widest block">Value</label>
                     <div className="relative">
                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-extrabold text-sm">
-                          {settings.currency === 'BDT' ? '৳' : settings.currency === 'INR' ? '₹' : settings.currency === 'EUR' ? '€' : settings.currency === 'GBP' ? '£' : '$'}
+                          {getCurrencyInfo(settings.currency || 'USD').symbol}
                        </span>
                        <input
                           type="number"
@@ -393,7 +394,12 @@ export function Dashboard() {
                  <button
                     type="submit"
                     disabled={fastSubmitting}
-                    className="w-full mt-2 py-3 bg-primary text-surface-50 rounded-xl font-bold text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-primary/95 active:scale-[0.98] transition-all disabled:opacity-55 cursor-pointer shadow-sm shadow-primary/10"
+                    className={cn(
+                        "w-full mt-2 py-3 text-white rounded-xl font-bold text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-55 cursor-pointer shadow-md",
+                        fastType === "expense"
+                           ? "bg-danger hover:bg-danger/95 shadow-danger/10"
+                           : "bg-success hover:bg-success/95 shadow-success/10"
+                     )}
                  >
                     <Plus size={14} strokeWidth={2.5} />
                     {fastSubmitting ? 'Recording Entry...' : 'Acknowledge Record'}

@@ -41,42 +41,70 @@ export interface FirestoreErrorInfo {
   }
 }
 
+function getErrorMessage(error: any): string {
+  if (!error) return '';
+  if (typeof error === 'string') return error;
+  if (error instanceof Error) return error.message;
+  if (error.message) return String(error.message);
+  if (error.toString && error.toString() !== '[object Object]') {
+    try {
+      return error.toString();
+    } catch (e) {}
+  }
+  try {
+    return error.description || JSON.stringify(error) || String(error);
+  } catch (e) {
+    return String(error);
+  }
+}
+
 function checkIsOffline(error: any, errorMessage: string = '', errorCode: string = ''): boolean {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return true;
   }
 
+  const rawMsg = errorMessage || getErrorMessage(error);
+  const msgStr = rawMsg.toLowerCase();
+  const codeStr = String(errorCode || error?.code || '').toLowerCase();
   const errStr = String(error || '').toLowerCase();
-  const msgStr = (errorMessage || error?.message || '').toLowerCase();
-  const codeStr = (errorCode || error?.code || '').toLowerCase();
   
   let jsonStr = '';
   try {
-    jsonStr = JSON.stringify(error).toLowerCase();
+    if (error && typeof error === 'object') {
+      jsonStr = JSON.stringify(error).toLowerCase();
+    }
   } catch (e) {
     // ignore
   }
 
-  return (
+  const isOfflineMatch = (
     msgStr.includes('offline') || 
     msgStr.includes('network-error') || 
     msgStr.includes('unavailable') ||
     msgStr.includes('failed-precondition') ||
+    msgStr.includes('could not reach') ||
+    msgStr.includes('timeout') ||
     codeStr.includes('offline') ||
     codeStr.includes('network') ||
-    codeStr === 'unavailable' ||
-    codeStr === 'failed-precondition' ||
+    codeStr.includes('unavailable') ||
+    codeStr.includes('failed-precondition') ||
+    codeStr.includes('timeout') ||
     errStr.includes('offline') ||
     errStr.includes('network') ||
     errStr.includes('unavailable') ||
     errStr.includes('failed-precondition') ||
+    errStr.includes('could not reach') ||
+    errStr.includes('timeout') ||
     jsonStr.includes('offline') ||
     jsonStr.includes('network') ||
     jsonStr.includes('unavailable') ||
     jsonStr.includes('failed-precondition') ||
     jsonStr.includes('client is offline') ||
-    jsonStr.includes('failed to get document because the client is offline')
+    jsonStr.includes('failed to get document') ||
+    jsonStr.includes('temporary')
   );
+
+  return isOfflineMatch;
 }
 
 function handleFirestoreError(error: any, operationType: OperationType, path: string | null) {
@@ -105,7 +133,7 @@ function handleFirestoreError(error: any, operationType: OperationType, path: st
   };
 
   if (isOffline) {
-    console.warn('Firestore is offline, operation will sync later:', errorMessage, { operationType, path });
+    console.warn('Firestore is offline, operation will sync later or use cache:', errorMessage, { operationType, path });
   } else {
     console.error('Firestore Error:', JSON.stringify(errInfo));
   }
