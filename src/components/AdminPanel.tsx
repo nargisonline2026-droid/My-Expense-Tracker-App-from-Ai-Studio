@@ -1038,7 +1038,7 @@ fun SmartAdBanner(
   };
 
   return (
-    <div id="admin-panel-view" className="max-w-5xl mx-auto space-y-12 pb-32">
+    <div id="admin-panel-view" className="max-w-5xl mx-auto space-y-4 md:space-y-6 pb-12 font-sans">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-surface-205 pb-6">
         <div className="space-y-1">

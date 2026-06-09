@@ -64,10 +64,10 @@ export function Splits() {
   }
 
   return (
-    <div className="space-y-10 pb-12">
+    <div className="space-y-4 md:space-y-6 pb-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Balances Card */}
-        <div className="card-professional space-y-8">
+        <div className="card-professional space-y-4 sm:space-y-6 !p-4 sm:!p-6 md:!p-8">
           <div className="flex items-center gap-2 text-surface-900">
              <Scale size={20} className="text-primary" />
              <h3 className="text-xl font-bold tracking-tight">Member Balances</h3>
@@ -101,7 +101,7 @@ export function Splits() {
         </div>
 
         {/* Settlements Summary */}
-        <div className="card-professional space-y-8">
+        <div className="card-professional space-y-4 sm:space-y-6 !p-4 sm:!p-6 md:!p-8">
           <div className="flex items-center gap-2 text-surface-900">
              <ArrowRightLeft size={20} className="text-primary" />
              <h3 className="text-xl font-bold tracking-tight">Settlement Plan</h3>

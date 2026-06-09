@@ -75,26 +75,34 @@ export function LoanManager() {
   };
 
   return (
-    <div id="loan-manager-container" className="space-y-8">
+    <div id="loan-manager-container" className="space-y-4 md:space-y-6 pb-6">
       {/* Header & Stats */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 card-professional p-4 sm:p-6 md:p-8">
         <div>
-          <h2 id="loan-manager-title" className="text-3xl font-black text-surface-900 tracking-tight">Loan Manager</h2>
+          <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">Lending & Borrowing Ledger</span>
+          <h2 id="loan-manager-title" className="text-3xl font-black text-surface-900 tracking-tight mt-1.5">Loan Manager</h2>
         </div>
-        
-        <button 
-          id="add-loan-button"
-          onClick={() => setIsAddModalOpen(true)}
-          className={cn(
-            "group w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg transition-all active:scale-95",
-            activeTab === 'LENT' 
-              ? "bg-primary text-white shadow-primary/20 hover:shadow-primary/30" 
-              : "bg-danger text-white shadow-danger/20 hover:shadow-danger/30"
-          )}
-        >
-          <Plus size={24} strokeWidth={3} className="group-hover:rotate-90 transition-transform" />
-        </button>
       </div>
+
+      {/* Screen-specific FAB at standard android position */}
+      <button 
+        id="add-loan-button"
+        onClick={() => setIsAddModalOpen(true)}
+        className={cn(
+          "fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all active:scale-95 hover:scale-105 hover:brightness-110",
+          activeTab === 'LENT' 
+            ? "bg-primary text-white" 
+            : "bg-danger text-white"
+        )}
+        style={{
+          boxShadow: activeTab === 'LENT' 
+            ? `0 10px 25px -4px rgba(41, 98, 255, 0.4)` 
+            : `0 10px 25px -4px rgba(255, 82, 82, 0.4)`
+        }}
+        title="Add Loan Record"
+      >
+        <Plus size={24} strokeWidth={3} />
+      </button>
 
       {/* Tabs */}
       <div id="loan-tabs" className="flex bg-surface-100 p-2 rounded-[28px] border border-surface-200 sticky top-20 z-20 backdrop-blur-md">
@@ -133,7 +141,7 @@ export function LoanManager() {
       </div>
 
       {/* Loan Grid */}
-      <div id="loan-grid" className="grid grid-cols-1 lg:grid-cols-2 gap-8 pb-32">
+      <div id="loan-grid" className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 pb-12">
         <AnimatePresence mode="popLayout">
           {processedLoans.length === 0 ? (
             <motion.div 

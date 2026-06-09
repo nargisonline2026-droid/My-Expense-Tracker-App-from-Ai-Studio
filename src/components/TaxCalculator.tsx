@@ -192,12 +192,12 @@ export function TaxCalculator() {
   }, [grossSalary, sourceTax, category, investments]);
 
   return (
-    <div id="tax-calculator-view" className="space-y-12 pb-24 max-w-7xl mx-auto">
+    <div id="tax-calculator-view" className="space-y-4 md:space-y-6 pb-12 max-w-7xl mx-auto font-sans">
       {/* Hero Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-surface-200 pb-10">
-        <div className="space-y-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-surface-200 pb-6">
+        <div className="space-y-3">
 
-          <h2 className="text-5xl font-black text-surface-900 tracking-tighter">Automated Tax Intelligence</h2>
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-surface-900 tracking-tighter">Automated Tax Intelligence</h2>
           <p className="text-sm font-medium text-surface-500 max-w-xl">
             Precision-engineered tax calculation engine for Bangladeshi taxpayers. 
             Automated slab processing, investment rebate optimization, and return forecasting.
@@ -758,6 +758,17 @@ export function TaxCalculator() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Screen-specific FAB at standard android position */}
+      <button
+        id="fab-tax-reminder-trigger"
+        onClick={() => setIsReminderModalOpen(true)}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110 animate-fade-in"
+        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
+        title="Create Tax Reminder"
+      >
+        <Plus size={24} strokeWidth={3} />
+      </button>
 
       {/* Reminder Modal */}
       <AnimatePresence>

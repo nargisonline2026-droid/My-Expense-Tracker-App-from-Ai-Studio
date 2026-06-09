@@ -1,64 +1,126 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,900;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
   
-  --color-primary: #0A2540;    /* Deep Navy Blue */
-  --color-success: #10B981;    /* Emerald Green */
-  --color-danger: #EF4444;     /* Soft Crimson */
-  --color-warning: #f59e0b;
+  --color-primary: #2962FF;    /* Trust Blue */
+  --color-success: #00C853;    /* Mint Green */
+  --color-danger: #FF5252;     /* Coral Red */
+  --color-warning: #FF5252;
   
-  --color-surface-50: #F8F9FA;   /* Main Background */
-  --color-surface-100: #FFFFFF;  /* Card Background */
-  --color-surface-200: #F1F5F9;  /* Secondary Background */
-  --color-surface-300: #E2E8F0;  /* Borders / Dividers */
-  --color-surface-400: #94A3B8;  /* Placeholder / Disabled */
-  --color-surface-500: #64748B;  /* Muted Text */
-  --color-surface-600: #475569;  /* Secondary Text */
-  --color-surface-700: #334155;  /* Heading Text */
-  --color-surface-800: #1E293B;  /* Bold Text */
-  --color-surface-900: #0F172A;  /* Heaviest Text */
+  --color-surface-50: #F2F4F7;   /* Pearl Ash Background */
+  --color-surface-100: #F2F4F7;  /* Neumorphic Card Base */
+  --color-surface-200: #EAECEF;  /* Slightly darker for inset slots */
+  --color-surface-300: #D8DBE0;  /* Neumorphic Shadow Color */
+  --color-surface-400: #8E9AA8;  /* Placeholder / Disabled */
+  --color-surface-500: #5C6A79;  /* Muted Text */
+  --color-surface-600: #3C4A59;  /* Secondary Text */
+  --color-surface-700: #2C3540;  /* Heading Text */
+  --color-surface-800: #1C2229;  /* Bold Text */
+  --color-surface-900: #0C1014;  /* Heaviest Text */
 }
 
 @layer base {
   :root.dark {
-    --color-primary: #818CF8;    /* Lighter Primary for Dark */
-    --color-surface-50: #0F172A;   /* Main Background - Dark */
-    --color-surface-100: #1E293B;  /* Card Background - Dark */
-    --color-surface-200: #334155;  /* Secondary Background - Dark */
-    --color-surface-300: #475569;  /* Borders / Dividers - Dark */
-    --color-surface-400: #64748B;  /* Placeholder / Disabled - Dark */
-    --color-surface-500: #94A3B8;  /* Muted Text - Dark */
-    --color-surface-600: #CBD5E1;  /* Secondary Text - Dark */
-    --color-surface-700: #E2E8F0;  /* Heading Text - Dark */
-    --color-surface-800: #F1F5F9;  /* Bold Text - Dark */
-    --color-surface-900: #F8FAF0;  /* Heaviest Text - Dark */
+    --color-primary: #2962FF;
+    --color-surface-50: #1B1E22;
+    --color-surface-100: #1B1E22;
+    --color-surface-200: #121417;
+    --color-surface-300: #0E1012;
+    --color-surface-400: #6B7C8E;
+    --color-surface-500: #8E9AA8;
+    --color-surface-600: #CBD5E1;
+    --color-surface-700: #E2E8F0;
+    --color-surface-800: #F1F5F9;
+    --color-surface-900: #F8FAF0;
     
-    --color-success: #34D399;     /* Pastel Mint Green */
-    --color-danger: #F87171;      /* Pastel Red */
+    --color-success: #00C853;
+    --color-danger: #FF5252;
   }
 }
 
 body {
-  @apply bg-surface-50 text-surface-900 antialiased font-sans transition-colors duration-300;
+  @apply bg-surface-50 text-surface-900 text-[15px] md:text-base antialiased font-sans transition-colors duration-300;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
+/* Modern Neumorphic custom configurations */
 .card-professional {
-  @apply bg-surface-100 rounded-[28px] border border-surface-300 shadow-[0_4px_12px_0_rgba(0,0,0,0.05)] dark:shadow-none overflow-hidden transition-all p-6 md:p-8;
+  background-color: var(--color-surface-50);
+  box-shadow: 8px 8px 16px #D5D8DC, -8px -8px 16px #FFFFFF;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark .card-professional {
+  background-color: #1B1E22;
+  box-shadow: 8px 8px 16px #0D0F11, -8px -8px 16px #292E35;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.card-neumorphic-inset {
+  background-color: var(--color-surface-50);
+  box-shadow: inset 4px 4px 8px #D5D8DC, inset -4px -4px 8px #FFFFFF;
+  border-radius: 16px;
+}
+
+.dark .card-neumorphic-inset {
+  background-color: #121417;
+  box-shadow: inset 4px 4px 8px #08090A, inset -4px -4px 8px #22262B;
 }
 
 .btn-primary {
-  @apply bg-primary text-surface-50 font-bold rounded-full px-8 py-3.5 transition-all hover:bg-primary/90 active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide shadow-sm;
+  background-color: #2962FF;
+  color: #FFFFFF;
+  font-weight: 700;
+  border-radius: 9999px;
+  box-shadow: 4px 4px 12px rgba(41, 98, 255, 0.35), -4px -4px 12px rgba(255, 255, 255, 0.7);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  @apply active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.1);
+  box-shadow: 6px 6px 16px rgba(41, 98, 255, 0.45), -6px -6px 16px rgba(255, 255, 255, 0.82);
 }
 
 .btn-secondary {
-  @apply bg-surface-200 text-surface-900 border border-surface-300 font-bold rounded-full px-8 py-3.5 transition-all hover:bg-surface-300 active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide;
+  background-color: var(--color-surface-50);
+  color: #2962FF;
+  font-weight: 700;
+  border-radius: 9999px;
+  box-shadow: 4px 4px 8px #D5D8DC, -4px -4px 8px #FFFFFF;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  @apply border border-white/40 active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide;
+}
+
+.dark .btn-secondary {
+  background-color: #1B1E22;
+  box-shadow: 4px 4px 8px #0D0F11, -4px -4px 8px #292E35;
+  @apply border-none;
+}
+
+.btn-secondary:hover {
+  box-shadow: 2px 2px 4px #D5D8DC, -2px -2px 4px #FFFFFF;
+}
+
+.dark .btn-secondary:hover {
+  box-shadow: 2px 2px 4px #0D0F11, -2px -2px 4px #292E35;
 }
 
 .input-standard {
-  @apply w-full bg-surface-200 border-none rounded-[16px] px-6 py-4 text-sm font-medium focus:ring-2 focus:ring-primary transition-all outline-none placeholder:text-surface-400 text-surface-900;
+  background-color: var(--color-surface-50);
+  box-shadow: inset 4px 4px 8px #D5D8DC, inset -4px -4px 8px #FFFFFF;
+  border-radius: 16px;
+  border: none;
+  @apply w-full px-6 py-4 text-sm font-medium focus:ring-2 focus:ring-primary transition-all outline-none placeholder:text-surface-400 text-surface-900;
+}
+
+.dark .input-standard {
+  background-color: #121417;
+  box-shadow: inset 4px 4px 8px #08090A, inset -4px -4px 8px #22262B;
 }
 
 .markdown-body {

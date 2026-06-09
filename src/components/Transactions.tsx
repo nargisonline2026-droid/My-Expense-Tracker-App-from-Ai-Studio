@@ -16,7 +16,9 @@ import {
   CheckSquare,
   Square,
   Check,
-  ChevronRight
+  ChevronRight,
+  TrendingUp,
+  TrendingDown
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, generateId } from '../lib/utils';
@@ -37,7 +39,12 @@ export function Transactions() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<TransactionType | 'all'>('all');
   const [filterCategory, setFilterCategory] = useState('all');
-  const [filterMonth, setFilterMonth] = useState<string>(new Date().toISOString().slice(0, 7));
+  
+  const currentYearStr = new Date().getFullYear().toString();
+  const currentMonthStr = (new Date().getMonth() + 1).toString().padStart(2, '0');
+
+  const [filterYear, setFilterYear] = useState<string>(currentYearStr);
+  const [filterMonthOnly, setFilterMonthOnly] = useState<string>(currentMonthStr);
   const [filterTag, setFilterTag] = useState('all');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -54,20 +61,109 @@ export function Transactions() {
                          (t.tags || []).some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesType = filterType === 'all' || t.type === filterType;
     const matchesCategory = filterCategory === 'all' || t.category === filterCategory;
-    const matchesMonth = filterMonth === 'all' || t.date.startsWith(filterMonth);
+    
+    let matchesYear = true;
+    let matchesMonth = true;
+
+    if (filterYear === 'all') {
+      matchesYear = t.date.slice(0, 4) < currentYearStr;
+      matchesMonth = filterMonthOnly === 'all' || t.date.startsWith(filterMonthOnly);
+    } else {
+      matchesYear = t.date.startsWith(filterYear);
+      matchesMonth = filterMonthOnly === 'all' || t.date.slice(5, 7) === filterMonthOnly;
+    }
+
     const matchesTag = filterTag === 'all' || (t.tags || []).includes(filterTag);
     
     const tDate = new Date(t.date);
     const matchesStartDate = !startDate || tDate >= new Date(startDate);
     const matchesEndDate = !endDate || tDate <= new Date(endDate);
 
-    return matchesSearch && matchesType && matchesCategory && matchesMonth && matchesTag && matchesStartDate && matchesEndDate;
+    return matchesSearch && matchesType && matchesCategory && matchesYear && matchesMonth && matchesTag && matchesStartDate && matchesEndDate;
   });
 
-  const availableMonths = Array.from(new Set(transactions.map(t => t.date.slice(0, 7)))).sort().reverse();
-  if (!availableMonths.includes(new Date().toISOString().slice(0, 7))) {
-    availableMonths.unshift(new Date().toISOString().slice(0, 7));
+  const timeframeTransactions = transactions.filter(t => {
+    let matchesYear = true;
+    let matchesMonth = true;
+
+    if (filterYear === 'all') {
+      matchesYear = t.date.slice(0, 4) < currentYearStr;
+      matchesMonth = filterMonthOnly === 'all' || t.date.startsWith(filterMonthOnly);
+    } else {
+      matchesYear = t.date.startsWith(filterYear);
+      matchesMonth = filterMonthOnly === 'all' || t.date.slice(5, 7) === filterMonthOnly;
+    }
+    return matchesYear && matchesMonth;
+  });
+
+  const totalIncome = timeframeTransactions
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const totalExpense = timeframeTransactions
+    .filter(t => t.type === 'expense')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const netBalance = totalIncome - totalExpense;
+
+  const availableYears = Array.from(new Set(transactions.map(t => t.date.slice(0, 4))))
+    .filter(y => y && /^\d{4}$/.test(y))
+    .sort()
+    .reverse();
+
+  if (!availableYears.includes(currentYearStr)) {
+    availableYears.unshift(currentYearStr);
   }
+
+  const previousYears = availableYears.filter(year => year !== currentYearStr);
+  const prevYearStr = (new Date().getFullYear() - 1).toString();
+  if (!previousYears.includes(prevYearStr)) {
+    previousYears.push(prevYearStr);
+  }
+  previousYears.sort().reverse();
+
+  const previousMonthsFull: string[] = [];
+  previousYears.forEach(year => {
+    for (let m = 12; m >= 1; m--) {
+      const monthStr = m.toString().padStart(2, '0');
+      previousMonthsFull.push(`${year}-${monthStr}`);
+    }
+  });
+
+  // Helper to get selected timeframe label for display
+  const getSelectedTimeframeLabel = () => {
+    if (filterYear === 'all') {
+      if (filterMonthOnly === 'all') {
+        return "All Previous Years";
+      } else {
+        const dateObj = new Date(filterMonthOnly + "-15");
+        return dateObj.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      }
+    } else {
+      if (filterMonthOnly === 'all') {
+        return `Year ${filterYear}`;
+      } else {
+        const monthObj = monthsList.find(m => m.value === filterMonthOnly);
+        return `${monthObj?.label || ''} ${filterYear}`;
+      }
+    }
+  };
+
+  const monthsList = [
+    { value: 'all', label: 'All Months' },
+    { value: '01', label: 'January' },
+    { value: '02', label: 'February' },
+    { value: '03', label: 'March' },
+    { value: '04', label: 'April' },
+    { value: '05', label: 'May' },
+    { value: '06', label: 'June' },
+    { value: '07', label: 'July' },
+    { value: '08', label: 'August' },
+    { value: '09', label: 'September' },
+    { value: '10', label: 'October' },
+    { value: '11', label: 'November' },
+    { value: '12', label: 'December' },
+  ];
 
   const handleToggleSelect = (id: string) => {
     setSelectedIds(prev => 
@@ -215,19 +311,76 @@ export function Transactions() {
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-4 md:space-y-6 pb-8">
+      {/* Timeframe Summary Stats */}
+      <div id="timeframe-summary-cards" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div id="timeframe-card-income" className="card-professional flex items-center gap-4 !p-5 border-surface-200 hover:shadow-md transition-shadow relative overflow-hidden group">
+          <div className="p-3 bg-success/10 text-success rounded-xl border border-success/10 group-hover:border-success/30 transition-colors">
+            <TrendingUp size={22} strokeWidth={2.5} />
+          </div>
+          <div>
+            <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest leading-none mb-1">Total Income</p>
+            <h4 id="timeframe-sum-income" className="text-xl md:text-2xl font-black text-surface-900 tracking-tight tabular-nums mt-0.5">
+              {formatCurrency(totalIncome, settings.currency)}
+            </h4>
+            <span className="text-[9px] text-surface-400 font-bold tracking-wider uppercase mt-1 block">
+              In {getSelectedTimeframeLabel()}
+            </span>
+          </div>
+        </div>
+
+        <div id="timeframe-card-expense" className="card-professional flex items-center gap-4 !p-5 border-surface-200 hover:shadow-md transition-shadow relative overflow-hidden group">
+          <div className="p-3 bg-danger/10 text-danger rounded-xl border border-danger/10 group-hover:border-danger/30 transition-colors">
+            <TrendingDown size={22} strokeWidth={2.5} />
+          </div>
+          <div>
+            <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest leading-none mb-1">Total Expenses</p>
+            <h4 id="timeframe-sum-expense" className="text-xl md:text-2xl font-black text-surface-900 tracking-tight tabular-nums mt-0.5">
+              {formatCurrency(totalExpense, settings.currency)}
+            </h4>
+            <span className="text-[9px] text-surface-400 font-bold tracking-wider uppercase mt-1 block">
+              In {getSelectedTimeframeLabel()}
+            </span>
+          </div>
+        </div>
+
+        <div id="timeframe-card-balance" className="card-professional flex items-center gap-4 !p-5 border-surface-200 hover:shadow-md transition-shadow relative overflow-hidden group">
+          <div className={cn(
+            "p-3 rounded-xl border transition-colors",
+            netBalance >= 0 
+              ? "bg-primary/10 text-primary border-primary/10 group-hover:border-primary/30" 
+              : "bg-amber-500/10 text-amber-600 border-amber-500/10 group-hover:border-amber-500/30"
+          )}>
+            <ReceiptText size={22} strokeWidth={2.5} />
+          </div>
+          <div>
+            <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest leading-none mb-1">Net Balance</p>
+            <h4 id="timeframe-sum-balance" className={cn("text-xl md:text-2xl font-black tracking-tight tabular-nums mt-0.5",
+              netBalance >= 0 ? "text-primary" : "text-amber-600"
+            )}>
+              {formatCurrency(netBalance, settings.currency)}
+            </h4>
+            <span className="text-[9px] text-surface-400 font-bold tracking-wider uppercase mt-1 block">
+              For {getSelectedTimeframeLabel()}
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Toolbar */}
       <div className="flex flex-col gap-6 card-professional p-6">
         <div className="flex flex-col md:flex-row gap-6 items-center justify-between">
-          <div className="relative w-full md:w-[350px] group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-primary transition-colors" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search transactions..." 
-              className="input-standard pl-12"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <div className="relative w-full sm:w-[250px] group">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-primary transition-colors" size={18} />
+              <input 
+                type="text" 
+                placeholder="Search transactions..." 
+                className="input-standard pl-12 h-11"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
           </div>
           
           <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
@@ -331,33 +484,51 @@ export function Transactions() {
               <div className="relative">
                 <select 
                   className="bg-surface-50 border border-surface-200 text-[10px] font-bold uppercase tracking-wider text-surface-600 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/20 appearance-none pr-10"
-                  value={filterMonth}
-                  onChange={(e) => setFilterMonth(e.target.value)}
+                  value={filterYear}
+                  onChange={(e) => {
+                    setFilterYear(e.target.value);
+                    setFilterMonthOnly('all');
+                  }}
                 >
-                  <option value="all">Timeframe</option>
-                  {availableMonths.map(m => (
-                    <option key={m} value={m}>
-                      {new Date(m).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+                  <option value={currentYearStr}>Year {currentYearStr}</option>
+                  <option value="all">PRE YEAR!</option>
+                  {availableYears.filter(year => year !== currentYearStr).map(year => (
+                    <option key={year} value={year}>
+                      Year {year}
                     </option>
                   ))}
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={12} strokeWidth={3} />
               </div>
 
-              <div className="flex items-center gap-3 bg-surface-50 border border-surface-200 rounded-xl px-4 py-2">
-                <input 
-                  type="date" 
-                  className="bg-transparent border-none text-[11px] font-bold text-surface-600 outline-none p-0 h-5 w-26"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-                <span className="text-surface-300 text-xs">-</span>
-                <input 
-                  type="date" 
-                  className="bg-transparent border-none text-[11px] font-bold text-surface-600 outline-none p-0 h-5 w-26"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
+              <div className="relative">
+                <select 
+                  className="bg-surface-50 border border-surface-200 text-[10px] font-bold uppercase tracking-wider text-surface-600 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/20 appearance-none pr-10"
+                  value={filterMonthOnly}
+                  onChange={(e) => setFilterMonthOnly(e.target.value)}
+                >
+                  {filterYear === 'all' ? (
+                    <>
+                      <option value="all">All Previous Months</option>
+                      {previousMonthsFull.map(m => {
+                        const dateObj = new Date(m + "-15");
+                        const label = dateObj.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+                        return (
+                          <option key={m} value={m}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                    </>
+                  ) : (
+                    monthsList.map(m => (
+                      <option key={m.value} value={m.value}>
+                        {m.value === 'all' ? m.label : `${m.label} ${filterYear}`}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={12} strokeWidth={3} />
               </div>
             </div>
           )}
@@ -445,6 +616,17 @@ export function Transactions() {
           </div>
         )}
       </div>
+
+      {/* Screen-specific FAB at standard android position */}
+      <button
+        id="fab-transactions-trigger"
+        onClick={() => handleOpenModal()}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
+        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
+        title="Add Transaction"
+      >
+        <Plus size={24} strokeWidth={3} />
+      </button>
 
       <AnimatePresence>
         {isModalOpen && (

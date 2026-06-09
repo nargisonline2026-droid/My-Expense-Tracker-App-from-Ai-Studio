@@ -68,7 +68,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   };
 
   return (
-    <div id="settings-view" className="max-w-4xl mx-auto space-y-12 pb-32">
+    <div id="settings-view" className="max-w-4xl mx-auto space-y-4 md:space-y-6 pb-12 font-sans">
       <div className="space-y-1">
          <h2 className="text-3xl md:text-4xl font-bold text-surface-900 tracking-tight">System Configuration</h2>
          <p className="text-[11px] font-semibold text-surface-500 uppercase tracking-wider">Configure global application parameters</p>

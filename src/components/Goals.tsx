@@ -32,20 +32,25 @@ export function Goals() {
   };
 
   return (
-    <div id="goals-view" className="space-y-10 pb-24">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div id="goals-view" className="space-y-4 md:space-y-6 pb-12">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 card-professional p-4 sm:p-6 md:p-8">
         <div className="space-y-1">
-          <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Strategic Goals</h2>
+          <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">Target Projections</span>
+          <h2 className="text-3xl font-bold text-surface-900 tracking-tight mt-1.5">Strategic Goals</h2>
           <p className="text-[11px] font-semibold text-surface-500 uppercase tracking-wider">Tracking progress toward defined financial objectives</p>
         </div>
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="btn-primary"
-        >
-          <Plus size={18} />
-          <span>Add Goal</span>
-        </button>
       </div>
+
+      {/* Screen-specific FAB at standard android position */}
+      <button
+        id="fab-goals-trigger"
+        onClick={() => setIsModalOpen(true)}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
+        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
+        title="Add Savings Goal"
+      >
+        <Plus size={24} strokeWidth={3} />
+      </button>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {goals.map((goal) => (

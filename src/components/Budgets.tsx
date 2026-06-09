@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
-import { TrendingUp, Edit2, Check, X, Filter } from 'lucide-react';
+import { TrendingUp, Edit2, Check, X, Filter, Plus } from 'lucide-react';
 import { Category } from '../types';
 
 export function Budgets() {
@@ -11,6 +11,9 @@ export function Budgets() {
   const [showAll, setShowAll] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [targetCategoryId, setTargetCategoryId] = useState('');
+  const [targetBudgetVal, setTargetBudgetVal] = useState('0');
   
   const currentMonthStr = new Date().toISOString().slice(0, 7);
   const currentYearStr = new Date().getFullYear().toString();
@@ -49,7 +52,7 @@ export function Budgets() {
   const overallProgress = overallBudget > 0 ? (overallSpent / overallBudget) * 100 : 0;
 
   return (
-    <div id="budgets-view" className="space-y-10 pb-24">
+    <div id="budgets-view" className="space-y-4 md:space-y-6 pb-12">
       {/* Header & Controls */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 card-professional">
         <div className="space-y-4 flex-1">
@@ -118,8 +121,8 @@ export function Budgets() {
           </div>
         ) : (
           budgetData.map((cat) => (
-            <div key={cat.id} id={`budget-card-${cat.id}`} className="card-professional !p-8 transition-all hover:shadow-xl group" style={{ borderTop: `4px solid ${cat.color}` }}>
-              <div className="flex items-center justify-between mb-8">
+            <div key={cat.id} id={`budget-card-${cat.id}`} className="card-professional p-4 sm:p-6 md:!p-8 transition-all hover:shadow-xl group" style={{ borderTop: `4px solid ${cat.color}` }}>
+              <div className="flex items-center justify-between mb-4 sm:mb-6">
                 <div className="flex items-center gap-4">
                    <div className="w-12 h-12 rounded-xl text-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105" style={{ backgroundColor: cat.color }}>
                      <TrendingUp size={24} />
@@ -224,6 +227,100 @@ export function Budgets() {
           ))
         )}
       </div>
+
+      {/* Screen-specific FAB at standard android position */}
+      <button
+        id="fab-budget-trigger"
+        onClick={() => {
+          if (categories.length > 0) {
+            setTargetCategoryId(categories[0].id);
+            setTargetBudgetVal(categories[0].budget.toString());
+          }
+          setIsModalOpen(true);
+        }}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
+        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
+        title="Set Budget Envelopes"
+      >
+        <Plus size={24} strokeWidth={3} />
+      </button>
+
+      {/* Budget Limit Setup Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsModalOpen(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+            
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative bg-surface-50 max-w-sm w-full p-8 rounded-3xl shadow-2xl border border-surface-300 z-10 space-y-6 card-professional animate-fade-in"
+            >
+              <div>
+                <h3 className="font-extrabold text-2xl text-surface-900 tracking-tight">Configure Limits</h3>
+                <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest mt-1">Adjust Category Envelopes Quickly</p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-surface-400">Target Category</label>
+                  <select 
+                    className="input-standard h-11 text-sm font-bold bg-white"
+                    value={targetCategoryId}
+                    onChange={(e) => {
+                      setTargetCategoryId(e.target.value);
+                      const cat = categories.find(c => c.id === e.target.value);
+                      if (cat) setTargetBudgetVal(cat.budget.toString());
+                    }}
+                  >
+                    {categories.filter(c => c.name !== 'Income').map(c => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase text-surface-400">Monthly Limit ({settings.currency})</label>
+                  <input 
+                    type="number" 
+                    placeholder="Enter budget allowance"
+                    className="input-standard h-11 font-mono text-sm font-bold"
+                    value={targetBudgetVal}
+                    onChange={(e) => setTargetBudgetVal(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 flex items-center gap-3 border-t border-surface-200">
+                <button 
+                  onClick={() => setIsModalOpen(false)}
+                  className="btn-secondary flex-1 py-2.5 text-xs font-bold uppercase tracking-wider"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={() => {
+                    if (targetCategoryId) {
+                      updateCategory(targetCategoryId, { budget: parseFloat(targetBudgetVal) || 0 });
+                    }
+                    setIsModalOpen(false);
+                  }}
+                  className="btn-primary flex-1 py-2.5 text-xs font-bold uppercase tracking-wider"
+                >
+                  Save Limit
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

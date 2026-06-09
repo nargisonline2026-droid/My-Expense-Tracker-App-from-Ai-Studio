@@ -66,6 +66,8 @@ interface AppContextType extends AppState {
   addNetWorthSnapshot: (s: Omit<NetWorthSnapshot, 'id'>) => void;
   updateSettings: (s: Partial<AppState['settings']>) => void;
   updateCategory: (id: string, updates: Partial<Category>) => void;
+  addCategory: (c: Omit<Category, 'id'>) => void;
+  deleteCategory: (id: string) => void;
   addMember: (m: Omit<HouseholdMember, 'id'>) => void;
   updateMember: (id: string, updates: Partial<HouseholdMember>) => void;
   deleteMember: (id: string) => void;
@@ -990,6 +992,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const addCategory = (cat: Omit<Category, 'id'>) => {
+    const id = Math.random().toString(36).substring(2, 11);
+    const newCat = { ...cat, id };
+    if (user && !state.settings.firebaseSyncDisabled) {
+      FirebaseService.saveDocument(`users/${user.uid}/categories`, id, newCat).catch(err => {
+        console.warn("Background Sync: add category failed during silent push", err);
+      });
+    }
+    setState(s => ({
+      ...s,
+      categories: [...s.categories, newCat]
+    }));
+  };
+
+  const deleteCategory = (id: string) => {
+    if (user && !state.settings.firebaseSyncDisabled) {
+      FirebaseService.deleteDocument(`users/${user.uid}/categories`, id).catch(err => {
+        console.warn("Background Sync: delete category failed during silent push", err);
+      });
+    }
+    setState(s => ({
+      ...s,
+      categories: s.categories.filter(c => c.id !== id)
+    }));
+  };
+
   const setAllState = (newState: AppState) => {
     setState(newState);
   };
@@ -1228,6 +1256,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addNetWorthSnapshot,
       updateSettings,
       updateCategory,
+      addCategory,
+      deleteCategory,
       addMember,
       updateMember,
       deleteMember,

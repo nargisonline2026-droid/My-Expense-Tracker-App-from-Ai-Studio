@@ -215,18 +215,18 @@ export function Dashboard() {
   const expenseTrend = calculateTrend(totalExpenses, lastMonthExpenses);
 
   return (
-    <div id="dashboard-view" className="space-y-8 pb-12">
+    <div id="dashboard-view" className="space-y-4 md:space-y-6 pb-6">
       {/* Header with Month Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 md:gap-6">
-         <div className="space-y-1">
-            <h2 className="text-2xl md:text-4xl font-black text-surface-900 tracking-tight leading-tight">Financial Intelligence</h2>
-            <p className="text-[10px] md:text-[11px] font-bold text-surface-500 uppercase tracking-widest">Real-time spending & revenue intelligence</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 md:gap-4">
+         <div className="space-y-0.5">
+            <h2 className="text-xl md:text-3xl font-black text-surface-900 tracking-tight leading-tight">Financial Intelligence</h2>
+            <p className="text-[10px] font-bold text-surface-500 uppercase tracking-widest">Real-time spending & revenue intelligence</p>
          </div>
          <div className="relative group w-full sm:w-auto">
             <select 
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="input-standard w-full sm:min-w-[220px] appearance-none pr-10 cursor-pointer text-xs md:text-sm font-bold h-11 md:h-12"
+              className="input-standard w-full sm:min-w-[220px] appearance-none pr-10 cursor-pointer text-xs md:text-sm font-bold h-10 md:h-11"
             >
               {availableMonths.map(m => (
                 <option key={m} value={m}>
@@ -234,7 +234,7 @@ export function Dashboard() {
                 </option>
               ))}
             </select>
-            <Calendar size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" />
+            <Calendar size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" />
          </div>
       </div>
 
@@ -267,11 +267,11 @@ export function Dashboard() {
           bgColor="bg-primary/5"
           isNeutral
         />
-        <div id="card-upcoming-bills" className="bg-primary p-5 md:p-6 rounded-2xl text-surface-50 shadow-lg flex flex-col justify-between relative overflow-hidden sm:col-span-2 lg:col-span-1 min-h-[140px]">
+        <div id="card-upcoming-bills" className="bg-primary p-4 md:p-5 rounded-2xl text-surface-50 shadow-lg flex flex-col justify-between relative overflow-hidden sm:col-span-2 lg:col-span-1 min-h-[120px]">
           <div className="absolute top-0 right-0 w-24 h-24 bg-surface-50/10 blur-2xl rounded-full -mr-12 -mt-12" />
           <div className="relative z-10">
-            <p className="text-surface-50/60 text-[9px] font-bold uppercase tracking-wider mb-2">Upcoming Payments</p>
-            <div className="space-y-2">
+            <p className="text-surface-50/60 text-[9px] font-bold uppercase tracking-wider mb-1.5">Upcoming Payments</p>
+            <div className="space-y-1.5">
               {upcomingBills.slice(0, 2).map((bill) => (
                 <div key={bill.id} id={`bill-row-${bill.id}`} className="flex justify-between items-center text-[11px]">
                   <span className="text-surface-50/90 font-bold truncate max-w-[120px]">{bill.name}</span>
@@ -281,7 +281,7 @@ export function Dashboard() {
               {upcomingBills.length === 0 && <p className="text-[10px] text-surface-50/50 font-medium italic">No pending payments</p>}
             </div>
           </div>
-          <div className="pt-3 border-t border-surface-50/10 mt-3 flex justify-between items-center relative z-10">
+          <div className="pt-2 border-t border-surface-50/10 mt-2 flex justify-between items-center relative z-10">
             <span className="text-[8px] font-bold uppercase tracking-widest text-surface-50/60 ">Pipeline Status</span>
             <ArrowUpRight size={12} className="text-surface-50/60" />
           </div>
@@ -289,19 +289,19 @@ export function Dashboard() {
       </div>
 
       {/* Interactive Hub: Fast Transaction Logger & Explore Feature Suite */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 mt-1">
         {/* Fast Transaction Logger Card */}
-        <div id="fast-logger-card" className="lg:col-span-5 card-professional flex flex-col justify-between border-surface-250 relative overflow-hidden !p-6">
+        <div id="fast-logger-card" className="lg:col-span-5 card-professional flex flex-col justify-between border-surface-250 relative overflow-hidden !p-4 sm:!p-5 md:!p-6">
            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 blur-[50px] -mr-16 -mt-16 pointer-events-none" />
-           <div className="space-y-4">
+           <div className="space-y-3.5">
               <div>
                  <div className="flex items-center gap-2">
-                    <span className="p-2 bg-primary/10 rounded-xl text-primary flex items-center justify-center">
+                    <span className="p-1.5 bg-primary/10 rounded-xl text-primary flex items-center justify-center">
                        <Wallet size={16} />
                     </span>
                     <h3 className="font-bold text-surface-900 text-lg tracking-tight">Fast Logger</h3>
                  </div>
-                 <p className="text-[10px] uppercase tracking-wider font-extrabold text-surface-400 mt-1.5 leading-none">Record manual ledger entries instantly</p>
+                 <p className="text-[10px] uppercase tracking-wider font-extrabold text-surface-400 mt-1 mt-1.5 leading-none">Record manual ledger entries instantly</p>
               </div>
 
               <form onSubmit={handleFastSubmit} className="space-y-3">
@@ -394,12 +394,7 @@ export function Dashboard() {
                  <button
                     type="submit"
                     disabled={fastSubmitting}
-                    className={cn(
-                        "w-full mt-2 py-3 text-white rounded-xl font-bold text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-55 cursor-pointer shadow-md",
-                        fastType === "expense"
-                           ? "bg-danger hover:bg-danger/95 shadow-danger/10"
-                           : "bg-success hover:bg-success/95 shadow-success/10"
-                     )}
+                    className="w-full mt-2 py-3 bg-primary text-surface-50 rounded-xl font-bold text-[10px] uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-primary/95 active:scale-[0.98] transition-all disabled:opacity-55 cursor-pointer shadow-sm shadow-primary/10"
                  >
                     <Plus size={14} strokeWidth={2.5} />
                     {fastSubmitting ? 'Recording Entry...' : 'Acknowledge Record'}
