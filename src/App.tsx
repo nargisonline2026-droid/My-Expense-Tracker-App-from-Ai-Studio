@@ -21,7 +21,8 @@ import {
   Menu,
   X,
   AreaChart,
-  RefreshCw
+  RefreshCw,
+  StickyNote
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
@@ -39,10 +40,11 @@ import { AdminPanel } from './components/AdminPanel';
 import { Categories } from './components/Categories';
 import { Login } from './components/Login';
 import { TransactionModal } from './components/TransactionModal';
+import { KeepNote } from './components/KeepNote';
 import { useApp } from './contexts/AppContext';
 import { ToastContainer } from './components/Toasts';
 
-type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'categories' | 'splits' | 'currency-converter' | 'settings' | 'admin';
+type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'categories' | 'splits' | 'currency-converter' | 'settings' | 'admin' | 'keep-notes';
 
 export default function App() {
   const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId } = useApp();
@@ -119,6 +121,7 @@ export default function App() {
   const itemColors: Record<string, { icon: string, bg: string, hover: string }> = {
     'dashboard': { icon: 'text-indigo-500 dark:text-indigo-400', bg: 'bg-indigo-600', hover: 'hover:bg-indigo-50 dark:hover:bg-indigo-950/20' },
     'transactions': { icon: 'text-emerald-500 dark:text-emerald-400', bg: 'bg-emerald-600', hover: 'hover:bg-emerald-50 dark:hover:bg-emerald-950/20' },
+    'keep-notes': { icon: 'text-violet-500 dark:text-violet-400', bg: 'bg-violet-600', hover: 'hover:bg-violet-50 dark:hover:bg-violet-950/20' },
     'budgets': { icon: 'text-rose-500 dark:text-rose-400', bg: 'bg-rose-500', hover: 'hover:bg-rose-50 dark:hover:bg-rose-950/20' },
     'categories': { icon: 'text-purple-500 dark:text-purple-400', bg: 'bg-purple-500', hover: 'hover:bg-purple-50 dark:hover:bg-purple-950/20' },
     'goals': { icon: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-500', hover: 'hover:bg-amber-50 dark:hover:bg-amber-950/20' },
@@ -337,6 +340,7 @@ export default function App() {
                     <p className="text-[10px] font-bold tracking-widest text-[#7C4DFF] uppercase opacity-75 px-3 mb-1">Planning & Budgeting</p>
                   )}
                   {[
+                    { id: 'keep-notes', name: 'Keep Note', icon: StickyNote },
                     { id: 'budgets', name: 'Budgets', icon: TrendingUp },
                     { id: 'categories', name: 'Categories', icon: Tag },
                     { id: 'goals', name: 'Goals', icon: Target },
@@ -1030,6 +1034,7 @@ export default function App() {
             >
               {activeTab === 'dashboard' && <Dashboard />}
               {activeTab === 'transactions' && <Transactions />}
+              {activeTab === 'keep-notes' && <KeepNote />}
               {activeTab === 'tax-calculation' && <TaxCalculator />}
               {activeTab === 'budgets' && <Budgets />}
               {activeTab === 'loan-manager' && <LoanManager />}

@@ -169,6 +169,33 @@
         "amount": { "type": "number" },
         "date": { "type": "string" }
       }
+    },
+    "KeepNote": {
+      "title": "Keep Note",
+      "description": "Google Keep styled professional task note",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "color": { "type": "string" },
+        "isPinned": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "todos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "text": { "type": "string" },
+              "completed": { "type": "boolean" }
+            }
+          }
+        },
+        "labels": { "type": "array", "items": { "type": "string" } },
+        "archived": { "type": "boolean" },
+        "reminder": { "type": "string" }
+      }
     }
   },
   "firestore": {
@@ -207,6 +234,10 @@
     "/users/{userId}/tax_reminders/{reminderId}": {
       "schema": "TaxReminder",
       "description": "User tax payment reminders"
+    },
+    "/users/{userId}/keep_notes/{noteId}": {
+      "schema": "KeepNote",
+      "description": "User Google Keep styled daily task notes"
     }
   }
 }

@@ -94,6 +94,16 @@ service cloud.firestore {
       return data.keys().hasAll(['title', 'dueDate', 'isPaid']) &&
              data.title is string && data.dueDate is string &&
              data.isPaid is bool;
+     }
+
+    function isValidKeepNote(data) {
+      return data.keys().hasAll(['title', 'content', 'color', 'isPinned', 'createdAt', 'updatedAt', 'todos', 'labels', 'archived']) &&
+             data.title is string && data.title.size() <= 1000 &&
+             data.content is string && data.content.size() <= 20000 &&
+             data.color is string && data.isPinned is bool &&
+             data.todos is list && data.todos.size() <= 100 &&
+             data.labels is list && data.labels.size() <= 20 &&
+             data.archived is bool;
     }
 
     // ---------------------------------------------------------
@@ -166,6 +176,14 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(id);
         allow create: if isOwner(userId) && isValidId(id) && isValidTaxReminder(incoming());
         allow update: if isOwner(userId) && isValidId(id) && isValidTaxReminder(incoming());
+        allow delete: if isOwner(userId) && isValidId(id);
+      }
+
+      match /keep_notes/{id} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(id);
+        allow create: if isOwner(userId) && isValidId(id) && isValidKeepNote(incoming());
+        allow update: if isOwner(userId) && isValidId(id) && isValidKeepNote(incoming());
         allow delete: if isOwner(userId) && isValidId(id);
       }
     }
