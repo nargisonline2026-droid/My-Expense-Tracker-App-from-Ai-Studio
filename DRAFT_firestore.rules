@@ -20,14 +20,18 @@ service cloud.firestore {
     // ---------------------------------------------------------
 
     function isValidUserProfile(data) {
-      return data.keys().hasAll(['email', 'currency', 'theme', 'members', 'taxRates']) &&
-             data.keys().size() <= 10 &&
-             data.email is string && data.email.size() <= 128 &&
-             data.currency is string && data.currency.size() <= 10 &&
-             data.theme in ['light', 'dark'] &&
-             data.members is list && data.members.size() <= 50 &&
-             data.taxRates is list && data.taxRates.size() <= 20 &&
-             (data.get('tags', []) is list) && (data.get('tags', []).size() <= 100);
+      return (!('email' in data) || (data.email is string && data.email.size() <= 128)) &&
+             (!('currency' in data) || (data.currency is string && data.currency.size() <= 10)) &&
+             (!('theme' in data) || (data.theme in ['light', 'dark'])) &&
+             (!('members' in data) || (data.members is list && data.members.size() <= 50)) &&
+             (!('taxRates' in data) || (data.taxRates is list && data.taxRates.size() <= 20)) &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 100)) &&
+             (!('budgetAlertsEnabled' in data) || (data.budgetAlertsEnabled is bool)) &&
+             (!('firebaseSyncDisabled' in data) || (data.firebaseSyncDisabled is bool)) &&
+             (!('lastActiveAt' in data) || (data.lastActiveAt is string)) &&
+             (!('displayName' in data) || (data.displayName is string)) &&
+             (!('createdAt' in data) || (data.createdAt is string)) &&
+             (!('lastUsedCurrency' in data) || (data.lastUsedCurrency is string));
     }
 
     function isValidTransaction(data) {

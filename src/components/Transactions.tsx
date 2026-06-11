@@ -312,57 +312,97 @@ export function Transactions() {
 
   return (
     <div className="space-y-4 md:space-y-6 pb-8">
-      {/* Timeframe Summary Stats */}
-      <div id="timeframe-summary-cards" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div id="timeframe-card-income" className="card-professional flex items-center gap-4 !p-5 border-surface-200 hover:shadow-md transition-shadow relative overflow-hidden group">
-          <div className="p-3 bg-success/10 text-success rounded-xl border border-success/10 group-hover:border-success/30 transition-colors">
-            <TrendingUp size={22} strokeWidth={2.5} />
-          </div>
-          <div>
-            <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest leading-none mb-1">Total Income</p>
-            <h4 id="timeframe-sum-income" className="text-xl md:text-2xl font-black text-surface-900 tracking-tight tabular-nums mt-0.5">
-              {formatCurrency(totalIncome, settings.currency)}
-            </h4>
-            <span className="text-[9px] text-surface-400 font-bold tracking-wider uppercase mt-1 block">
-              In {getSelectedTimeframeLabel()}
-            </span>
+      {/* Unified Financial Summary card (3-feature grid) */}
+      <div 
+        id="unified-financial-report-card" 
+        className="card-professional bg-gradient-to-br from-white via-surface-50/20 to-surface-100/5 dark:from-surface-900 dark:via-surface-900/40 dark:to-surface-950 border border-surface-200 dark:border-surface-800/80 p-4 sm:p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden"
+      >
+        {/* Subtle decorative background blur for sleek atmosphere */}
+        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+        
+        <div className="flex items-center justify-between pb-3.5 mb-5 border-b border-surface-150/40 dark:border-surface-800/40">
+          <div className="flex items-center gap-2">
+            <h3 className="text-xs font-black text-surface-800 dark:text-surface-200 uppercase tracking-widest leading-none">Statistics</h3>
           </div>
         </div>
 
-        <div id="timeframe-card-expense" className="card-professional flex items-center gap-4 !p-5 border-surface-200 hover:shadow-md transition-shadow relative overflow-hidden group">
-          <div className="p-3 bg-danger/10 text-danger rounded-xl border border-danger/10 group-hover:border-danger/30 transition-colors">
-            <TrendingDown size={22} strokeWidth={2.5} />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 transition-all">
+          {/* Unit 1: Total Income */}
+          <div className="relative group overflow-hidden rounded-2xl bg-white dark:bg-surface-100/30 border border-emerald-500/20 dark:border-emerald-500/15 p-5 transition-all duration-300 shadow-[0_8px_20px_rgba(0,200,83,0.02)] hover:shadow-[0_12px_24px_rgba(0,200,83,0.06)] hover:border-emerald-500/40 dark:hover:border-emerald-500/30">
+            {/* Ambient background glow inside the grid element */}
+            <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl group-hover:bg-emerald-500/8 transition-all duration-300 pointer-events-none" />
+            <div className="flex items-center gap-4 relative z-10">
+              <div className="p-3 bg-emerald-500/10 dark:bg-emerald-500/8 text-emerald-600 dark:text-emerald-400 rounded-xl border border-emerald-500/15 dark:border-emerald-500/10 shrink-0 transition-transform duration-300 group-hover:scale-105">
+                <TrendingUp size={22} strokeWidth={2.5} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold text-surface-500 dark:text-surface-400 uppercase tracking-widest leading-none mb-1.5">Total Income</p>
+                <h4 id="timeframe-sum-income" className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums truncate leading-none">
+                  {formatCurrency(totalIncome, settings.currency)}
+                </h4>
+                <span className="text-[8px] text-surface-400 dark:text-surface-500 font-bold tracking-wider leading-none mt-2 block uppercase">
+                  INCOME STREAM
+                </span>
+              </div>
+            </div>
           </div>
-          <div>
-            <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest leading-none mb-1">Total Expenses</p>
-            <h4 id="timeframe-sum-expense" className="text-xl md:text-2xl font-black text-surface-900 tracking-tight tabular-nums mt-0.5">
-              {formatCurrency(totalExpense, settings.currency)}
-            </h4>
-            <span className="text-[9px] text-surface-400 font-bold tracking-wider uppercase mt-1 block">
-              In {getSelectedTimeframeLabel()}
-            </span>
-          </div>
-        </div>
 
-        <div id="timeframe-card-balance" className="card-professional flex items-center gap-4 !p-5 border-surface-200 hover:shadow-md transition-shadow relative overflow-hidden group">
+          {/* Unit 2: Total Expenses */}
+          <div className="relative group overflow-hidden rounded-2xl bg-white dark:bg-surface-100/30 border border-rose-500/20 dark:border-rose-500/15 p-5 transition-all duration-300 shadow-[0_8px_20px_rgba(255,82,82,0.02)] hover:shadow-[0_12px_24px_rgba(255,82,82,0.06)] hover:border-rose-500/40 dark:hover:border-rose-500/30">
+            {/* Ambient background glow inside the grid element */}
+            <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-rose-500/5 rounded-full blur-2xl group-hover:bg-rose-500/8 transition-all duration-300 pointer-events-none" />
+            <div className="flex items-center gap-4 relative z-10">
+              <div className="p-3 bg-rose-500/10 dark:bg-rose-500/8 text-rose-600 dark:text-rose-400 rounded-xl border border-rose-500/15 dark:border-rose-500/10 shrink-0 transition-transform duration-300 group-hover:scale-105">
+                <TrendingDown size={22} strokeWidth={2.5} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold text-surface-500 dark:text-surface-400 uppercase tracking-widest leading-none mb-1.5">Total Expenses</p>
+                <h4 id="timeframe-sum-expense" className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums truncate leading-none">
+                  {formatCurrency(totalExpense, settings.currency)}
+                </h4>
+                <span className="text-[8px] text-surface-400 dark:text-surface-500 font-bold tracking-wider leading-none mt-2 block uppercase">
+                  OUTGOING FLOW
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Unit 3: Total Balance */}
           <div className={cn(
-            "p-3 rounded-xl border transition-colors",
+            "relative group overflow-hidden rounded-2xl bg-white dark:bg-surface-100/30 border p-5 transition-all duration-300",
             netBalance >= 0 
-              ? "bg-primary/10 text-primary border-primary/10 group-hover:border-primary/30" 
-              : "bg-amber-500/10 text-amber-600 border-amber-500/10 group-hover:border-amber-500/30"
+              ? "border-primary/20 dark:border-primary/15 shadow-[0_8px_20px_rgba(41,98,255,0.02)] hover:shadow-[0_12px_24px_rgba(41,98,255,0.06)] hover:border-primary/40 dark:hover:border-primary/30" 
+              : "border-amber-500/20 dark:border-amber-500/15 shadow-[0_8px_20px_rgba(245,158,11,0.02)] hover:shadow-[0_12px_24px_rgba(245,158,11,0.06)] hover:border-amber-500/40 dark:hover:border-amber-500/30"
           )}>
-            <ReceiptText size={22} strokeWidth={2.5} />
-          </div>
-          <div>
-            <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest leading-none mb-1">Net Balance</p>
-            <h4 id="timeframe-sum-balance" className={cn("text-xl md:text-2xl font-black tracking-tight tabular-nums mt-0.5",
-              netBalance >= 0 ? "text-primary" : "text-amber-600"
-            )}>
-              {formatCurrency(netBalance, settings.currency)}
-            </h4>
-            <span className="text-[9px] text-surface-400 font-bold tracking-wider uppercase mt-1 block">
-              For {getSelectedTimeframeLabel()}
-            </span>
+            {/* Ambient background glow inside the grid element */}
+            <div className={cn(
+              "absolute -right-6 -bottom-6 w-24 h-24 rounded-full blur-2xl group-hover:opacity-100 transition-all duration-300 pointer-events-none",
+              netBalance >= 0 ? "bg-primary/5 group-hover:bg-primary/8" : "bg-amber-500/5 group-hover:bg-amber-500/8"
+            )} />
+            <div className="flex items-center gap-4 relative z-10">
+              <div className={cn(
+                "p-3 rounded-xl border shrink-0 transition-transform duration-300 group-hover:scale-105",
+                netBalance >= 0 
+                  ? "bg-primary/10 dark:bg-primary/8 text-primary border-primary/15 dark:border-primary/10" 
+                  : "bg-amber-500/10 dark:bg-amber-500/8 text-amber-600 border-amber-500/15 dark:border-amber-500/10"
+              )}>
+                <ReceiptText size={22} strokeWidth={2.5} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest leading-none mb-1.5">TOTAL Balance</p>
+                <h4 id="timeframe-sum-balance" className={cn(
+                  "text-xl sm:text-2xl font-black tracking-tight tabular-nums truncate leading-none",
+                  netBalance >= 0 
+                    ? "text-primary dark:text-blue-400" 
+                    : "text-amber-600 dark:text-amber-400"
+                )}>
+                  {formatCurrency(netBalance, settings.currency)}
+                </h4>
+                <span className="text-[8px] text-surface-400 dark:text-surface-500 font-bold tracking-wider leading-none mt-2 block uppercase">
+                  NET RETENTION
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </div>

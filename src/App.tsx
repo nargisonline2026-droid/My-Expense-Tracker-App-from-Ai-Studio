@@ -25,8 +25,8 @@ import {
   StickyNote
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { cn } from './lib/utils';
-import { Dashboard } from './components/Dashboard';
+import { cn, formatCurrency } from './lib/utils';
+import { Home } from './components/Home';
 import { Transactions } from './components/Transactions';
 import { Budgets } from './components/Budgets';
 import { Goals } from './components/Goals';
@@ -47,7 +47,7 @@ import { ToastContainer } from './components/Toasts';
 type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'categories' | 'splits' | 'currency-converter' | 'settings' | 'admin' | 'keep-notes';
 
 export default function App() {
-  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId } = useApp();
+  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId, transactions, categories } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -74,6 +74,67 @@ export default function App() {
       setActiveTab('dashboard');
     }
   }, [activeTab, isAdmin]);
+
+  // Budget threshold warning engine (evaluates monthly spending against category limits at 80%)
+  useEffect(() => {
+    if (!settings?.budgetAlertsEnabled) return;
+    if (!categories || !transactions) return;
+
+    const currentMonthStr = new Date().toISOString().slice(0, 7);
+    const notifiedKey = `notified_categories_${currentMonthStr}`;
+    let alertedCategories: string[] = [];
+    
+    try {
+      const saved = localStorage.getItem(notifiedKey);
+      if (saved) alertedCategories = JSON.parse(saved);
+    } catch (e) {
+      console.warn("Could not read notified categories logs:", e);
+    }
+
+    const updatedAlerts = [...alertedCategories];
+    let hasChanges = false;
+
+    categories.forEach(cat => {
+      // Income operates outside spending budget bounds
+      if (cat.name === 'Income') return;
+      if (updatedAlerts.includes(cat.id)) return;
+      if (!cat.budget || cat.budget <= 0) return;
+
+      const spent = transactions
+        .filter(t => t.date.startsWith(currentMonthStr) && t.category === cat.name && t.type === 'expense')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const ratio = spent / cat.budget;
+      if (ratio >= 0.8) {
+        const percentage = Math.round(ratio * 100);
+        const title = "⚠️ Budget Limit Reached";
+        const message = `Category "${cat.name}" has reached ${percentage}% of its monthly budget. Spent: ${formatCurrency(spent, settings.currency)} of ${formatCurrency(cat.budget, settings.currency)}.`;
+
+        // Native Desktop Notification trigger
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification(title, { body: message });
+          } catch (err) {
+            console.warn("Could not fire desktop alert:", err);
+          }
+        }
+
+        // Professional In-App Toast notification with warning details
+        addToast(message, "warning", 8500, title);
+        
+        updatedAlerts.push(cat.id);
+        hasChanges = true;
+      }
+    });
+
+    if (hasChanges) {
+      try {
+        localStorage.setItem(notifiedKey, JSON.stringify(updatedAlerts));
+      } catch (e) {
+        console.warn("Could not save notified categories logs:", e);
+      }
+    }
+  }, [transactions, categories, settings?.budgetAlertsEnabled, settings?.currency]);
 
   const [prefilledData, setPrefilledData] = useState<any>(null);
 
@@ -105,7 +166,7 @@ export default function App() {
   }, []);
 
   const navigation = [
-    { id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
+    { id: 'dashboard', name: 'Home', icon: LayoutDashboard },
     { id: 'transactions', name: 'Transactions', icon: ReceiptText },
     { id: 'currency-converter', name: 'Currency Rate', icon: DollarSign },
     { id: 'loan-manager', name: 'Loan Manager', icon: Users },
@@ -304,7 +365,7 @@ export default function App() {
                     <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Core Features</p>
                   )}
                   {[
-                    { id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
+                    { id: 'dashboard', name: 'Home', icon: LayoutDashboard },
                     { id: 'transactions', name: 'Transactions', icon: ReceiptText },
                   ].map((item) => {
                     const isActive = activeTab === item.id;
@@ -871,8 +932,10 @@ export default function App() {
               <Menu size={24} strokeWidth={2.5} />
             </button>
             <div>
-              <h2 id="view-title" className="text-lg md:text-2xl font-bold text-surface-900 tracking-tight capitalize">{activeTab.replace('-', ' ')}</h2>
-              <p className="text-[9px] md:text-[10px] font-medium text-surface-500 uppercase tracking-widest">{new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>
+              <h2 id="view-title" className="text-lg md:text-2xl font-bold text-surface-900 tracking-tight capitalize">
+                {activeTab === 'dashboard' ? 'Home' : activeTab.replace('-', ' ')}
+              </h2>
+              <p className="text-[9px] md:text-[10px] font-medium text-surface-500 uppercase tracking-widest">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-6">
@@ -1048,7 +1111,7 @@ export default function App() {
               transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
               className="max-w-7xl mx-auto w-full h-full pb-24 md:pb-0"
             >
-              {activeTab === 'dashboard' && <Dashboard />}
+              {activeTab === 'dashboard' && <Home />}
               {activeTab === 'transactions' && <Transactions />}
               {activeTab === 'keep-notes' && <KeepNote />}
               {activeTab === 'tax-calculation' && <TaxCalculator />}

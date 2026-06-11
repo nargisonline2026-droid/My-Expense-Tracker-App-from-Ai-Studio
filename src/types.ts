@@ -106,6 +106,7 @@ export interface AppSettings {
   lastUsedCurrency?: string;
   taxRates?: TaxRate[];
   firebaseSyncDisabled?: boolean;
+  budgetAlertsEnabled?: boolean;
 }
 
 export interface TaxReminder {

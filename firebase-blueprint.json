@@ -9,6 +9,11 @@
         "currency": { "type": "string" },
         "theme": { "type": "string", "enum": ["light", "dark"] },
         "lastUsedCurrency": { "type": "string" },
+        "budgetAlertsEnabled": { "type": "boolean" },
+        "firebaseSyncDisabled": { "type": "boolean" },
+        "lastActiveAt": { "type": "string" },
+        "displayName": { "type": "string" },
+        "createdAt": { "type": "string" },
         "tags": { "type": "array", "items": { "type": "string" } },
         "members": { 
           "type": "array", 

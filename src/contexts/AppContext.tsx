@@ -112,6 +112,7 @@ const getCleanUserProfile = (settings: any, email: string, tags: string[], displ
     lastActiveAt: new Date().toISOString(),
     displayName: settings.displayName || displayName || email.split('@')[0] || 'User',
     createdAt: settings.createdAt || new Date().toISOString(),
+    budgetAlertsEnabled: typeof settings.budgetAlertsEnabled === 'boolean' ? settings.budgetAlertsEnabled : false,
   };
 
   if (settings.lastUsedCurrency) {
