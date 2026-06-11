@@ -31,6 +31,51 @@ export async function getCategorizationSuggestion(description: string, categorie
   }
 }
 
+export interface DashboardAnalysis {
+  review: string;
+  anomalies: string | null;
+  brief: string;
+}
+
+export async function getDashboardAnalysis(month: string, state: AppState): Promise<DashboardAnalysis> {
+  const transactions = state.transactions.filter(t => t.date.startsWith(month));
+  const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+  const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+  const savings = income - expenses;
+  const savingsRate = income > 0 ? (savings / income) * 100 : 0;
+  
+  const topCategories = (state.categories || []).map(cat => {
+    const total = transactions.filter(t => t.category === cat.name && t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+    return { name: cat.name, total };
+  }).sort((a, b) => b.total - a.total).slice(0, 5).filter(c => c.total > 0);
+
+  const reviewData = { income, expenses, savings, savingsRate, topCategories };
+  const scanSummary = (state.transactions || []).slice(-20).map(t => `${t.date}: ${t.amount} (${t.category})`).join('\n');
+
+  try {
+    const response = await fetch("/api/ai/dashboard-analysis", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ month, data: reviewData, summary: scanSummary }),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to generate dashboard analysis");
+    }
+    
+    const data = await response.json();
+    return {
+      review: data.review,
+      anomalies: data.anomalies,
+      brief: data.brief
+    };
+  } catch (error) {
+    console.error("AI Dashboard Analysis error:", error);
+    throw error;
+  }
+}
+
 export async function getMonthReview(month: string, state: AppState) {
   const transactions = state.transactions.filter(t => t.date.startsWith(month));
   // ... (rest of data calculations)
@@ -62,6 +107,40 @@ export async function getMonthReview(month: string, state: AppState) {
     return data.review;
   } catch (error) {
     console.error("AI Month Review failed:", error);
+    throw error;
+  }
+}
+
+export async function getBriefInsight(month: string, state: AppState) {
+  const transactions = state.transactions.filter(t => t.date.startsWith(month));
+  const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+  const expenses = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+  const savings = income - expenses;
+  const savingsRate = income > 0 ? (savings / income) * 100 : 0;
+  
+  const topCategories = (state.categories || []).map(cat => {
+    const total = transactions.filter(t => t.category === cat.name && t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+    return { name: cat.name, total };
+  }).sort((a, b) => b.total - a.total).slice(0, 3).filter(c => c.total > 0);
+
+  const reviewData = { income, expenses, savings, savingsRate, topCategories };
+
+  try {
+    const response = await fetch("/api/ai/brief-insight", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ month, data: reviewData }),
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to generate brief insight");
+    }
+    
+    const data = await response.json();
+    return data.insight;
+  } catch (error) {
+    console.error("AI Brief Insight failed:", error);
     throw error;
   }
 }

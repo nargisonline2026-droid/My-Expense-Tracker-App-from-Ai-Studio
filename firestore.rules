@@ -106,6 +106,12 @@ service cloud.firestore {
              data.archived is bool;
     }
 
+    function isValidKeepNoteLabel(data) {
+      return data.keys().hasAll(['color']) &&
+             data.keys().size() <= 3 &&
+             data.color is string && data.color.size() <= 32;
+    }
+
     // ---------------------------------------------------------
     // PHASE 4: Match Blocks
     // ---------------------------------------------------------
@@ -184,6 +190,14 @@ service cloud.firestore {
         allow get: if isOwner(userId) && isValidId(id);
         allow create: if isOwner(userId) && isValidId(id) && isValidKeepNote(incoming());
         allow update: if isOwner(userId) && isValidId(id) && isValidKeepNote(incoming());
+        allow delete: if isOwner(userId) && isValidId(id);
+      }
+
+      match /keep_note_labels/{id} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(id);
+        allow create: if isOwner(userId) && isValidId(id) && isValidKeepNoteLabel(incoming());
+        allow update: if isOwner(userId) && isValidId(id) && isValidKeepNoteLabel(incoming());
         allow delete: if isOwner(userId) && isValidId(id);
       }
     }

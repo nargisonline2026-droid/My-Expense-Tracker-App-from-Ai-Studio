@@ -196,6 +196,15 @@
         "archived": { "type": "boolean" },
         "reminder": { "type": "string" }
       }
+    },
+    "KeepNoteLabel": {
+      "title": "Keep Note Label",
+      "description": "Custom color-coded label for Keep Notes",
+      "type": "object",
+      "properties": {
+        "color": { "type": "string" }
+      },
+      "required": ["color"]
     }
   },
   "firestore": {
@@ -238,6 +247,10 @@
     "/users/{userId}/keep_notes/{noteId}": {
       "schema": "KeepNote",
       "description": "User Google Keep styled daily task notes"
+    },
+    "/users/{userId}/keep_note_labels/{labelId}": {
+      "schema": "KeepNoteLabel",
+      "description": "User custom color-coded labels for cataloging task notes"
     }
   }
 }

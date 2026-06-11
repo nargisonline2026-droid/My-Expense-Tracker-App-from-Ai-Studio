@@ -25,7 +25,9 @@ import {
   Link as LinkIcon,
   Sparkles,
   ChevronRight,
-  MoreHorizontal
+  MoreHorizontal,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { db, auth } from '../lib/firebase';
@@ -134,6 +136,34 @@ export const compressImage = (base64Str: string, maxWidth = 600, maxHeight = 400
   });
 };
 
+export interface KeepNoteLabel {
+  name: string;
+  color: string;
+}
+
+export const DEFAULT_LABELS: KeepNoteLabel[] = [
+  { name: 'Work', color: 'blue' },
+  { name: 'Personal', color: 'emerald' },
+  { name: 'Shopping', color: 'amber' },
+  { name: 'Daily Tasks', color: 'violet' },
+  { name: 'Finance', color: 'rose' },
+  { name: 'Ideas', color: 'indigo' },
+  { name: 'Review', color: 'pink' }
+];
+
+export const LABEL_COLOR_CLASSES: Record<string, { bg: string, text: string, dot: string, border: string }> = {
+  blue: { bg: 'bg-blue-50/75 dark:bg-blue-950/25', text: 'text-blue-700 dark:text-blue-300', dot: 'bg-blue-500', border: 'border-blue-200/50 dark:border-blue-800/30' },
+  emerald: { bg: 'bg-emerald-50/75 dark:bg-emerald-950/25', text: 'text-emerald-700 dark:text-emerald-300', dot: 'bg-emerald-500', border: 'border-emerald-200/50 dark:border-emerald-800/30' },
+  amber: { bg: 'bg-amber-50/75 dark:bg-amber-950/25', text: 'text-amber-700 dark:text-amber-300', dot: 'bg-amber-500', border: 'border-amber-200/50 dark:border-amber-800/30' },
+  violet: { bg: 'bg-violet-50/75 dark:bg-violet-950/25', text: 'text-violet-700 dark:text-violet-300', dot: 'bg-violet-500', border: 'border-violet-200/50 dark:border-violet-800/30' },
+  rose: { bg: 'bg-rose-50/75 dark:bg-rose-955/25', text: 'text-rose-700 dark:text-rose-300', dot: 'bg-rose-500', border: 'border-rose-200/50 dark:border-rose-800/30' },
+  indigo: { bg: 'bg-indigo-50/75 dark:bg-indigo-950/25', text: 'text-indigo-700 dark:text-indigo-300', dot: 'bg-indigo-500', border: 'border-indigo-200/50 dark:border-indigo-800/30' },
+  pink: { bg: 'bg-pink-50/75 dark:bg-pink-950/25', text: 'text-pink-700 dark:text-pink-300', dot: 'bg-pink-500', border: 'border-pink-200/50 dark:border-pink-800/30' },
+  slate: { bg: 'bg-slate-100 dark:bg-slate-800/60', text: 'text-slate-700 dark:text-slate-300', dot: 'bg-slate-400', border: 'border-slate-200/50 dark:border-slate-700/30' },
+  orange: { bg: 'bg-orange-50/75 dark:bg-orange-950/25', text: 'text-orange-700 dark:text-orange-300', dot: 'bg-orange-500', border: 'border-orange-200/50 dark:border-orange-800/30' },
+  teal: { bg: 'bg-teal-50/75 dark:bg-teal-950/25', text: 'text-teal-700 dark:text-teal-300', dot: 'bg-teal-500', border: 'border-teal-200/50 dark:border-teal-800/30' }
+};
+
 export interface TodoItem {
   id: string;
   text: string;
@@ -196,8 +226,29 @@ export function KeepNote() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const modalFileInputRef = useRef<HTMLInputElement>(null);
   const fabContainerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const labelOptions = ['Work', 'Personal', 'Shopping', 'Daily Tasks', 'Finance', 'Ideas', 'Review'];
+  const [labelDefs, setLabelDefs] = useState<KeepNoteLabel[]>(DEFAULT_LABELS);
+  const [isManageLabelsOpen, setIsManageLabelsOpen] = useState(false);
+  const [newLabelName, setNewLabelName] = useState('');
+  const [newLabelColor, setNewLabelColor] = useState('blue');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
+    return (localStorage.getItem('keep_notes_view_mode') as 'grid' | 'list') || 'grid';
+  });
+
+  const labelOptions = labelDefs.map(l => l.name);
+
+  // Handle keyboard shortcut for focusing search
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Handle outside clicks
   useEffect(() => {
@@ -258,6 +309,88 @@ export function KeepNote() {
 
     return () => unsubscribe();
   }, [user, settings?.firebaseSyncDisabled]);
+
+  // Load custom labels and synchronise in cloud or local storage
+  useEffect(() => {
+    if (!user || settings?.firebaseSyncDisabled) {
+      try {
+        const stored = localStorage.getItem('local_keep_note_labels');
+        if (stored) {
+          setLabelDefs(JSON.parse(stored));
+        } else {
+          setLabelDefs(DEFAULT_LABELS);
+        }
+      } catch (err) {
+        console.error("Failed to load local labels:", err);
+      }
+      return;
+    }
+
+    const path = `users/${user.uid}/keep_note_labels`;
+    const unsubscribe = onSnapshot(collection(db, path), (snapshot) => {
+      if (snapshot.empty) {
+        // Gracefully seed the user's empty label collection with default color-coded tagging guidelines!
+        DEFAULT_LABELS.forEach(async (l) => {
+          try {
+            await setDoc(doc(db, path, l.name), { color: l.color });
+          } catch (e) {
+            console.warn("Could not write default seed tags:", e);
+          }
+        });
+        setLabelDefs(DEFAULT_LABELS);
+        return;
+      }
+      const fetched: KeepNoteLabel[] = [];
+      snapshot.forEach(docSnap => {
+        fetched.push({ name: docSnap.id, color: docSnap.data().color || 'indigo' });
+      });
+      setLabelDefs(fetched);
+    }, (error) => {
+      console.warn("Firestore keep_note_labels offline or loading locally:", error);
+    });
+
+    return () => unsubscribe();
+  }, [user, settings?.firebaseSyncDisabled]);
+
+  const handleAddCustomLabel = async (name: string, colorCode: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    
+    if (labelDefs.some(l => l.name.toLowerCase() === trimmed.toLowerCase())) {
+      return; // Prevent label name colliding
+    }
+
+    const newLabel: KeepNoteLabel = { name: trimmed, color: colorCode };
+    const updated = [...labelDefs, newLabel];
+    
+    if (!user || settings?.firebaseSyncDisabled) {
+      localStorage.setItem('local_keep_note_labels', JSON.stringify(updated));
+      setLabelDefs(updated);
+    } else {
+      const path = `users/${user.uid}/keep_note_labels`;
+      try {
+        await setDoc(doc(db, path, trimmed), { color: colorCode });
+      } catch (error) {
+        handleLocalFirestoreError(error, OperationType.WRITE, `${path}/${trimmed}`);
+      }
+    }
+  };
+
+  const handleDeleteCustomLabel = async (labelName: string) => {
+    const updated = labelDefs.filter(l => l.name !== labelName);
+    
+    if (!user || settings?.firebaseSyncDisabled) {
+      localStorage.setItem('local_keep_note_labels', JSON.stringify(updated));
+      setLabelDefs(updated);
+    } else {
+      const path = `users/${user.uid}/keep_note_labels`;
+      try {
+        await deleteDoc(doc(db, path, labelName));
+      } catch (error) {
+        handleLocalFirestoreError(error, OperationType.DELETE, `${path}/${labelName}`);
+      }
+    }
+  };
 
   // Save/Create Note
   const handleSaveNote = async (specifiedParams?: Partial<KeepNoteData>) => {
@@ -616,14 +749,18 @@ export function KeepNote() {
 
   // Filters and queries
   const filteredNotes = notes.filter(note => {
-    const matchesLabel = selectedFilterLabel === 'All' || note.labels.includes(selectedFilterLabel);
     const matchesSearch = !searchQuery.trim() || 
       note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       note.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
       note.labels.some(l => l.toLowerCase().includes(searchQuery.toLowerCase())) ||
       note.todos.some(t => t.text.toLowerCase().includes(searchQuery.toLowerCase()));
 
-    return matchesLabel && matchesSearch && !note.archived;
+    if (selectedFilterLabel === 'Archived') {
+      return matchesSearch && note.archived;
+    } else {
+      const matchesLabel = selectedFilterLabel === 'All' || note.labels.includes(selectedFilterLabel);
+      return matchesLabel && matchesSearch && !note.archived;
+    }
   });
 
   const pinnedNotes = filteredNotes.filter(n => n.isPinned);
@@ -651,24 +788,39 @@ export function KeepNote() {
 
         {/* Real-time search tools */}
         <div className="flex items-center gap-2 w-full md:w-auto relative">
-          <div className="relative flex-1 md:w-64">
+          <div className="relative flex-1 md:w-96">
             <input 
+              ref={searchInputRef}
               type="text" 
-              placeholder="Search through titles, text or checklists..." 
+              placeholder="Search notes, checklists, labels, or keywords..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 rounded-xl border border-surface-250 dark:border-surface-700 bg-white dark:bg-surface-800 text-xs text-surface-850 dark:text-surface-100 placeholder-surface-400 focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition-all shadow-sm"
+              className="w-full h-11 pl-11 pr-10 rounded-2xl border border-surface-250 dark:border-surface-700 bg-white dark:bg-surface-800 text-sm text-surface-850 dark:text-surface-100 placeholder-surface-400 focus:outline-none focus:ring-2 focus:ring-blue-550/40 focus:border-blue-550 transition-all shadow-sm"
             />
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" />
-            {searchQuery && (
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400" />
+            {searchQuery ? (
               <button 
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-900 dark:hover:text-surface-100"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-900 dark:hover:text-surface-100 p-1.5 rounded-full hover:bg-surface-100 dark:hover:bg-surface-700 transition-colors"
+                title="Clear search"
               >
                 <X size={14} />
               </button>
+            ) : (
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-surface-405 bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded tracking-wide select-none hidden sm:inline-block">
+                Ctrl + K
+              </span>
             )}
           </div>
+          {searchQuery && (
+            <motion.span 
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="text-[11px] whitespace-nowrap bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 px-2.5 py-1.5 rounded-full font-bold border border-blue-100 dark:border-blue-900/40"
+            >
+              {filteredNotes.length === 1 ? '1 match' : `${filteredNotes.length} matches`}
+            </motion.span>
+          )}
         </div>
       </div>
 
@@ -890,6 +1042,8 @@ export function KeepNote() {
                           <p className="text-[9px] font-black uppercase text-surface-400 tracking-wider px-2 py-0.5 mb-1">Pick Labels</p>
                           {labelOptions.map(l => {
                             const isSel = selectedLabels.includes(l);
+                            const lDef = labelDefs.find(d => d.name === l);
+                            const colorClass = LABEL_COLOR_CLASSES[lDef?.color || 'slate'] || LABEL_COLOR_CLASSES.slate;
                             return (
                               <button
                                 key={l}
@@ -900,7 +1054,10 @@ export function KeepNote() {
                                   isSel ? "bg-violet-500/10 text-violet-600 dark:text-violet-400 font-extrabold" : "hover:bg-surface-100 dark:hover:bg-surface-700"
                                 )}
                               >
-                                {l}
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <span className={cn("w-2 h-2 rounded-full shrink-0", colorClass.dot)} />
+                                  <span className="truncate">{l}</span>
+                                </span>
                                 {isSel && <Check size={10} />}
                               </button>
                             );
@@ -1043,6 +1200,110 @@ export function KeepNote() {
         </div>
       </div>
 
+      {/* Category Filter Pills and Layout View Switch Toggles / Manage Labels Trigger */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-surface-200/40 dark:border-surface-750/30">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0 scroll-smooth flex-1">
+          <button
+            onClick={() => setSelectedFilterLabel('All')}
+            className={cn(
+              "flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap border",
+              selectedFilterLabel === 'All'
+                ? "bg-violet-600 border-violet-650 text-white shadow-sm"
+                : "bg-white dark:bg-surface-800 border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-50 dark:hover:bg-surface-750"
+            )}
+          >
+            <FileText size={12} />
+            <span>All Notes</span>
+          </button>
+
+          <button
+            onClick={() => setSelectedFilterLabel('Archived')}
+            className={cn(
+              "flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap border",
+              selectedFilterLabel === 'Archived'
+                ? "bg-amber-650 border-amber-550 text-white shadow-sm"
+                : "bg-white dark:bg-surface-800 border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-50 dark:hover:bg-surface-750"
+            )}
+          >
+            <Archive size={12} />
+            <span>Archived</span>
+          </button>
+
+          <div className="h-4 w-px bg-surface-250 dark:bg-surface-700 mx-1 shrink-0" />
+
+          {labelDefs.map(l => (
+            <button
+              key={l.name}
+              onClick={() => setSelectedFilterLabel(l.name)}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap border",
+                selectedFilterLabel === l.name
+                  ? "bg-violet-100 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 border-violet-300/60 dark:border-violet-850"
+                  : "bg-white dark:bg-surface-800 border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-50 dark:hover:bg-surface-750"
+              )}
+            >
+              <span className={cn(
+                "w-1.5 h-1.5 rounded-full shrink-0",
+                LABEL_COLOR_CLASSES[l.color]?.dot || 'bg-slate-400'
+              )} />
+              <span>{l.name}</span>
+            </button>
+          ))}
+        </div>
+        
+        {/* Actions layout bar */}
+        <div className="flex items-center justify-end gap-1.5 self-end sm:self-auto">
+          {/* Edit/Manage labels icon toggle */}
+          <button 
+            type="button"
+            onClick={() => setIsManageLabelsOpen(true)}
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold bg-surface-100 dark:bg-surface-800 border border-surface-250 dark:border-surface-700 text-surface-650 dark:text-surface-350 hover:bg-surface-150 transition-colors cursor-pointer"
+            title="Manage custom labels"
+          >
+            <Edit3 size={11} className="text-violet-500" />
+            <span>Labels</span>
+          </button>
+
+          <div className="h-4 w-px bg-surface-250 dark:bg-surface-700 mx-0.5" />
+
+          {/* Grid vs List View toggle */}
+          <div className="flex items-center bg-surface-100 dark:bg-surface-800 p-0.5 rounded-lg border border-surface-250 dark:border-surface-700">
+            <button 
+              type="button"
+              onClick={() => {
+                setViewMode('grid');
+                localStorage.setItem('keep_notes_view_mode', 'grid');
+              }}
+              className={cn(
+                "p-1 rounded transition-colors cursor-pointer",
+                viewMode === 'grid' 
+                  ? "bg-white dark:bg-surface-700 shadow-sm text-violet-600 dark:text-violet-200" 
+                  : "text-surface-450 hover:text-surface-800 dark:hover:text-surface-200"
+              )}
+              title="Grid Layout"
+            >
+              <LayoutGrid size={13} />
+            </button>
+            <button 
+              type="button"
+              onClick={() => {
+                setViewMode('list');
+                localStorage.setItem('keep_notes_view_mode', 'list');
+              }}
+              className={cn(
+                "p-1 rounded transition-colors cursor-pointer",
+                viewMode === 'list' 
+                  ? "bg-white dark:bg-surface-700 shadow-sm text-violet-600 dark:text-violet-200" 
+                  : "text-surface-450 hover:text-surface-800 dark:hover:text-surface-200"
+              )}
+              title="List Layout"
+            >
+              <List size={13} />
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Main Grid View of Notes */}
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3 text-surface-400">
@@ -1057,6 +1318,34 @@ export function KeepNote() {
             Create daily lists of checklists, color coordinate categories, attach cover illustrations, and keep your tasks organized in real-time.
           </p>
         </div>
+      ) : filteredNotes.length === 0 ? (
+        <div className="text-center py-20 card-professional p-10 border border-dashed border-surface-200 dark:border-surface-800 flex flex-col items-center justify-center max-w-md mx-auto animate-fadeIn">
+          {selectedFilterLabel === 'Archived' ? (
+            <>
+              <Archive size={40} className="text-amber-500 mb-4 opacity-80 animate-bounce" />
+              <h3 className="font-extrabold text-[16px] text-surface-850 dark:text-surface-50">No Archived Records</h3>
+              <p className="text-[11px] text-surface-500 mt-1 max-w-xs mx-auto leading-relaxed font-semibold">
+                Your archive drawer is empty. Move less urgent tasks out of your primary dashboard using the Archive action on the card.
+              </p>
+            </>
+          ) : selectedFilterLabel !== 'All' ? (
+            <>
+              <Hash size={40} className="text-violet-500 mb-4 opacity-80" />
+              <h3 className="font-extrabold text-[16px] text-surface-850 dark:text-surface-50">No Labeled Notes</h3>
+              <p className="text-[11px] text-surface-500 mt-1 max-w-xs mx-auto leading-relaxed font-semibold">
+                No items have been assigned to the "{selectedFilterLabel}" folder yet.
+              </p>
+            </>
+          ) : (
+            <>
+              <Search size={40} className="text-surface-400 mb-4 opacity-80" />
+              <h3 className="font-extrabold text-[16px] text-surface-850 dark:text-surface-50">No results found</h3>
+              <p className="text-[11px] text-surface-500 mt-1 max-w-xs mx-auto leading-relaxed font-semibold">
+                Try searching different terms or clearing active filters.
+              </p>
+            </>
+          )}
+        </div>
       ) : (
         <div id="notes-masonry-container" className="space-y-8 animate-fadeIn">
           
@@ -1068,15 +1357,27 @@ export function KeepNote() {
                 Pinned Records
               </h3>
               
-              <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 w-full">
+              <div className={cn(
+                viewMode === 'grid' 
+                  ? "columns-1 sm:columns-2 lg:columns-3 gap-4 w-full" 
+                  : "grid grid-cols-1 gap-4 w-full max-w-2xl mx-auto"
+              )}>
                 {pinnedNotes.map((note) => (
-                  <div key={note.id} className="break-inside-avoid mb-5">
+                  <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-4" : "w-full mb-0")}>
                     <NoteCard 
                       key={note.id} 
                       note={note} 
                       onEdit={setEditingNote} 
                       onDelete={handleDeleteNote}
                       onTogglePin={updateExistingNote}
+                      onToggleArchive={(noteToToggle, e) => {
+                        e.stopPropagation();
+                        updateExistingNote({ 
+                          ...noteToToggle, 
+                          archived: !noteToToggle.archived, 
+                          isPinned: noteToToggle.archived ? noteToToggle.isPinned : false 
+                        });
+                      }}
                       onToggleTodo={handleToggleCardTodo}
                       showColorPicker={showColorPicker}
                       setShowColorPicker={setShowColorPicker}
@@ -1088,6 +1389,7 @@ export function KeepNote() {
                       toggleLabelSelection={toggleLabelSelection}
                       selectPresetImage={selectPresetImage}
                       labelOptions={labelOptions}
+                      labelDefs={labelDefs}
                       customUrlInput={customUrlInput}
                       setCustomUrlInput={setCustomUrlInput}
                       showUrlField={showUrlField}
@@ -1109,15 +1411,27 @@ export function KeepNote() {
                 </h3>
               )}
               
-              <div className="columns-1 sm:columns-2 lg:columns-3 gap-5 w-full">
+              <div className={cn(
+                viewMode === 'grid' 
+                  ? "columns-1 sm:columns-2 lg:columns-3 gap-4 w-full" 
+                  : "grid grid-cols-1 gap-4 w-full max-w-2xl mx-auto"
+              )}>
                 {otherNotes.map((note) => (
-                  <div key={note.id} className="break-inside-avoid mb-5">
+                  <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-4" : "w-full mb-0")}>
                     <NoteCard 
                       key={note.id} 
                       note={note} 
                       onEdit={setEditingNote} 
                       onDelete={handleDeleteNote}
                       onTogglePin={updateExistingNote}
+                      onToggleArchive={(noteToToggle, e) => {
+                        e.stopPropagation();
+                        updateExistingNote({ 
+                          ...noteToToggle, 
+                          archived: !noteToToggle.archived, 
+                          isPinned: noteToToggle.archived ? noteToToggle.isPinned : false 
+                        });
+                      }}
                       onToggleTodo={handleToggleCardTodo}
                       showColorPicker={showColorPicker}
                       setShowColorPicker={setShowColorPicker}
@@ -1129,6 +1443,7 @@ export function KeepNote() {
                       toggleLabelSelection={toggleLabelSelection}
                       selectPresetImage={selectPresetImage}
                       labelOptions={labelOptions}
+                      labelDefs={labelDefs}
                       customUrlInput={customUrlInput}
                       setCustomUrlInput={setCustomUrlInput}
                       showUrlField={showUrlField}
@@ -1140,6 +1455,7 @@ export function KeepNote() {
               </div>
             </div>
           )}
+
 
           {/* Fallback if label filtering returns empty */}
           {filteredNotes.length === 0 && (
@@ -1278,15 +1594,27 @@ export function KeepNote() {
                   />
                 )}
 
-                {/* Display active label tags pills */}
+                {/* Display active label tags pills - Color Coded! */}
                 {editingNote.labels.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    {editingNote.labels.map(lbl => (
-                      <span key={lbl} className="inline-flex items-center gap-1 bg-surface-900/10 dark:bg-white/10 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-surface-800 dark:text-surface-300">
-                        <Hash size={9} />
-                        {lbl}
-                      </span>
-                    ))}
+                    {editingNote.labels.map(lbl => {
+                      const tagDef = labelDefs.find(def => def.name === lbl);
+                      const colorConfig = tagDef ? LABEL_COLOR_CLASSES[tagDef.color] || LABEL_COLOR_CLASSES.slate : LABEL_COLOR_CLASSES.slate;
+                      return (
+                        <span 
+                          key={lbl} 
+                          className={cn(
+                            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition-all",
+                            colorConfig.bg,
+                            colorConfig.text,
+                            colorConfig.border
+                          )}
+                        >
+                          <span className={cn("w-1.5 h-1.5 rounded-full", colorConfig.dot)} />
+                          <span>{lbl}</span>
+                        </span>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -1333,6 +1661,8 @@ export function KeepNote() {
                       <div className="absolute bottom-full left-0 mb-2 p-2 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250 dark:border-surface-750 space-y-1 z-30 w-36">
                         {labelOptions.map(l => {
                           const isSel = editingNote.labels.includes(l);
+                          const lDef = labelDefs.find(d => d.name === l);
+                          const colorClass = LABEL_COLOR_CLASSES[lDef?.color || 'slate'] || LABEL_COLOR_CLASSES.slate;
                           return (
                             <button
                               key={l}
@@ -1343,7 +1673,10 @@ export function KeepNote() {
                                 isSel ? "bg-violet-500/10 text-violet-600 dark:text-violet-400 font-extrabold" : "hover:bg-surface-100 dark:hover:bg-surface-700"
                               )}
                             >
-                              {l}
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                <span className={cn("w-2 h-2 rounded-full shrink-0", colorClass.dot)} />
+                                <span className="truncate">{l}</span>
+                              </span>
                               {isSel && <Check size={10} />}
                             </button>
                           );
@@ -1454,6 +1787,28 @@ export function KeepNote() {
                     <CheckSquare2 size={14} />
                   </button>
 
+                  {/* Archive / Unarchive note toggler */}
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      const updated = { 
+                        ...editingNote, 
+                        archived: !editingNote.archived,
+                        isPinned: editingNote.archived ? editingNote.isPinned : false
+                      };
+                      setEditingNote(updated);
+                    }}
+                    className={cn(
+                      "p-1.5 rounded-lg transition-colors",
+                      editingNote.archived 
+                        ? "text-amber-650 bg-amber-500/10 dark:text-amber-400" 
+                        : "text-surface-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/15"
+                    )}
+                    title={editingNote.archived ? "Unarchive Note" : "Archive Note"}
+                  >
+                    <Archive size={14} />
+                  </button>
+
                   {/* Immediate delete shortcut */}
                   <button 
                     type="button"
@@ -1478,6 +1833,117 @@ export function KeepNote() {
                   >
                     Close & Keep
                   </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Dynamic Manage Labels Modal */}
+      <AnimatePresence>
+        {isManageLabelsOpen && (
+          <div className="fixed inset-0 bg-surface-950/40 dark:bg-surface-950/60 flex items-center justify-center z-55 p-4 backdrop-blur-xs animate-fadeIn">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white dark:bg-surface-850 rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-surface-250 dark:border-surface-750 flex flex-col max-h-[80vh]"
+            >
+              <div className="flex justify-between items-center pb-3 border-b border-surface-200/50 dark:border-surface-700/50">
+                <h3 className="text-sm font-extrabold text-surface-850 dark:text-surface-100 flex items-center gap-2">
+                  <Edit3 size={15} className="text-violet-500" />
+                  Manage Labels
+                </h3>
+                <button
+                  onClick={() => setIsManageLabelsOpen(false)}
+                  className="p-1 text-surface-450 hover:text-surface-800 dark:hover:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800 rounded-lg transition-colors cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              {/* Added labels view list */}
+              <div className="flex-1 overflow-y-auto py-4 space-y-2.5 max-h-60 scrollbar-hide">
+                <p className="text-[10px] font-black uppercase text-surface-400 tracking-wider">Active Custom Labels</p>
+                {labelDefs.length === 0 ? (
+                  <p className="text-[11px] text-surface-500 italic py-2">No custom labels created yet.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {labelDefs.map((lbl) => {
+                      const colorClass = LABEL_COLOR_CLASSES[lbl.color] || LABEL_COLOR_CLASSES.slate;
+                      return (
+                        <div key={lbl.name} className="flex items-center justify-between bg-surface-50 dark:bg-surface-800/60 border border-surface-200/40 dark:border-surface-750/30 px-3 py-2 rounded-xl">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={cn("w-2 h-2 rounded-full", colorClass.dot)} />
+                            <span className="text-xs font-semibold text-surface-800 dark:text-surface-100 truncate">{lbl.name}</span>
+                          </div>
+                          
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomLabel(lbl.name)}
+                            className="p-1 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 hover:text-red-600 transition-colors cursor-pointer"
+                            title={`Delete "${lbl.name}"`}
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Creator form for creating a new custom label */}
+              <div className="pt-4 border-t border-surface-200/50 dark:border-surface-700/50 space-y-3">
+                <p className="text-[10px] font-black uppercase text-surface-400 tracking-wider">Create Custom Label</p>
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="Label name..."
+                      value={newLabelName}
+                      onChange={(e) => setNewLabelName(e.target.value.substring(0, 24))}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          handleAddCustomLabel(newLabelName, newLabelColor);
+                          setNewLabelName('');
+                        }
+                      }}
+                      className="flex-1 bg-surface-50 dark:bg-surface-800/40 border border-surface-250 dark:border-surface-700 rounded-xl px-3 py-1.5 text-xs focus:ring-1 focus:ring-violet-500 focus:outline-none focus:border-violet-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleAddCustomLabel(newLabelName, newLabelColor);
+                        setNewLabelName('');
+                      }}
+                      className="px-3 py-1.5 bg-violet-600 hover:bg-violet-750 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-sm transition-colors"
+                    >
+                      Add
+                    </button>
+                  </div>
+                  
+                  {/* Tag color selector */}
+                  <div className="flex items-center gap-1.5 justify-start flex-wrap pt-0.5">
+                    <span className="text-[10px] text-surface-450 mr-1 font-bold">Dot Theme:</span>
+                    {Object.keys(LABEL_COLOR_CLASSES).map((colorName) => {
+                      const colorDef = LABEL_COLOR_CLASSES[colorName];
+                      return (
+                        <button
+                          key={colorName}
+                          type="button"
+                          onClick={() => setNewLabelColor(colorName)}
+                          className={cn(
+                            "w-4 h-4 rounded-full transition-transform cursor-pointer",
+                            colorDef.dot,
+                            newLabelColor === colorName ? "ring-2 ring-violet-500 ring-offset-1 dark:ring-offset-surface-850 scale-110" : "hover:scale-105"
+                          )}
+                          title={colorName.charAt(0).toUpperCase() + colorName.slice(1)}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -1646,6 +2112,8 @@ export function KeepNote() {
                       <div className="absolute bottom-full left-0 mb-2 p-2 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250 space-y-0.5 z-30 w-36">
                         {labelOptions.map(l => {
                           const isSel = selectedLabels.includes(l);
+                          const lDef = labelDefs.find(d => d.name === l);
+                          const colorClass = LABEL_COLOR_CLASSES[lDef?.color || 'slate'] || LABEL_COLOR_CLASSES.slate;
                           return (
                             <button
                               key={l}
@@ -1653,7 +2121,10 @@ export function KeepNote() {
                               onClick={() => toggleLabelSelection(l, 'modal')}
                               className={cn("w-full text-left px-2 py-1.5 rounded-md text-[11px] font-bold flex items-center justify-between", isSel ? "bg-violet-500/10 text-violet-600 font-extrabold" : "hover:bg-surface-105")}
                             >
-                              {l}
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                <span className={cn("w-2 h-2 rounded-full shrink-0", colorClass.dot)} />
+                                <span className="truncate">{l}</span>
+                              </span>
                               {isSel && <Check size={10} />}
                             </button>
                           );
@@ -1757,75 +2228,18 @@ export function KeepNote() {
       </AnimatePresence>
 
       {/* Floating Action Button (FAB) Area sitting at bottom-right of viewport */}
-      <div ref={fabContainerRef} className="fixed bottom-6 right-6 z-40 hidden md:block">
+      <div ref={fabContainerRef} className="fixed bottom-24 md:bottom-6 right-6 z-[60]">
         <div className="relative flex flex-col items-end gap-3">
           
-          {/* Subsidiary Floating Action Items */}
-          <AnimatePresence>
-            {isFabOpen && (
-              <div className="flex flex-col gap-2 mb-1 items-end">
-                {/* Photo Keep Button */}
-                <motion.button
-                  initial={{ opacity: 0, y: 15, scale: 0.8 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 15, scale: 0.8 }}
-                  transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                  onClick={() => handleOpenFabCreate('image')}
-                  className="flex items-center gap-2.5 px-4 py-2.5 bg-gradient-to-r from-emerald-555 to-emerald-600 text-white hover:from-emerald-600 hover:to-emerald-650 rounded-full shadow-lg hover:shadow-xl text-xs font-black cursor-pointer group transition-all"
-                >
-                  <span className="opacity-0 group-hover:opacity-100 duration-200 select-none text-[11px] leading-none tracking-tight">Cover Image Note</span>
-                  <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                    <ImageIcon size={14} />
-                  </div>
-                </motion.button>
-
-                {/* Checklist Button */}
-                <motion.button
-                  initial={{ opacity: 0, y: 15, scale: 0.8 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 15, scale: 0.8 }}
-                  transition={{ type: 'spring', stiffness: 350, damping: 25, delay: 0.04 }}
-                  onClick={() => handleOpenFabCreate('checklist')}
-                  className="flex items-center gap-2.5 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-white hover:from-amber-600 hover:to-amber-650 rounded-full shadow-lg hover:shadow-xl text-xs font-black cursor-pointer group transition-all"
-                >
-                  <span className="opacity-0 group-hover:opacity-100 duration-200 select-none text-[11px] leading-none tracking-tight">Checklist Agenda</span>
-                  <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                    <CheckSquare size={14} />
-                  </div>
-                </motion.button>
-
-                {/* Plain Text Note Button */}
-                <motion.button
-                  initial={{ opacity: 0, y: 15, scale: 0.8 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 15, scale: 0.8 }}
-                  transition={{ type: 'spring', stiffness: 350, damping: 25, delay: 0.08 }}
-                  onClick={() => handleOpenFabCreate('text')}
-                  className="flex items-center gap-2.5 px-4 py-2.5 bg-gradient-to-r from-violet-600 to-violet-700 text-white hover:from-violet-650 hover:to-violet-750 rounded-full shadow-lg hover:shadow-xl text-xs font-black cursor-pointer group transition-all"
-                >
-                  <span className="opacity-0 group-hover:opacity-100 duration-200 select-none text-[11px] leading-none tracking-tight">Standard Plain Note</span>
-                  <div className="h-7 w-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                    <FileText size={14} />
-                  </div>
-                </motion.button>
-              </div>
-            )}
-          </AnimatePresence>
-
           {/* Master Trigger FAB Button */}
           <motion.button
             whileHover={{ scale: 1.08 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => setIsFabOpen(!isFabOpen)}
-            className="h-14 w-14 rounded-full bg-gradient-to-r from-violet-600 to-violet-750 hover:from-violet-650 hover:to-violet-800 text-white flex items-center justify-center shadow-xl shadow-violet-600/30 cursor-pointer border border-white/10 relative z-50 focus:outline-none"
-            title="Create quick task note shortcuts"
+            onClick={() => handleOpenFabCreate('text')}
+            className="h-14 w-14 rounded-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white flex items-center justify-center shadow-xl shadow-blue-600/30 cursor-pointer border border-white/10 relative z-50 focus:outline-none"
+            title="Create new note"
           >
-            <motion.div
-              animate={{ rotate: isFabOpen ? 135 : 0 }}
-              transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-            >
-              <Plus size={28} strokeWidth={2.5} />
-            </motion.div>
+            <Plus size={28} strokeWidth={2.5} />
           </motion.button>
         </div>
       </div>
@@ -1840,6 +2254,7 @@ interface NoteCardProps {
   onEdit: (note: KeepNoteData) => void;
   onDelete: (id: string, e: React.MouseEvent) => void;
   onTogglePin: (note: KeepNoteData) => void;
+  onToggleArchive: (note: KeepNoteData, e: React.MouseEvent) => void;
   onToggleTodo: (note: KeepNoteData, todoId: string, event?: React.MouseEvent) => void;
   showColorPicker: string | null;
   setShowColorPicker: (id: string | null) => void;
@@ -1851,6 +2266,7 @@ interface NoteCardProps {
   toggleLabelSelection: (label: string, mode: 'create' | 'edit' | 'modal') => void;
   selectPresetImage: (url: string, mode: 'create' | 'edit' | 'modal') => void;
   labelOptions: string[];
+  labelDefs: KeepNoteLabel[];
   customUrlInput: string;
   setCustomUrlInput: (val: string) => void;
   showUrlField: boolean;
@@ -1863,6 +2279,7 @@ function NoteCard({
   onEdit, 
   onDelete, 
   onTogglePin, 
+  onToggleArchive,
   onToggleTodo,
   showColorPicker,
   setShowColorPicker,
@@ -1874,6 +2291,7 @@ function NoteCard({
   toggleLabelSelection,
   selectPresetImage,
   labelOptions,
+  labelDefs,
   customUrlInput,
   setCustomUrlInput,
   showUrlField,
@@ -1962,15 +2380,27 @@ function NoteCard({
               </p>
             )}
 
-            {/* Tags Pills group */}
+            {/* Tags Pills group - Color Coded! */}
             {note.labels && note.labels.length > 0 && (
               <div className="flex flex-wrap gap-1 pt-3">
-                {note.labels.map(lbl => (
-                  <span key={lbl} className="inline-flex items-center gap-0.5 bg-surface-900/10 dark:bg-white/10 px-2 py-0.5 rounded-full text-[9px] font-black text-surface-750 dark:text-surface-250 select-none">
-                    <Hash size={7.5} />
-                    {lbl}
-                  </span>
-                ))}
+                {note.labels.map(lbl => {
+                  const tagDef = labelDefs.find(def => def.name === lbl);
+                  const colorConfig = tagDef ? LABEL_COLOR_CLASSES[tagDef.color] || LABEL_COLOR_CLASSES.slate : LABEL_COLOR_CLASSES.slate;
+                  return (
+                    <span 
+                      key={lbl} 
+                      className={cn(
+                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black border transition-all select-none",
+                        colorConfig.bg,
+                        colorConfig.text,
+                        colorConfig.border
+                      )}
+                    >
+                      <span className={cn("w-1 h-1 rounded-full", colorConfig.dot)} />
+                      <span>{lbl}</span>
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -2022,14 +2452,30 @@ function NoteCard({
             </button>
           </div>
 
-          {/* Hard Delete note button shortcut */}
-          <button
-            onClick={(e) => onDelete(note.id, e)}
-            className="p-1 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded cursor-pointer transition-colors"
-            title="Delete Record"
-          >
-            <Trash2 size={11.5} />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {/* Archive / Unarchive note action */}
+            <button
+              onClick={(e) => onToggleArchive(note, e)}
+              className={cn(
+                "p-1 rounded cursor-pointer transition-colors",
+                note.archived 
+                  ? "text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20" 
+                  : "hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+              )}
+              title={note.archived ? "Unarchive Note" : "Archive Note"}
+            >
+              <Archive size={11.5} />
+            </button>
+
+            {/* Hard Delete note button shortcut */}
+            <button
+              onClick={(e) => onDelete(note.id, e)}
+              className="p-1 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded cursor-pointer transition-colors"
+              title="Delete Record"
+            >
+              <Trash2 size={11.5} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -2060,6 +2506,8 @@ function NoteCard({
         >
           {labelOptions.map(l => {
             const isSel = note.labels && note.labels.includes(l);
+            const lDef = labelDefs.find(d => d.name === l);
+            const colorClass = LABEL_COLOR_CLASSES[lDef?.color || 'slate'] || LABEL_COLOR_CLASSES.slate;
             return (
               <button
                 key={l}
@@ -2073,7 +2521,10 @@ function NoteCard({
                   isSel ? "bg-violet-500/10 text-violet-600 font-extrabold" : "hover:bg-surface-100 dark:hover:bg-surface-700"
                 )}
               >
-                {l}
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", colorClass.dot)} />
+                  <span className="truncate">{l}</span>
+                </span>
                 {isSel && <Check size={8} />}
               </button>
             );
