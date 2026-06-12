@@ -49,30 +49,7 @@ jobs:
       # ============================================
       # 3. GRADLE VALIDATION & REPAIR
       # ============================================
-      - name: Validate Gradle Wrapper Integrity
-        run: |
-          cd android
-          JAR_PATH="gradle/wrapper/gradle-wrapper.jar"
-          
-          if [ ! -f "$JAR_PATH" ]; then
-            echo "⚠️ Gradle wrapper JAR not found. Regenerating..."
-            chmod +x gradlew
-            ./gradlew wrapper --gradle-version 8.14.3
-            echo "✓ Gradle wrapper regenerated"
-          else
-            # Verify it's a valid JAR (ZIP format)
-            if unzip -t "$JAR_PATH" > /dev/null 2>&1; then
-              echo "✓ Gradle wrapper JAR is valid"
-              ls -lh "$JAR_PATH"
-            else
-              echo "⚠️ Gradle wrapper JAR is corrupted. Regenerating..."
-              rm -f "$JAR_PATH"
-              chmod +x gradlew
-              ./gradlew wrapper --gradle-version 8.14.3
-              echo "✓ Gradle wrapper regenerated successfully"
-            fi
-          fi
-
+  
       - name: Make Gradle Executable
         run: |
           cd android
@@ -104,12 +81,6 @@ jobs:
       # ============================================
       # 5. SIGNING REPORT (Non-blocking)
       # ============================================
-      - name: Get Signing Report (SHA-1 Fingerprint)
-        run: |
-          cd android
-          ./gradlew signingReport 2>&1 | tee signing-report.txt || true
-          echo "✓ Signing report generated (non-critical)"
-        continue-on-error: true
 
       # ============================================
       # 6. BUILD DEBUG APK
