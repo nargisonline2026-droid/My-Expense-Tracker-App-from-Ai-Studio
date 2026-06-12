@@ -41,6 +41,7 @@ jobs:
       - name: Get Signing Report (SHA-1 Fingerprint)
         run: |
           cd android
+          chmod +x gradlew
           ./gradlew signingReport
 
       - name: Build Debug APK
