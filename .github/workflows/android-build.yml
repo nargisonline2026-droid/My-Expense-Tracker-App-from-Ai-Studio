@@ -44,12 +44,6 @@ jobs:
           cd android
           chmod +x gradlew
 
-      - name: Get Signing Report (SHA-1 Fingerprint)
-        run: |
-          cd android
-          ./gradlew signingReport 2>&1 || echo "Signing report generation completed (non-critical)"
-        continue-on-error: true
-
       - name: Build Debug APK
         run: |
           cd android
