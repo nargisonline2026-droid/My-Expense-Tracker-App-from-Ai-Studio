@@ -49,6 +49,12 @@ jobs:
       # ============================================
       # GRADLE SETUP
       # ============================================
+      - name: Regenerate Gradle Wrapper
+        run: |
+          cd android
+          rm -f gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties
+          ./gradlew wrapper
+      
       - name: Make Gradle Executable
         run: |
           cd android
