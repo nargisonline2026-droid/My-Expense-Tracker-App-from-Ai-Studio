@@ -115,6 +115,7 @@ export function Transactions() {
     .reduce((sum, t) => sum + t.amount, 0);
 
   const netBalance = totalIncome - totalExpense + totalCash;
+  const savingsRate = totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0;
 
   const availableYears = Array.from(new Set(transactions.map(t => t.date.slice(0, 4))))
     .filter(y => y && /^\d{4}$/.test(y))
@@ -147,7 +148,7 @@ export function Transactions() {
         return "All Previous Years";
       } else {
         const dateObj = new Date(filterMonthOnly + "-15");
-        return dateObj.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+        return dateObj.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
       }
     } else {
       if (filterMonthOnly === 'all') {
@@ -161,18 +162,18 @@ export function Transactions() {
 
   const monthsList = [
     { value: 'all', label: 'All Months' },
-    { value: '01', label: 'January' },
-    { value: '02', label: 'February' },
-    { value: '03', label: 'March' },
-    { value: '04', label: 'April' },
+    { value: '01', label: 'Jan' },
+    { value: '02', label: 'Feb' },
+    { value: '03', label: 'Mar' },
+    { value: '04', label: 'Apr' },
     { value: '05', label: 'May' },
-    { value: '06', label: 'June' },
-    { value: '07', label: 'July' },
-    { value: '08', label: 'August' },
-    { value: '09', label: 'September' },
-    { value: '10', label: 'October' },
-    { value: '11', label: 'November' },
-    { value: '12', label: 'December' },
+    { value: '06', label: 'Jun' },
+    { value: '07', label: 'Jul' },
+    { value: '08', label: 'Aug' },
+    { value: '09', label: 'Sep' },
+    { value: '10', label: 'Oct' },
+    { value: '11', label: 'Nov' },
+    { value: '12', label: 'Dec' },
   ];
 
   const handleToggleSelect = (id: string) => {
@@ -344,7 +345,7 @@ export function Transactions() {
             </div>
           </div>
           
-          <div className="grid grid-cols-2 xs:grid-cols-4 md:flex md:flex-wrap md:items-center gap-x-6 gap-y-4 w-full md:w-auto border-t md:border-t-0 md:border-l border-white/10 dark:border-surface-800/80 pt-4 md:pt-0 md:pl-6">
+          <div className="grid grid-cols-3 md:flex md:flex-wrap md:items-center gap-x-8 gap-y-4 w-full md:w-auto border-t md:border-t-0 md:border-l border-white/10 dark:border-surface-800/80 pt-4 md:pt-0 md:pl-6">
             <div className="font-sans">
               <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL INCOME</p>
               <div id="timeframe-sum-income" className="text-base sm:text-lg font-black text-emerald-300 dark:text-emerald-400 tracking-tight tabular-nums leading-none">
@@ -363,22 +364,6 @@ export function Transactions() {
                 {formatCurrency(totalCash, settings.currency)}
               </div>
             </div>
-            {totalIncome > 0 && (
-              <div className="font-sans col-span-2 xs:col-span-1">
-                <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">SAVINGS RATE</p>
-                <div className="flex items-center gap-2">
-                  <div className="w-16 bg-white/20 h-1.5 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-emerald-400 rounded-full" 
-                      style={{ width: `${Math.max(0, Math.min(100, (netBalance / totalIncome) * 100))}%` }} 
-                    />
-                  </div>
-                  <span className="text-sm font-black text-blue-50 tabular-nums leading-none">
-                    {Math.max(0, Math.round((netBalance / totalIncome) * 100))}%
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -483,16 +468,16 @@ export function Transactions() {
               </button>
             </motion.div>
           ) : (
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-              {/* List-wise Transaction Types button list */}
-              <div id="types-filter-segmented" className="flex bg-surface-100 dark:bg-surface-900 border border-surface-200/80 dark:border-surface-800/80 rounded-xl p-1 gap-1 items-center shrink-0 w-full sm:w-auto overflow-x-auto scrollbar-hide">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full">
+              {/* List-wise Transaction Types button list - responsive in a single row without wrapping */}
+              <div id="types-filter-segmented" className="flex flex-row flex-nowrap bg-surface-100 dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-xl p-1 gap-1 items-center shrink-0 w-full lg:w-auto overflow-x-auto scrollbar-hide">
                 <button 
                   onClick={() => setFilterType('all')} 
                   className={cn(
-                    "flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all duration-200 select-none whitespace-nowrap",
+                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 select-none whitespace-nowrap shrink-0",
                     filterType === 'all' 
-                      ? "bg-white dark:bg-slate-800 text-primary shadow-sm border border-surface-150/60 dark:border-surface-700" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-surface-800 dark:hover:text-surface-200"
+                      ? "bg-white dark:bg-surface-800 text-blue-605 dark:text-blue-400 shadow-sm border border-surface-200/40 dark:border-surface-700 font-black" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-surface-800 dark:hover:text-surface-200 hover:bg-surface-150/30 dark:hover:bg-surface-800/20"
                   )}
                 >
                   All Types
@@ -500,10 +485,10 @@ export function Transactions() {
                 <button 
                   onClick={() => setFilterType('income')} 
                   className={cn(
-                    "flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap",
+                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
                     filterType === 'income' 
-                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-emerald-600 dark:hover:text-emerald-450"
+                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black shadow-sm" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-emerald-600 dark:hover:text-emerald-450 hover:bg-emerald-500/5"
                   )}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -512,10 +497,10 @@ export function Transactions() {
                 <button 
                   onClick={() => setFilterType('expense')} 
                   className={cn(
-                    "flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap",
+                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
                     filterType === 'expense' 
-                      ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-rose-600 dark:hover:text-rose-450"
+                      ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-black shadow-sm" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-rose-600 dark:hover:text-rose-450 hover:bg-rose-500/5"
                   )}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
@@ -524,10 +509,10 @@ export function Transactions() {
                 <button 
                   onClick={() => setFilterType('cash')} 
                   className={cn(
-                    "flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap",
+                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
                     filterType === 'cash' 
-                      ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-blue-600 dark:hover:text-blue-450"
+                      ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-black shadow-sm" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-blue-600 dark:hover:text-blue-450 hover:bg-blue-500/5"
                   )}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
@@ -535,69 +520,70 @@ export function Transactions() {
                 </button>
               </div>
 
-              {/* View Density Toggle Button */}
-              <button 
-                onClick={() => setIsCompactView(!isCompactView)}
-                className={cn(
-                  "flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-[10px] font-black uppercase tracking-widest transition-all select-none whitespace-nowrap shrink-0",
-                  isCompactView 
-                    ? "bg-[#2962FF]/10 text-[#2962FF] border-[#2962FF]/25 dark:bg-blue-950/20 dark:text-blue-300 dark:border-blue-900/30" 
-                    : "bg-surface-50 hover:bg-surface-150 text-surface-600 border-surface-200 hover:text-surface-800 dark:bg-surface-900/40 dark:border-surface-800/80 dark:hover:bg-surface-900/80"
-                )}
-                title={isCompactView ? "Show Normal Cards" : "Minimize view to optimize space"}
-              >
-                {isCompactView ? <Maximize2 size={13} strokeWidth={2.5} /> : <Minimize2 size={13} strokeWidth={2.5} />}
-                <span>{isCompactView ? "Standard" : "Minimize View"}</span>
-              </button>
-
-              <div className="relative">
-                <select 
-                  className="bg-surface-50 border border-surface-200 text-[10px] font-bold uppercase tracking-wider text-surface-600 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/20 appearance-none pr-10"
-                  value={filterYear}
-                  onChange={(e) => {
-                    setFilterYear(e.target.value);
-                    setFilterMonthOnly('all');
-                  }}
+              {/* standard/minimize view button together with Month/Year selectors on its right side */}
+              <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:justify-end">
+                {/* View Density Toggle Button - styled in beautiful, compact small size */}
+                <button 
+                  onClick={() => setIsCompactView(!isCompactView)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-surface-200 dark:border-surface-800 text-[9px] font-extrabold uppercase tracking-widest transition-all select-none whitespace-nowrap shrink-0 bg-surface-50 hover:bg-surface-150 text-surface-600 dark:bg-surface-900/40 dark:text-surface-300 dark:hover:bg-surface-800 active:scale-95 shadow-sm"
+                  title={isCompactView ? "Show Normal Cards" : "Minimize view to optimize space"}
                 >
-                  <option value={currentYearStr}>Year {currentYearStr}</option>
-                  <option value="all">PRE YEAR!</option>
-                  {availableYears.filter(year => year !== currentYearStr).map(year => (
-                    <option key={year} value={year}>
-                      Year {year}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={12} strokeWidth={3} />
-              </div>
+                  {isCompactView ? <Maximize2 size={11} strokeWidth={2.5} /> : <Minimize2 size={11} strokeWidth={2.5} />}
+                  <span>{isCompactView ? "Standard" : "Minimize"}</span>
+                </button>
 
-              <div className="relative">
-                <select 
-                  className="bg-surface-50 border border-surface-200 text-[10px] font-bold uppercase tracking-wider text-surface-600 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-primary/20 appearance-none pr-10"
-                  value={filterMonthOnly}
-                  onChange={(e) => setFilterMonthOnly(e.target.value)}
-                >
-                  {filterYear === 'all' ? (
-                    <>
-                      <option value="all">All Previous Months</option>
-                      {previousMonthsFull.map(m => {
-                        const dateObj = new Date(m + "-15");
-                        const label = dateObj.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-                        return (
-                          <option key={m} value={m}>
-                            {label}
+                {/* Highly visible Professional Date Filter selectors (Month left of Year) */}
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <select 
+                      className="bg-blue-50/50 hover:bg-blue-100/50 dark:bg-blue-950/20 dark:hover:bg-blue-900/30 border border-blue-200/60 dark:border-blue-900/40 text-blue-800 dark:text-blue-300 text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-1.5 outline-none focus:ring-1 focus:ring-blue-500/25 appearance-none pr-8 cursor-pointer shadow-sm min-w-[130px]"
+                      value={filterMonthOnly}
+                      onChange={(e) => setFilterMonthOnly(e.target.value)}
+                    >
+                      {filterYear === 'all' ? (
+                        <>
+                          <option value="all" className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">All Previous Months</option>
+                          {previousMonthsFull.map(m => {
+                            const dateObj = new Date(m + "-15");
+                            const label = dateObj.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+                            return (
+                              <option key={m} value={m} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
+                                {label}
+                              </option>
+                            );
+                          })}
+                        </>
+                      ) : (
+                        monthsList.map(m => (
+                          <option key={m.value} value={m.value} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
+                            {m.value === 'all' ? m.label : `${m.label} ${filterYear}`}
                           </option>
-                        );
-                      })}
-                    </>
-                  ) : (
-                    monthsList.map(m => (
-                      <option key={m.value} value={m.value}>
-                        {m.value === 'all' ? m.label : `${m.label} ${filterYear}`}
-                      </option>
-                    ))
-                  )}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={12} strokeWidth={3} />
+                        ))
+                      )}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-500 dark:text-blue-400 pointer-events-none" size={11} strokeWidth={2.5} />
+                  </div>
+
+                  <div className="relative">
+                    <select 
+                      className="bg-blue-50/50 hover:bg-blue-100/50 dark:bg-blue-950/20 dark:hover:bg-blue-900/30 border border-blue-200/60 dark:border-blue-900/40 text-blue-800 dark:text-blue-300 text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-1.5 outline-none focus:ring-1 focus:ring-blue-500/25 appearance-none pr-8 cursor-pointer shadow-sm min-w-[95px]"
+                      value={filterYear}
+                      onChange={(e) => {
+                        setFilterYear(e.target.value);
+                        setFilterMonthOnly('all');
+                      }}
+                    >
+                      <option value={currentYearStr} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">Year {currentYearStr}</option>
+                      <option value="all" className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">PRE YEAR!</option>
+                      {availableYears.filter(year => year !== currentYearStr).map(year => (
+                        <option key={year} value={year} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
+                          Year {year}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-500 dark:text-blue-400 pointer-events-none" size={11} strokeWidth={2.5} />
+                  </div>
+                </div>
               </div>
             </div>
           )}

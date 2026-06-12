@@ -22,7 +22,9 @@ import {
   X,
   AreaChart,
   RefreshCw,
-  StickyNote
+  StickyNote,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, formatCurrency } from './lib/utils';
@@ -47,7 +49,7 @@ import { ToastContainer } from './components/Toasts';
 type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'categories' | 'splits' | 'currency-converter' | 'settings' | 'admin' | 'keep-notes';
 
 export default function App() {
-  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId, transactions, categories } = useApp();
+  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId, transactions, categories, updateSettings } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -411,17 +413,15 @@ export default function App() {
                   })}
                 </div>
  
-                {/* 2. Planning Section */}
+                {/* 2. Utilities Section */}
                 <div className="space-y-0.5 animate-fadeIn">
                   {!isNavigationDrawerCollapsed && (
-                    <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Planning & Budgeting</p>
+                    <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Financial Utilities</p>
                   )}
                   {[
-                    { id: 'keep-notes', name: 'Keep Note', icon: StickyNote },
-                    { id: 'budgets', name: 'Budgets', icon: TrendingUp },
-                    { id: 'categories', name: 'Categories', icon: Tag },
-                    { id: 'goals', name: 'Goals', icon: Target },
-                    { id: 'recurring', name: 'Subscriptions Note', icon: Repeat },
+                    { id: 'currency-converter', name: 'Currency Rate', icon: DollarSign },
+                    { id: 'loan-manager', name: 'Loan Manager', icon: Users },
+                    { id: 'tax-calculation', name: 'Tax Calculation', icon: Calculator },
                   ].map((item) => {
                     const isActive = activeTab === item.id;
                     const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#2962FF]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
@@ -466,15 +466,17 @@ export default function App() {
                   })}
                 </div>
  
-                {/* 3. Utilities Section */}
+                {/* 3. Planning Section */}
                 <div className="space-y-0.5 animate-fadeIn">
                   {!isNavigationDrawerCollapsed && (
-                    <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Financial Utilities</p>
+                    <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Planning & Budgeting</p>
                   )}
                   {[
-                    { id: 'currency-converter', name: 'Currency Rate', icon: DollarSign },
-                    { id: 'loan-manager', name: 'Loan Manager', icon: Users },
-                    { id: 'tax-calculation', name: 'Tax Calculation', icon: Calculator },
+                    { id: 'keep-notes', name: 'Keep Note', icon: StickyNote },
+                    { id: 'budgets', name: 'Budgets', icon: TrendingUp },
+                    { id: 'categories', name: 'Categories', icon: Tag },
+                    { id: 'goals', name: 'Goals', icon: Target },
+                    { id: 'recurring', name: 'Subscriptions Note', icon: Repeat },
                   ].map((item) => {
                     const isActive = activeTab === item.id;
                     const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#2962FF]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
@@ -605,6 +607,19 @@ export default function App() {
                   <div className="flex flex-col items-center gap-1.5 pb-0.5">
                     <button
                       onClick={() => {
+                        updateSettings({ theme: settings?.theme === 'dark' ? 'light' : 'dark' });
+                      }}
+                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/25 text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 border border-slate-150 dark:border-slate-800/40 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                      title={settings?.theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                    >
+                      {settings?.theme === 'dark' ? (
+                        <Sun size={13} strokeWidth={2} className="shrink-0 text-amber-500" />
+                      ) : (
+                        <Moon size={13} strokeWidth={2} className="shrink-0 text-blue-500" />
+                      )}
+                    </button>
+                    <button
+                      onClick={() => {
                         setIsNavigationDrawerOpen(false);
                         setIsSwitchAccountModalOpen(true);
                       }}
@@ -628,10 +643,24 @@ export default function App() {
                   <div className="flex flex-col gap-1 w-full pb-0.5">
                     <button
                       onClick={() => {
+                        updateSettings({ theme: settings?.theme === 'dark' ? 'light' : 'dark' });
+                      }}
+                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-955/25 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-400 border border-slate-150 dark:border-slate-850/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
+                      title={settings?.theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                    >
+                      {settings?.theme === 'dark' ? (
+                        <Sun size={13} strokeWidth={2} className="shrink-0 text-amber-500 group-hover:scale-110 transition-transform duration-300" />
+                      ) : (
+                        <Moon size={13} strokeWidth={2} className="shrink-0 text-blue-500 group-hover:scale-110 transition-transform duration-300" />
+                      )}
+                      <span>{settings?.theme === 'dark' ? "Light Mode" : "Dark Mode"}</span>
+                    </button>
+                    <button
+                      onClick={() => {
                         setIsNavigationDrawerOpen(false);
                         setIsSwitchAccountModalOpen(true);
                       }}
-                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-blue-950/25 text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 border border-slate-150 dark:border-slate-850/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
+                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-blue-955/25 text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 border border-slate-150 dark:border-slate-850/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
                       title="Switch Account"
                     >
                       <RefreshCw size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-transform duration-500 group-hover:rotate-180" />
@@ -645,7 +674,7 @@ export default function App() {
                       className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-rose-50 dark:hover:bg-rose-955/25 text-slate-705 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-150 dark:border-slate-850/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
                       title="Logout Session"
                     >
-                      <LogOut size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-rose-500 dark:group-hover:text-rose-400" />
+                      <LogOut size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-rose-500 dark:group-hover:text-rose-450" />
                       <span>Logout Session</span>
                     </button>
                   </div>
