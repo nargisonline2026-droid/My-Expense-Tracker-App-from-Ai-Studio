@@ -21,7 +21,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: '13', name: 'Personal Care', icon: 'Sparkles', budget: 0, color: '#f43f5e', isEssential: false },
   { id: '14', name: 'Subscription', icon: 'CreditCard', budget: 0, color: '#64748b', isEssential: false },
   { id: '15', name: 'Income', icon: 'TrendingUp', budget: 0, color: '#10b981', isEssential: true },
-  { id: '16', name: 'Miscellaneous', icon: 'MoreHorizontal', budget: 0, color: '#94a3b8', isEssential: false },
+  { id: '16', name: 'Others', icon: 'MoreHorizontal', budget: 0, color: '#94a3b8', isEssential: false },
 ];
 
 export const DEFAULT_MEMBERS: HouseholdMember[] = [

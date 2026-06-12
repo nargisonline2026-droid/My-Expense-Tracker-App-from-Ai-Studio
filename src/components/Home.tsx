@@ -8,7 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  X
+  X,
+  Wallet
 } from 'lucide-react';
 import { 
   Tooltip, 
@@ -70,7 +71,8 @@ export function Home() {
   
   const totalIncome = monthTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
   const totalExpenses = monthTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
-  const balance = totalIncome - totalExpenses;
+  const totalCash = monthTransactions.filter(t => t.type === 'cash').reduce((sum, t) => sum + t.amount, 0);
+  const balance = totalIncome - totalExpenses + totalCash;
 
   // Pie chart data and distribution stats sorted by amount descending
   const categorySpending = categories.map(cat => {
@@ -623,8 +625,8 @@ export function Home() {
           </div>
         </div>
 
-        {/* Total Income and Total Expense Unified side-by-side cards (50% width on row size) */}
-        <div id="revenue-expenses-grid" className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        {/* Total Income, Total Expense, and Total Cash Unified cards (33.3% width on row size) */}
+        <div id="revenue-expenses-grid" className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {/* Left Card: Total Income */}
           <div 
             id="combined-income" 
@@ -648,7 +650,7 @@ export function Home() {
             )}
           </div>
 
-          {/* Right Card: Total Expense */}
+          {/* Center Card: Total Expense */}
           <div 
             id="combined-expense" 
             className="card-professional flex flex-row items-center justify-between p-3.5 sm:p-4 hover:shadow-lg transition-all border border-rose-200/90 dark:border-rose-500/20 bg-gradient-to-br from-rose-50/40 via-rose-500/[0.01] to-transparent dark:from-rose-950/10 dark:via-rose-500/[0.005] dark:to-transparent shadow-sm"
@@ -669,6 +671,24 @@ export function Home() {
                 {expenseTrend}
               </div>
             )}
+          </div>
+
+          {/* Right Card: Total Cash */}
+          <div 
+            id="combined-cash" 
+            className="card-professional flex flex-row items-center justify-between p-3.5 sm:p-4 hover:shadow-lg transition-all border border-blue-200/90 dark:border-blue-500/20 bg-gradient-to-br from-blue-50/40 via-blue-500/[0.01] to-transparent dark:from-blue-950/10 dark:via-blue-500/[0.005] dark:to-transparent shadow-sm"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
+                <Wallet className="w-5 h-5" strokeWidth={2.5} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[9px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest mb-0.5">Total Cash</p>
+                <h4 className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 tracking-tight tabular-nums truncate leading-none">
+                  {formatCurrency(totalCash, settings.currency)}
+                </h4>
+              </div>
+            </div>
           </div>
         </div>
       </div>

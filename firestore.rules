@@ -45,7 +45,7 @@ service cloud.firestore {
              data.category is string && data.category.size() <= 64 &&
              data.memberId is string && data.memberId.size() <= 64 &&
              data.notes is string && data.notes.size() <= 2000 &&
-             data.type in ['income', 'expense'] &&
+             data.type in ['income', 'expense', 'cash'] &&
              data.paidById is string && data.paidById.size() <= 64 &&
              (data.get('currency', 'USD') is string) &&
              (data.get('tags', []) is list) && (data.get('tags', []).size() <= 10);
