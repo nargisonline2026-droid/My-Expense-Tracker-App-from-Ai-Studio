@@ -34,6 +34,11 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
+      - name: Clean gradle wrapper
+        run: |
+          cd android
+          rm -rf gradle/wrapper/gradle-wrapper.jar
+          ./gradlew wrapper
       # ============================================
       # 2. DEPENDENCY INSTALLATION
       # ============================================
