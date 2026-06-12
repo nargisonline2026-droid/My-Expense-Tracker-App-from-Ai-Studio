@@ -1,4 +1,4 @@
-name: Android CI/CD - Build & Artifacts
+name: Android CI/CD - APK Build
 
 on:
   push:
@@ -8,11 +8,12 @@ on:
 
 jobs:
   build:
-    name: Build Android App
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -38,12 +39,17 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Build Debug APK
+      - name: Build Gradle Wrapper
         run: |
           cd android
           rm -rf gradle/wrapper/gradle-wrapper.jar
           chmod +x gradlew
-          ./gradlew wrapper --gradle-version 8.4
+          ./gradlew wrapper --gradle-version 8.10
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
       - name: Build Release APK
@@ -51,12 +57,6 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
-
-      - name: Build Release Bundle (AAB)
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -71,10 +71,3 @@ jobs:
           name: MyExpense-Release-APK
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 14
-
-      - name: Upload Release AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: MyExpense-Release-AAB
-          path: android/app/build/outputs/bundle/release/*.aab
-          retention-days: 30
