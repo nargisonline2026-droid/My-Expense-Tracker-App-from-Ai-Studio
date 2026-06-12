@@ -46,17 +46,29 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const [memberForm, setMemberForm] = useState<Omit<HouseholdMember, 'id'>>({ name: '', color: '#2563eb' });
   const [isBackingUpFirestore, setIsBackingUpFirestore] = useState(false);
 
+  const [notificationPermission, setNotificationPermission] = useState<string>(
+    'Notification' in window ? Notification.permission : 'unsupported'
+  );
+
+  React.useEffect(() => {
+    if ('Notification' in window) {
+      setNotificationPermission(Notification.permission);
+    }
+  }, []);
+
   const handleToggleNotifications = async () => {
     const isCurrentlyEnabled = settings.budgetAlertsEnabled;
     if (!isCurrentlyEnabled) {
       if (!('Notification' in window)) {
         updateSettings({ budgetAlertsEnabled: true });
+        setNotificationPermission('unsupported');
         addToast("Notification warnings enabled! Standard in-app alerts will protect your wallet.", "success");
         return;
       }
       
       try {
         const permission = await Notification.requestPermission();
+        setNotificationPermission(permission);
         if (permission === 'granted') {
           updateSettings({ budgetAlertsEnabled: true });
           addToast("Rich push notifications enabled successfully!", "success");
@@ -69,12 +81,37 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
         }
       } catch (err) {
         updateSettings({ budgetAlertsEnabled: true });
+        setNotificationPermission('unsupported');
         addToast("Notification warnings enabled! Live checking is active.", "success");
       }
     } else {
       updateSettings({ budgetAlertsEnabled: false });
       addToast("Monthly budget notifications deactivated.", "info");
     }
+  };
+
+  const handleSendTestNotification = () => {
+    if (!settings.budgetAlertsEnabled) {
+      addToast("Please enable budget alerts first to send a test notification.", "info");
+      return;
+    }
+
+    const title = "⚠️ Budget Limit Reached (Test)";
+    const message = `This is a test notification. Category "Food & Dining" has reached 85% of its monthly budget!`;
+
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification(title, { body: message });
+        addToast("A test push notification has been sent!", "success");
+      } catch (err) {
+        console.warn("Could not fire desktop alert:", err);
+        addToast("Failed to send desktop notification. Standard toast triggered.", "warning");
+      }
+    } else {
+      addToast("Notification permissions not authorized, but standard in-app fallback alerts are active.", "info");
+    }
+
+    addToast(message, "warning", 8500, title);
   };
 
 
@@ -297,11 +334,49 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
             </div>
             
             {settings.budgetAlertsEnabled && (
-              <div id="settings-budget-alert-tip" className="flex gap-3 p-4 rounded-xl border border-blue-100 dark:border-blue-900/50 bg-blue-50/40 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300">
-                <Info size={15} className="shrink-0 mt-0.5" />
-                <p className="text-xs leading-relaxed font-semibold">
-                  System warnings are automatically evaluated when transactions are recorded or tracked. You will receive notification messages when expenditure crosses <strong>80% of your category allowance limit</strong>. Customize your category limits in the <strong>Budgets</strong> tab.
-                </p>
+              <div id="settings-notification-extra-controls" className="pt-6 border-t border-surface-200 dark:border-surface-800 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-surface-900 leading-normal">System Permission Status</p>
+                    <div className="flex items-center gap-2">
+                      <span className={cn(
+                        "w-2 h-2 rounded-full",
+                        notificationPermission === 'granted' ? "bg-emerald-500 animate-ping" :
+                        notificationPermission === 'denied' ? "bg-rose-500 animate-pulse" : "bg-amber-500 animate-pulse"
+                      )} />
+                      <span className="text-xs font-bold text-surface-600 uppercase tracking-wider">
+                        {notificationPermission === 'granted' ? "Authorized & Active" :
+                         notificationPermission === 'denied' ? "Blocked by Browser" :
+                         notificationPermission === 'unsupported' ? "Not Supported by Browser/Capacitor" : "Default / Prompt Pending"}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    {notificationPermission === 'granted' && (
+                      <button
+                        type="button"
+                        onClick={handleSendTestNotification}
+                        className="btn-secondary !text-[10px] !py-2 !px-4 font-black uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <RefreshCw size={12} className="shrink-0 animate-spin" style={{ animationDuration: '3s' }} />
+                        Send Test Notification
+                      </button>
+                    )}
+                    {notificationPermission === 'denied' && (
+                      <div className="text-[10px] bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-3 py-2 rounded-xl font-semibold">
+                        To enable alerts, reset notification permissions in your browser URL bar.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div id="settings-budget-alert-tip" className="flex gap-3 p-4 rounded-xl border border-blue-100 dark:border-blue-900/50 bg-blue-50/40 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300">
+                  <Info size={15} className="shrink-0 mt-0.5" />
+                  <p className="text-xs leading-relaxed font-semibold font-sans">
+                    System warnings are automatically evaluated when transactions are recorded or tracked. You will receive notification messages when expenditure crosses <strong>80% of your category allowance limit</strong>. Customize your category limits in the <strong>Budgets</strong> tab.
+                  </p>
+                </div>
               </div>
             )}
         </div>
