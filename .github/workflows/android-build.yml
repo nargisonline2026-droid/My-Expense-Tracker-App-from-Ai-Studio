@@ -10,6 +10,15 @@ jobs:
   build:
     name: Build Android App
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Grant execute permission to gradlew
+        run: chmod +x ./gradlew
+      
+      - name: Build with Gradle
+        run: ./gradlew build
+      # ... rest of your steps
     timeout-minutes: 60
 
     env:
