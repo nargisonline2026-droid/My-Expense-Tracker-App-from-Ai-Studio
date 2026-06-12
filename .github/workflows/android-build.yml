@@ -34,11 +34,6 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Clean gradle wrapper
-        run: |
-          cd android
-          rm -rf gradle/wrapper/gradle-wrapper.jar
-          ./gradlew wrapper
       # ============================================
       # 2. DEPENDENCY INSTALLATION
       # ============================================
@@ -161,6 +156,12 @@ jobs:
           
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Build Date:** $(date)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Clean gradle wrapper
+        run: |
+          cd android
+          rm -rf gradle/wrapper/gradle-wrapper.jar
+          ./gradlew wrapper
 
       - name: Notify Build Completion
         if: always()
