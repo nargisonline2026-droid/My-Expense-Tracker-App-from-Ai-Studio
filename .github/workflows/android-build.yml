@@ -41,7 +41,9 @@ jobs:
       - name: Build Debug APK
         run: |
           cd android
+          rm -rf gradle/wrapper/gradle-wrapper.jar
           chmod +x gradlew
+          ./gradlew wrapper --gradle-version 8.4
           ./gradlew assembleDebug --stacktrace
 
       - name: Build Release APK
