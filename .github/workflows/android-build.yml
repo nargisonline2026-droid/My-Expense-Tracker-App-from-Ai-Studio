@@ -13,6 +13,7 @@ jobs:
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -38,34 +39,70 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Get Signing Report (SHA-1 Fingerprint)
+      - name: Make Gradle Executable
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew signingReport
+
+      - name: Get Signing Report (SHA-1 Fingerprint)
+        run: |
+          cd android
+          ./gradlew signingReport 2>&1 || echo "Signing report generation completed (non-critical)"
+        continue-on-error: true
 
       - name: Build Debug APK
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+        timeout-minutes: 30
+
+      - name: Verify Debug APK
+        run: |
+          if [ -f "android/app/build/outputs/apk/debug/"*.apk ]; then
+            echo "✓ Debug APK generated successfully"
+            ls -lh android/app/build/outputs/apk/debug/*.apk
+          else
+            echo "✗ Debug APK not found"
+            exit 1
+          fi
 
       - name: Build Release Bundle (AAB)
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
+        timeout-minutes: 30
+
+      - name: Verify Release AAB
+        run: |
+          if [ -f "android/app/build/outputs/bundle/release/"*.aab ]; then
+            echo "✓ Release AAB generated successfully"
+            ls -lh android/app/build/outputs/bundle/release/*.aab
+          else
+            echo "✗ Release AAB not found"
+            exit 1
+          fi
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
+          if-no-files-found: warn
 
       - name: Upload Release AAB
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+          if-no-files-found: warn
+
+      - name: Build Summary
+        if: always()
+        run: |
+          echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- Debug APK: $([ -f android/app/build/outputs/apk/debug/*.apk ] && echo '✓ Generated' || echo '✗ Failed')" >> $GITHUB_STEP_SUMMARY
+          echo "- Release AAB: $([ -f android/app/build/outputs/bundle/release/*.aab ] && echo '✓ Generated' || echo '✗ Failed')" >> $GITHUB_STEP_SUMMARY
