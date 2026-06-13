@@ -9,7 +9,7 @@ export function Recurring() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   return (
-    <div className="space-y-4 md:space-y-6 pb-6">
+    <div className="space-y-4 md:space-y-6 pb-36 sm:pb-40 md:pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 card-professional p-4 sm:p-6 md:p-8">
         <div className="space-y-1">
            <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">Subscription Ledger</span>

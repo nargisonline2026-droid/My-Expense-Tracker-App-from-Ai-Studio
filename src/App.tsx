@@ -292,10 +292,10 @@ export default function App() {
             {/* Drawer Sheet */}
             <motion.div
               initial={{ x: '-100%' }}
-              animate={{ x: 0, width: isNavigationDrawerCollapsed ? 68 : 260 }}
+              animate={{ x: 0, width: isNavigationDrawerCollapsed ? 68 : 280 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="fixed top-0 bottom-0 left-0 bg-white dark:bg-slate-900 z-[190] shadow-2xl flex flex-col overflow-hidden border-r border-slate-200 dark:border-slate-800 font-sans"
+              className="fixed top-0 bottom-0 left-0 bg-white dark:bg-slate-900 z-[190] shadow-2xl flex flex-col overflow-hidden border-r border-slate-200 dark:border-slate-800 font-sans w-[85vw] sm:w-[280px]"
             >
               {/* Premium Dashboard Profile Header */}
               <div className={cn(
@@ -1166,7 +1166,7 @@ export default function App() {
           >
             {[
               { id: 'dashboard', icon: LayoutDashboard, label: 'Home' },
-              { id: 'transactions', icon: ReceiptText, label: 'Ledger' },
+              { id: 'transactions', icon: ReceiptText, label: 'Transactions' },
               { id: 'loan-manager', icon: Users, label: 'Loan' },
               { id: 'settings', icon: SettingsIcon, label: 'Menu' }
             ].map(item => (

@@ -322,7 +322,7 @@ export function Transactions() {
   };
 
   return (
-    <div className="space-y-4 md:space-y-6 pb-8">
+    <div className="space-y-4 md:space-y-6 pb-36 sm:pb-40 md:pb-12">
       {/* Unified Financial Summary card (Matches Home component Financial Report layout beautifully!) */}
       <div 
         id="unified-financial-report-card" 
@@ -369,8 +369,8 @@ export function Transactions() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-6 card-professional p-6">
-        <div className="flex flex-col md:flex-row gap-6 items-center justify-between">
+      <div className="flex flex-col gap-4 sm:gap-6 card-professional p-4 sm:p-6">
+        <div className="flex flex-col md:flex-row gap-4 sm:gap-6 items-center justify-between">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
             <div className="relative w-full sm:w-[250px] group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-primary transition-colors" size={18} />
@@ -520,69 +520,68 @@ export function Transactions() {
                 </button>
               </div>
 
-              {/* standard/minimize view button together with Month/Year selectors on its right side */}
-              <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto lg:justify-end">
-                {/* View Density Toggle Button - styled in beautiful, compact small size */}
+              {/* standard/minimize view button together with Month/Year selectors on its right side in a single row with 3 columns */}
+              <div id="density-and-date-filters" className="grid grid-cols-3 gap-1 w-full lg:w-[420px] shrink-0 font-sans">
+                {/* View Density Toggle Button - styled visually with solid professional #1e85f7 color */}
                 <button 
                   onClick={() => setIsCompactView(!isCompactView)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-surface-200 dark:border-surface-800 text-[9px] font-extrabold uppercase tracking-widest transition-all select-none whitespace-nowrap shrink-0 bg-surface-50 hover:bg-surface-150 text-surface-600 dark:bg-surface-900/40 dark:text-surface-300 dark:hover:bg-surface-800 active:scale-95 shadow-sm"
+                  className="w-full flex items-center justify-center gap-0.5 sm:gap-1 px-1.5 xs:px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#1e85f7]/30 bg-[#1e85f7] hover:bg-[#156ecf] text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider transition-all select-none whitespace-nowrap active:scale-95 shadow-sm cursor-pointer"
                   title={isCompactView ? "Show Normal Cards" : "Minimize view to optimize space"}
                 >
-                  {isCompactView ? <Maximize2 size={11} strokeWidth={2.5} /> : <Minimize2 size={11} strokeWidth={2.5} />}
+                  {isCompactView ? <Maximize2 size={10} strokeWidth={2.5} className="text-white" /> : <Minimize2 size={10} strokeWidth={2.5} className="text-white" />}
                   <span>{isCompactView ? "Standard" : "Minimize"}</span>
                 </button>
-
-                {/* Highly visible Professional Date Filter selectors (Month left of Year) */}
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <select 
-                      className="bg-blue-50/50 hover:bg-blue-100/50 dark:bg-blue-950/20 dark:hover:bg-blue-900/30 border border-blue-200/60 dark:border-blue-900/40 text-blue-800 dark:text-blue-300 text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-1.5 outline-none focus:ring-1 focus:ring-blue-500/25 appearance-none pr-8 cursor-pointer shadow-sm min-w-[130px]"
-                      value={filterMonthOnly}
-                      onChange={(e) => setFilterMonthOnly(e.target.value)}
-                    >
-                      {filterYear === 'all' ? (
-                        <>
-                          <option value="all" className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">All Previous Months</option>
-                          {previousMonthsFull.map(m => {
-                            const dateObj = new Date(m + "-15");
-                            const label = dateObj.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-                            return (
-                              <option key={m} value={m} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
-                                {label}
-                              </option>
-                            );
-                          })}
-                        </>
-                      ) : (
-                        monthsList.map(m => (
-                          <option key={m.value} value={m.value} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
-                            {m.value === 'all' ? m.label : `${m.label} ${filterYear}`}
-                          </option>
-                        ))
-                      )}
-                    </select>
-                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-500 dark:text-blue-400 pointer-events-none" size={11} strokeWidth={2.5} />
-                  </div>
-
-                  <div className="relative">
-                    <select 
-                      className="bg-blue-50/50 hover:bg-blue-100/50 dark:bg-blue-950/20 dark:hover:bg-blue-900/30 border border-blue-200/60 dark:border-blue-900/40 text-blue-800 dark:text-blue-300 text-[10px] font-extrabold uppercase tracking-wider rounded-lg px-3 py-1.5 outline-none focus:ring-1 focus:ring-blue-500/25 appearance-none pr-8 cursor-pointer shadow-sm min-w-[95px]"
-                      value={filterYear}
-                      onChange={(e) => {
-                        setFilterYear(e.target.value);
-                        setFilterMonthOnly('all');
-                      }}
-                    >
-                      <option value={currentYearStr} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">Year {currentYearStr}</option>
-                      <option value="all" className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">PRE YEAR!</option>
-                      {availableYears.filter(year => year !== currentYearStr).map(year => (
-                        <option key={year} value={year} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
-                          Year {year}
+ 
+                {/* Month Dropdown Select Input Column */}
+                <div className="relative w-full">
+                  <select 
+                    className="w-full bg-[#3b7067] hover:bg-[#305c54] border border-[#3b7067]/30 text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider rounded-lg px-1.5 xs:px-2 py-1.5 outline-none focus:ring-1 focus:ring-[#3b7067]/25 appearance-none pr-5 cursor-pointer shadow-sm text-center"
+                    value={filterMonthOnly}
+                    onChange={(e) => setFilterMonthOnly(e.target.value)}
+                  >
+                    {filterYear === 'all' ? (
+                      <>
+                        <option value="all" className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">All Months</option>
+                        {previousMonthsFull.map(m => {
+                          const dateObj = new Date(m + "-15");
+                          const label = `${dateObj.toLocaleDateString(undefined, { month: 'short' })} '${m.slice(2, 4)}`;
+                          return (
+                            <option key={m} value={m} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
+                              {label}
+                            </option>
+                          );
+                        })}
+                      </>
+                    ) : (
+                      monthsList.map(m => (
+                        <option key={m.value} value={m.value} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
+                          {m.value === 'all' ? m.label : `${m.label} '${filterYear.slice(-2)}`}
                         </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-500 dark:text-blue-400 pointer-events-none" size={11} strokeWidth={2.5} />
-                  </div>
+                      ))
+                    )}
+                  </select>
+                  <ChevronDown className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 text-white pointer-events-none" size={10} strokeWidth={2.5} />
+                </div>
+ 
+                {/* Year Dropdown Select Input Column */}
+                <div className="relative w-full">
+                  <select 
+                    className="w-full bg-[#3b7067] hover:bg-[#305c54] border border-[#3b7067]/30 text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider rounded-lg px-1.5 xs:px-2 py-1.5 outline-none focus:ring-1 focus:ring-[#3b7067]/25 appearance-none pr-5 cursor-pointer shadow-sm text-center"
+                    value={filterYear}
+                    onChange={(e) => {
+                      setFilterYear(e.target.value);
+                      setFilterMonthOnly('all');
+                    }}
+                  >
+                    <option value={currentYearStr} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">Year {currentYearStr}</option>
+                    <option value="all" className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">PRE YEAR</option>
+                    {availableYears.filter(year => year !== currentYearStr).map(year => (
+                      <option key={year} value={year} className="bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white">
+                        Year {year}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 text-white pointer-events-none" size={10} strokeWidth={2.5} />
                 </div>
               </div>
             </div>
@@ -780,18 +779,18 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
 
   return (
     <div className={cn(
-      "card-professional p-3.5 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl",
+      "card-professional p-2.5 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl",
       isSelected ? "border-primary ring-1 ring-primary/20 bg-primary/[0.01]" : ""
     )}>
-       <div className="flex items-start justify-between gap-3 mb-2.5">
-          <div className="flex items-center gap-2.5">
-             <div className="w-9 h-9 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0" style={{ backgroundColor: category?.color || '#94a3b8' }}>
-                <ReceiptText size={18} />
+       <div className="flex items-start justify-between gap-2.5 mb-1.5">
+          <div className="flex items-center gap-2">
+             <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0" style={{ backgroundColor: category?.color || '#94a3b8' }}>
+                <ReceiptText size={15} />
              </div>
              <div>
-                <h4 className="font-bold text-surface-900 text-xs leading-snug">{t.category}</h4>
+                <h4 className="font-bold text-surface-900 text-[11px] leading-tight">{t.category}</h4>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <p className="text-[10px] font-semibold text-surface-500">
+                  <p className="text-[9px] font-semibold text-surface-500">
                     {new Date(t.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}
                   </p>
                   {taxRate && (
@@ -804,49 +803,49 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
           </div>
           <div className="text-right">
              <p className={cn(
-                "text-base font-black tabular-nums tracking-tight leading-none",
+                "text-sm font-black tabular-nums tracking-tight leading-none",
                 t.type === 'income' ? 'text-success' : t.type === 'cash' ? 'text-blue-500 dark:text-blue-400' : 'text-surface-900 dark:text-surface-150'
               )}>
                {t.type === 'income' || t.type === 'cash' ? '+' : '-'}{formatCurrency(t.amount, t.currency || settings.currency)}
              </p>
              {t.taxAmount > 0 && (
-               <p className="text-[9px] font-bold text-surface-400 tabular-nums mt-0.5 leading-none">
-                 Inc. {formatCurrency(t.taxAmount, t.currency || settings.currency)} tax
-               </p>
+                <p className="text-[8px] font-bold text-surface-400 tabular-nums mt-0.5 leading-none">
+                  Inc. {formatCurrency(t.taxAmount, t.currency || settings.currency)} tax
+                </p>
              )}
-              <div className="flex items-center justify-end gap-1 mt-1 leading-none">
-                 <div className="w-3.5 h-3.5 rounded flex items-center justify-center text-[7px] font-black text-white shadow-sm shrink-0" style={{ backgroundColor: member?.color || '#3b82f6' }}>
+              <div className="flex items-center justify-end gap-1 mt-0.5 leading-none">
+                 <div className="w-3 h-3 rounded flex items-center justify-center text-[6px] font-black text-white shadow-sm shrink-0" style={{ backgroundColor: member?.color || '#3b82f6' }}>
                    {member?.name[0]}
                  </div>
-                 <span className="text-[9px] font-bold text-surface-405 uppercase tracking-tight leading-none">{member?.name?.split(' ')[0]}</span>
+                 <span className="text-[8px] font-bold text-surface-405 uppercase tracking-tight leading-none">{member?.name?.split(' ')[0]}</span>
               </div>
           </div>
        </div>
 
-      <div className="bg-surface-50 dark:bg-surface-950/20 p-2.5 rounded-lg mb-2.5 border border-surface-100 dark:border-surface-850">
-        <p className="text-[11px] text-surface-605 font-medium leading-relaxed">
+      <div className="bg-surface-50 dark:bg-surface-950/20 p-2 rounded-lg mb-1.5 border border-surface-100 dark:border-surface-850">
+        <p className="text-[10px] text-surface-605 font-medium leading-relaxed">
           {t.notes || <span className="opacity-40 italic font-normal">No description</span>}
         </p>
       </div>
 
-       <div className="flex items-center justify-between pt-2.5 border-t border-surface-100 dark:border-surface-850">
+       <div className="flex items-center justify-between pt-1.5 border-t border-surface-100 dark:border-surface-850">
           <button 
             onClick={onSelect}
             className={cn(
-              "flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider transition-all",
+              "flex items-center gap-1 text-[9px] font-black uppercase tracking-wider transition-all",
               isSelected ? "text-primary" : "text-surface-400"
             )}
           >
-            {isSelected ? <CheckSquare size={14} /> : <Square size={14} />}
+            {isSelected ? <CheckSquare size={13} /> : <Square size={13} />}
             {isSelected ? 'Selected' : 'Select'}
           </button>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
              <button onClick={onEdit} className="p-1 px-1.5 text-surface-400 hover:text-black hover:bg-surface-100 rounded-lg transition-all">
-                <Edit2 size={13} />
+                <Edit2 size={12} />
              </button>
              <button onClick={onDelete} className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-lg transition-all">
-                <Trash2 size={13} />
+                <Trash2 size={12} />
              </button>
           </div>
        </div>
@@ -864,7 +863,7 @@ function TransactionRow({ transaction: t, settings, categories, isSelected, onSe
       isSelected && "bg-primary/[0.04] dark:bg-primary/[0.02]",
       isCompact ? "border-b border-surface-150/60 dark:border-surface-800" : "border-b border-surface-200/80 dark:border-surface-850"
     )}>
-      <td className={cn("px-5", isCompact ? "py-1" : "py-2.5")}>
+      <td className={cn("px-5", isCompact ? "py-1" : "py-1.5")}>
         <button 
           onClick={onSelect}
           className={cn(
@@ -875,19 +874,19 @@ function TransactionRow({ transaction: t, settings, categories, isSelected, onSe
           {isSelected ? <CheckSquare size={isCompact ? 14 : 16} strokeWidth={2.5} /> : <Square size={isCompact ? 14 : 16} strokeWidth={2} />}
         </button>
       </td>
-      <td className={cn("px-3 whitespace-nowrap font-bold text-surface-606", isCompact ? "py-1 text-[10px]" : "py-2.5 text-xs")}>
+      <td className={cn("px-3 whitespace-nowrap font-bold text-surface-606", isCompact ? "py-1 text-[10px]" : "py-1.5 text-xs")}>
         {new Date(t.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
       </td>
-      <td className={cn("px-5 whitespace-nowrap", isCompact ? "py-1" : "py-2.5")}>
+      <td className={cn("px-5 whitespace-nowrap", isCompact ? "py-1" : "py-1.5")}>
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full shadow-sm shrink-0" style={{ backgroundColor: category?.color || '#94a3b8' }} />
           <span className={cn("font-black text-surface-900 tracking-tight", isCompact ? "text-[10px]" : "text-xs")}>{t.category}</span>
         </div>
       </td>
-      <td className={cn("px-5", isCompact ? "py-1" : "py-2.5")}>
+      <td className={cn("px-5", isCompact ? "py-1" : "py-1.5")}>
         <p className={cn("truncate leading-normal", isCompact ? "text-[10px] text-surface-500 max-w-[200px]" : "text-[12px] text-surface-605 max-w-[280px] font-medium")}>{t.notes || <span className="opacity-40 italic">-</span>}</p>
       </td>
-      <td className={cn("px-5 whitespace-nowrap", isCompact ? "py-1" : "py-2.5")}>
+      <td className={cn("px-5 whitespace-nowrap", isCompact ? "py-1" : "py-1.5")}>
         <div className="flex items-center gap-1.5">
           <div className="w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-black text-white uppercase shadow-sm shrink-0" style={{ backgroundColor: member?.color || '#3b82f6' }}>
             {member?.name[0]}
@@ -895,7 +894,7 @@ function TransactionRow({ transaction: t, settings, categories, isSelected, onSe
           <span className="text-[10px] font-bold text-surface-500 uppercase tracking-tight">{member?.name?.split(' ')[0]}</span>
         </div>
       </td>
-      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-2.5")}>
+      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-1.5")}>
         <span className={cn(
           "font-black tabular-nums tracking-tight",
           isCompact ? "text-[11px]" : "text-xs",
@@ -904,7 +903,7 @@ function TransactionRow({ transaction: t, settings, categories, isSelected, onSe
           {t.type === 'income' || t.type === 'cash' ? '+' : '-'}{formatCurrency(t.amount, t.currency || settings.currency)}
         </span>
       </td>
-      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-2.5")}>
+      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-1.5")}>
         {t.taxAmount > 0 ? (
           <div className="flex flex-col items-end leading-none">
              <span className={cn("font-bold text-surface-900 tabular-nums", isCompact ? "text-[10px]" : "text-xs")}>
@@ -920,7 +919,7 @@ function TransactionRow({ transaction: t, settings, categories, isSelected, onSe
           <span className="text-[10px] text-surface-300 font-medium">-</span>
         )}
       </td>
-      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-2.5")}>
+      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-1.5")}>
         <div className="flex items-center justify-end gap-1">
           <button onClick={onEdit} className="p-1 px-1.5 text-surface-400 hover:text-black dark:hover:text-white hover:bg-surface-100 dark:hover:bg-surface-800 rounded-lg transition-all">
             <Edit2 size={13} />

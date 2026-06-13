@@ -64,7 +64,7 @@ export function Splits() {
   }
 
   return (
-    <div className="space-y-4 md:space-y-6 pb-6">
+    <div className="space-y-4 md:space-y-6 pb-36 sm:pb-40 md:pb-12 border-none">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Balances Card */}
         <div className="card-professional space-y-4 sm:space-y-6 !p-4 sm:!p-6 md:!p-8">

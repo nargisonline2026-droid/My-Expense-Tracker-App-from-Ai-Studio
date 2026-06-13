@@ -75,7 +75,7 @@ export function LoanManager() {
   };
 
   return (
-    <div id="loan-manager-container" className="space-y-4 md:space-y-6 pb-6">
+    <div id="loan-manager-container" className="space-y-4 md:space-y-6 pb-36 sm:pb-40 md:pb-12">
       {/* Header & Stats */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 card-professional p-4 sm:p-6 md:p-8">
         <div>
