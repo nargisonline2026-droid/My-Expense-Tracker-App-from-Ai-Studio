@@ -77,21 +77,24 @@ export function CurrencyConverter() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 md:space-y-5 pb-36 sm:pb-40 md:pb-12 p-3 font-sans">
+    <div className="max-w-4xl mx-auto space-y-3 pb-36 sm:pb-40 md:pb-12 p-3 font-sans relative">
+      {/* Subtle Premium Background Ambient Blur */}
+      <div className="absolute top-0 left-1/3 w-80 h-80 bg-primary/5 dark:bg-primary/2 rounded-full blur-[90px] pointer-events-none -z-10" />
+
       {/* Hero Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-primary/10 rounded-full border border-primary/20">
-            <Globe size={12} className="text-primary" />
-            <span className="text-[9px] font-black uppercase tracking-widest text-primary">Global Markets Data</span>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-1">
+        <div className="space-y-0.5 animate-fadeIn">
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-primary/10 rounded-full border border-primary/20">
+            <Globe size={11} className="text-primary animate-spin-slow" />
+            <span className="text-[8px] font-black uppercase tracking-widest text-primary">Global Markets Data</span>
           </div>
-          <h2 className="text-2xl md:text-3.5xl font-black text-surface-900 tracking-tighter">Currency Conversion</h2>
-          <div className="flex items-center gap-3 text-surface-500">
-            <p className="text-xs font-semibold text-surface-500">Conversion 160+ currencies.</p>
+          <h2 className="text-xl md:text-2xl font-black text-surface-900 tracking-tighter">Currency Conversion</h2>
+          <div className="flex items-center gap-2 text-surface-500">
+            <p className="text-[11px] font-bold text-surface-500">Conversion 160+ currencies.</p>
             {exchangeRates && exchangeRates.length > 0 && (
-              <div className="flex items-center gap-1 px-2 py-0.5 bg-surface-100 dark:bg-surface-800 rounded-lg">
-                <Clock size={10} />
-                <span className="text-[8px] font-black uppercase">Updated: {new Date(exchangeRates[0].lastUpdated).toLocaleTimeString()}</span>
+              <div className="flex items-center gap-1 px-1.5 py-0.5 bg-surface-100 dark:bg-surface-800 rounded-md border border-surface-200/20">
+                <Clock size={9} />
+                <span className="text-[7.5px] font-black uppercase">Updated: {new Date(exchangeRates[0].lastUpdated).toLocaleTimeString()}</span>
               </div>
             )}
           </div>
@@ -100,74 +103,83 @@ export function CurrencyConverter() {
           onClick={handleRefresh}
           disabled={isLoading}
           className={cn(
-            "btn-secondary h-10 px-4 rounded-xl w-full md:w-auto text-xs font-bold",
+            "btn-secondary h-8 px-3.5 rounded-xl w-full md:w-auto text-[10px] font-black uppercase tracking-wider",
             isLoading && "animate-pulse"
           )}
         >
-          <RefreshCcw size={14} className={cn(isLoading && "animate-spin")} />
+          <RefreshCcw size={11} className={cn(isLoading && "animate-spin")} />
           {isLoading ? "Syncing..." : "Refresh rates"}
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid lg:grid-cols-3 gap-3">
         {/* Main Converter Card */}
-        <div className="lg:col-span-2 card-professional p-3.5 sm:p-5 md:p-6 space-y-3 sm:space-y-4 md:space-y-5 bg-white relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl -mr-32 -mt-32 transition-colors group-hover:bg-primary/10 shadow-none pointer-events-none" />
+        <div className="lg:col-span-2 p-4 sm:p-5 space-y-3.5 bg-gradient-to-b from-white to-surface-50/60 dark:from-[#131920] dark:to-[#0d1217] border border-surface-200/80 dark:border-surface-800/80 shadow-[0_8px_30px_rgb(0,0,0,0.02)] dark:shadow-[0_15px_45px_rgb(0,0,0,0.3)] rounded-2xl relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-48 h-48 bg-primary/5 rounded-full blur-2xl -mr-24 -mt-24 pointer-events-none" />
           
-          <div className="relative space-y-3 sm:space-y-4 md:space-y-5">
-            {/* From Input */}
-            <div className="space-y-2">
-              <label className="text-[9px] font-black text-surface-400 uppercase tracking-[0.15em] px-1 flex justify-between">
-                <span>Payment Amount</span>
-                <span>Source Currency</span>
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="relative flex-1">
-                  <div className="absolute inset-y-0 left-4 flex items-center text-surface-400 pointer-events-none">
-                    <span className="font-bold text-base">{getCurrencyInfo(fromCurrency).symbol}</span>
-                  </div>
+           <div className="relative space-y-4">
+            {/* From Input - Premium Box */}
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#111622] border-2 border-slate-200/90 dark:border-[#212f45]/90 rounded-2xl transition-all focus-within:ring-4 focus-within:ring-primary/10 focus-within:border-primary shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+              <div className="flex items-center justify-between mb-2.5 gap-2">
+                <span className="text-[11px] sm:text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  Amount to Send
+                </span>
+                <span className="text-[10px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[150px] truncate bg-slate-100/90 dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                  {getCurrencyInfo(fromCurrency).name}
+                </span>
+              </div>
+              
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center flex-1 min-w-0 bg-slate-50 dark:bg-slate-900/45 px-3 py-2 rounded-xl border border-slate-150 dark:border-slate-800">
+                  <span className="text-xl sm:text-2xl font-black text-primary dark:text-blue-400 mr-2 select-none">
+                    {getCurrencyInfo(fromCurrency).symbol}
+                  </span>
                   <input 
                     type="number"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-surface-50 border border-surface-200 rounded-xl text-lg font-bold text-surface-900 focus:border-primary focus:bg-white focus:ring-0 transition-all placeholder:text-surface-300"
+                    className="w-full bg-transparent border-none p-0 text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white outline-none focus:ring-0 placeholder:text-slate-350 dark:placeholder:text-slate-600 min-w-0"
                     placeholder="0.00"
                   />
                 </div>
                 
-                <div className="relative sm:w-44 shrink-0">
+                <div className="relative shrink-0">
                   <button 
-                    onClick={() => setIsFromOpen(!isFromOpen)}
-                    className="w-full px-4 py-2.5 bg-surface-50 border border-surface-200 rounded-xl text-sm font-black text-surface-900 hover:border-primary flex items-center justify-between transition-all"
+                    onClick={() => {
+                      setIsFromOpen(!isFromOpen);
+                      setIsToOpen(false);
+                    }}
+                    className="flex items-center gap-1.5 px-3.5 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-[#1b212c] border-2 border-slate-300/80 dark:border-[#2a3648] rounded-xl text-xs sm:text-sm font-black text-slate-900 dark:text-slate-50 hover:border-primary dark:hover:border-primary/80 flex items-center justify-between transition-all cursor-pointer shadow-sm active:scale-95 min-w-[110px]"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">{getCurrencyInfo(fromCurrency).flag}</span>
-                      <span>{fromCurrency}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-lg leading-none select-none">{getCurrencyInfo(fromCurrency).flag}</span>
+                      <span className="tracking-wider uppercase">{fromCurrency}</span>
                     </div>
-                    <ChevronDown size={16} className={cn("transition-transform", isFromOpen && "rotate-180")} />
+                    <ChevronDown size={14} className={cn("text-slate-700 dark:text-slate-400 transition-transform", isFromOpen && "rotate-180")} />
                   </button>
                   
                   <AnimatePresence>
                     {isFromOpen && (
                       <motion.div 
-                        initial={{ opacity: 0, y: 10 }}
+                        initial={{ opacity: 0, y: 5 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 10 }}
-                        className="absolute z-50 mt-1.5 w-60 right-0 bg-white border border-surface-200 rounded-xl shadow-2xl overflow-hidden p-2.5"
+                        exit={{ opacity: 0, y: 5 }}
+                        className="absolute z-50 mt-2 w-72 right-0 bg-white dark:bg-[#1a212b] border-2 border-slate-300 dark:border-[#2d3b4f] rounded-2xl shadow-xl overflow-hidden p-3"
                       >
-                        <div className="relative mb-2">
-                          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
+                        <div className="relative mb-2.5">
+                          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
                           <input 
                             type="text"
-                            placeholder="Find currency..."
+                            placeholder="Search by code or country..."
                             value={searchFrom}
                             onChange={(e) => setSearchFrom(e.target.value)}
-                            className="w-full pl-8 pr-3 py-1.5 bg-surface-50 border-none rounded-lg text-xs font-bold focus:ring-0"
+                            className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-[#11151a] border-2 border-slate-200 dark:border-[#243144] rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none placeholder-slate-450 dark:placeholder-slate-500"
                           />
                         </div>
-                        <div className="max-h-48 overflow-y-auto custom-scrollbar">
+                        <div className="max-h-56 overflow-y-auto custom-scrollbar space-y-1">
                           {filteredRates(searchFrom).map(r => {
                             const info = getCurrencyInfo(r.code);
+                            const isCurrentlySelected = fromCurrency === r.code;
                             return (
                               <button
                                 key={r.code}
@@ -175,18 +187,27 @@ export function CurrencyConverter() {
                                   setFromCurrency(r.code);
                                   setIsFromOpen(false);
                                   setSearchFrom('');
+                                  if (toCurrency === r.code) {
+                                    setToCurrency(fromCurrency);
+                                  }
                                 }}
                                 className={cn(
-                                  "w-full px-3 py-2 text-left rounded-lg text-[10px] font-black transition-colors hover:bg-surface-50 flex items-center justify-between",
-                                  fromCurrency === r.code ? "bg-primary text-white" : "text-surface-700"
+                                  "w-full px-3 py-2.5 text-left rounded-xl text-xs transition-all flex items-center justify-between cursor-pointer select-none border",
+                                  isCurrentlySelected 
+                                    ? "bg-primary text-white border-primary font-black shadow-md"
+                                    : "text-slate-800 dark:text-slate-200 border-transparent hover:bg-slate-100 dark:hover:bg-[#222c3b] hover:border-slate-250 dark:hover:border-slate-800"
                                 )}
                               >
-                                <div className="flex items-center gap-2">
-                                  <span className="text-base">{info.flag}</span>
-                                  <span className="uppercase">{r.code}</span>
-                                  <span className={cn("font-medium text-[9px]", fromCurrency === r.code ? "text-white/60" : "text-surface-400")}>{info.name}</span>
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="text-xl leading-none">{info.flag}</span>
+                                  <div className="flex flex-col text-left leading-none">
+                                    <span className="uppercase font-bold tracking-tight text-xs">{r.code}</span>
+                                    <span className={cn("text-[10px] truncate max-w-[130px] font-medium mt-1", isCurrentlySelected ? "text-white/80" : "text-slate-500 dark:text-slate-400")}>
+                                      {info.name}
+                                    </span>
+                                  </div>
                                 </div>
-                                <span>{info.symbol}</span>
+                                <span className={cn("text-[11px] font-mono font-bold", isCurrentlySelected ? "text-white/90" : "text-slate-700 dark:text-slate-300")}>{info.symbol}</span>
                               </button>
                             );
                           })}
@@ -196,28 +217,71 @@ export function CurrencyConverter() {
                   </AnimatePresence>
                 </div>
               </div>
-            </div>
 
+              {/* Source Quick Selection List */}
+              <div className="mt-3.5 pt-3.5 border-t border-slate-150 dark:border-slate-850">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                    Quick Select:
+                  </span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full custom-scrollbar scrollbar-none">
+                    {['USD', 'EUR', 'GBP', 'BDT', 'INR', 'AUD', 'CAD', 'JPY', 'SGD', 'AED'].map(code => {
+                      const info = getCurrencyInfo(code);
+                      const isSelected = fromCurrency === code;
+                      return (
+                        <button
+                          key={`quick-src-${code}`}
+                          onClick={() => {
+                            setFromCurrency(code);
+                            if (toCurrency === code) {
+                              setToCurrency(fromCurrency);
+                            }
+                          }}
+                          className={cn(
+                            "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap border active:scale-95",
+                            isSelected
+                              ? "bg-primary text-white border-primary shadow-sm"
+                              : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/60 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+                          )}
+                        >
+                          <span className="text-sm select-none">{info.flag}</span>
+                          <span>{code}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+ 
             {/* Swap Divider */}
-            <div className="relative flex items-center justify-center py-0.5">
-              <div className="absolute w-full h-px bg-surface-150" />
+            <div className="relative flex items-center justify-center py-1">
+              <div className="absolute w-full h-[1.5px] bg-gradient-to-r from-transparent via-slate-250 dark:via-slate-800/80 to-transparent" />
               <button 
                 onClick={handleSwap}
-                className="relative z-10 w-9 h-9 bg-primary hover:bg-[#156ecf] text-white rounded-full flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all shadow-primary/10 cursor-pointer"
+                className="relative z-10 w-11 h-11 bg-primary hover:bg-primary/95 text-white rounded-full flex items-center justify-center shadow-md hover:scale-110 active:scale-90 transition-all cursor-pointer border-3 border-white dark:border-[#0d1217]"
+                title="Swap currencies"
               >
-                <ArrowRightLeft size={14} />
+                <ArrowRightLeft size={16} />
               </button>
             </div>
-
+ 
             {/* To Section */}
-            <div className="space-y-2">
-              <label className="text-[9px] font-black text-surface-400 uppercase tracking-[0.15em] px-1 flex justify-between">
-                <span>Converted Result</span>
-                <span>Target Currency</span>
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="flex-1 p-2.5 px-4 bg-primary/5 rounded-xl border border-primary/10 flex flex-col justify-center min-h-[44px]">
-                  <p className="text-lg font-black text-primary tracking-tight tabular-nums">
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#111622] border-2 border-slate-200/90 dark:border-[#212f45]/90 rounded-2xl transition-all focus-within:ring-4 focus-within:ring-primary/10 focus-within:border-primary shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
+              <div className="flex items-center justify-between mb-2.5 gap-2">
+                <span className="text-[11px] sm:text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  Converted Result
+                </span>
+                <span className="text-[10px] sm:text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[150px] truncate bg-slate-100/90 dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700">
+                  {getCurrencyInfo(toCurrency).name}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center flex-1 min-w-0 bg-slate-50 dark:bg-slate-900/45 px-3 py-2 rounded-xl border border-slate-150 dark:border-slate-800">
+                  <span className="text-xl sm:text-2xl font-black text-slate-700 dark:text-slate-300 mr-2 select-none">
+                    {getCurrencyInfo(toCurrency).symbol}
+                  </span>
+                  <p className="w-full text-xl sm:text-2xl md:text-3xl font-black text-primary dark:text-blue-400 tracking-tight tabular-nums truncate">
                     {convertedAmount.toLocaleString(undefined, { 
                       minimumFractionDigits: 2, 
                       maximumFractionDigits: 4 
@@ -225,39 +289,43 @@ export function CurrencyConverter() {
                   </p>
                 </div>
                 
-                <div className="relative sm:w-44 shrink-0">
+                <div className="relative shrink-0">
                   <button 
-                    onClick={() => setIsToOpen(!isToOpen)}
-                    className="w-full px-4 py-2.5 bg-surface-50 border border-surface-200 rounded-xl text-sm font-black text-surface-900 hover:border-primary flex items-center justify-between transition-all"
+                    onClick={() => {
+                      setIsToOpen(!isToOpen);
+                      setIsFromOpen(false);
+                    }}
+                    className="flex items-center gap-1.5 px-3.5 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-[#1b212c] border-2 border-slate-300/80 dark:border-[#2a3648] rounded-xl text-xs sm:text-sm font-black text-slate-900 dark:text-slate-50 hover:border-primary dark:hover:border-primary/80 flex items-center justify-between transition-all cursor-pointer shadow-sm active:scale-95 min-w-[110px]"
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">{getCurrencyInfo(toCurrency).flag}</span>
-                      <span>{toCurrency}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-lg leading-none select-none">{getCurrencyInfo(toCurrency).flag}</span>
+                      <span className="tracking-wider uppercase">{toCurrency}</span>
                     </div>
-                    <ChevronDown size={16} className={cn("transition-transform", isToOpen && "rotate-180")} />
+                    <ChevronDown size={14} className={cn("text-slate-700 dark:text-slate-400 transition-transform", isToOpen && "rotate-180")} />
                   </button>
                   
                   <AnimatePresence>
                     {isToOpen && (
                       <motion.div 
-                        initial={{ opacity: 0, y: 10 }}
+                        initial={{ opacity: 0, y: 5 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 10 }}
-                        className="absolute z-50 mt-1.5 w-60 right-0 bg-white border border-surface-200 rounded-xl shadow-2xl overflow-hidden p-2.5"
+                        exit={{ opacity: 0, y: 5 }}
+                        className="absolute z-50 mt-2 w-72 right-0 bg-white dark:bg-[#1a212b] border-2 border-slate-300 dark:border-[#2d3b4f] rounded-2xl shadow-xl overflow-hidden p-3"
                       >
-                        <div className="relative mb-2">
-                          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
+                        <div className="relative mb-2.5">
+                          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
                           <input 
                             type="text"
-                            placeholder="Find currency..."
+                            placeholder="Search by code or country..."
                             value={searchTo}
                             onChange={(e) => setSearchTo(e.target.value)}
-                            className="w-full pl-8 pr-3 py-1.5 bg-surface-50 border-none rounded-lg text-xs font-bold focus:ring-0"
+                            className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-[#11151a] border-2 border-slate-200 dark:border-[#243144] rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none placeholder-slate-455 dark:placeholder-slate-500"
                           />
                         </div>
-                        <div className="max-h-48 overflow-y-auto custom-scrollbar">
+                        <div className="max-h-56 overflow-y-auto custom-scrollbar space-y-1">
                           {filteredRates(searchTo).map(r => {
                             const info = getCurrencyInfo(r.code);
+                            const isCurrentlySelected = toCurrency === r.code;
                             return (
                               <button
                                 key={r.code}
@@ -265,18 +333,25 @@ export function CurrencyConverter() {
                                   setToCurrency(r.code);
                                   setIsToOpen(false);
                                   setSearchTo('');
+                                  if (fromCurrency === r.code) {
+                                    setFromCurrency(toCurrency);
+                                  }
                                 }}
                                 className={cn(
-                                  "w-full px-3 py-2 text-left rounded-lg text-[10px] font-black transition-colors hover:bg-surface-50 flex items-center justify-between",
-                                  toCurrency === r.code ? "bg-primary text-white" : "text-surface-700"
+                                  "w-full px-3 py-2.5 text-left rounded-xl text-xs transition-all flex items-center justify-between cursor-pointer select-none border",
+                                  isCurrentlySelected 
+                                    ? "bg-primary text-white border-primary font-black shadow-md"
+                                    : "text-slate-800 dark:text-slate-200 border-transparent hover:bg-slate-100 dark:hover:bg-[#222c3b] hover:border-slate-250 dark:hover:border-slate-800"
                                 )}
                               >
-                                <div className="flex items-center gap-2">
-                                  <span className="text-base">{info.flag}</span>
-                                  <span className="uppercase">{r.code}</span>
-                                  <span className={cn("font-medium text-[9px]", toCurrency === r.code ? "text-white/60" : "text-surface-400")}>{info.name}</span>
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="text-xl leading-none">{info.flag}</span>
+                                  <div className="flex flex-col text-left leading-none">
+                                    <span className="uppercase font-bold tracking-tight text-xs">{r.code}</span>
+                                    <span className={cn("text-[10px] truncate max-w-[130px] font-medium mt-1", isCurrentlySelected ? "text-white/80" : "text-slate-500 dark:text-slate-400")}>{info.name}</span>
+                                  </div>
                                 </div>
-                                <span>{info.symbol}</span>
+                                <span className={cn("text-[11px] font-mono font-bold", isCurrentlySelected ? "text-white/90" : "text-slate-705 dark:text-slate-295")}>{info.symbol}</span>
                               </button>
                             );
                           })}
@@ -284,6 +359,41 @@ export function CurrencyConverter() {
                       </motion.div>
                     )}
                   </AnimatePresence>
+                </div>
+              </div>
+
+              {/* Target Quick Selection List */}
+              <div className="mt-3.5 pt-3.5 border-t border-slate-150 dark:border-slate-850">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                    Quick Select:
+                  </span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full custom-scrollbar scrollbar-none">
+                    {['USD', 'EUR', 'GBP', 'BDT', 'INR', 'AUD', 'CAD', 'JPY', 'SGD', 'AED'].map(code => {
+                      const info = getCurrencyInfo(code);
+                      const isSelected = toCurrency === code;
+                      return (
+                        <button
+                          key={`quick-tgt-${code}`}
+                          onClick={() => {
+                            setToCurrency(code);
+                            if (fromCurrency === code) {
+                              setFromCurrency(toCurrency);
+                            }
+                          }}
+                          className={cn(
+                            "inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap border active:scale-95",
+                            isSelected
+                              ? "bg-primary text-white border-primary shadow-sm"
+                              : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/60 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+                          )}
+                        >
+                          <span className="text-sm select-none">{info.flag}</span>
+                          <span>{code}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
@@ -292,64 +402,70 @@ export function CurrencyConverter() {
 
         {/* Side Stats / Info */}
         <div className="space-y-4">
-           <div className="card-professional p-4 sm:p-5 bg-surface-900 text-white space-y-3 overflow-hidden relative border-none shadow-none">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl -mr-16 -mt-16 pointer-events-none" />
-              <div className="space-y-0.5 relative">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-white/50">Market Status</h4>
-                <p className="text-xl font-black">Stable Trend</p>
+           <div className="p-4 sm:p-5 bg-white dark:bg-[#111622] border-2 border-slate-200/90 dark:border-[#212f45]/90 shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-2xl space-y-3.5 overflow-hidden relative transition-all">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-2xl -mr-16 -mt-16 pointer-events-none" />
+              <div className="flex items-center justify-between relative">
+                <div className="space-y-0.5">
+                  <h4 className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Market Ticker</h4>
+                  <p className="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white uppercase">Live Index</p>
+                </div>
+                <div className="flex items-center gap-1.5 px-2.5 py-1 bg-success/10 border-2 border-success/30 rounded-full">
+                  <span className="w-1.5 h-1.5 bg-success rounded-full animate-pulse" />
+                  <span className="text-[9px] sm:text-[10px] font-black text-success uppercase tracking-wider">Active</span>
+                </div>
               </div>
               
               <div className="space-y-2 relative">
                 {ratesMap['BDT'] && (
-                  <div className="flex items-center justify-between p-2.5 px-3 bg-white/5 rounded-xl">
+                  <div className="flex items-center justify-between p-3 px-3.5 bg-slate-50/80 dark:bg-slate-900/65 rounded-xl border-2 border-slate-150/90 dark:border-slate-800 hover:border-slate-250 dark:hover:border-slate-700 transition-colors">
                     <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-success/20 flex items-center justify-center text-success">
-                          <TrendingUp size={14} />
+                        <div className="w-7 h-7 rounded-lg bg-success/10 flex items-center justify-center text-success border border-success/20">
+                          <TrendingUp size={12} />
                         </div>
-                        <span className="text-[10px] font-bold uppercase">USD / BDT</span>
+                        <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-350">USD / BDT</span>
                     </div>
-                    <span className="text-xs font-black">{ratesMap['BDT'].toFixed(2)}</span>
+                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight font-mono">{ratesMap['BDT'].toFixed(2)}</span>
                   </div>
                 )}
                 {ratesMap['EUR'] && (
-                  <div className="flex items-center justify-between p-2.5 px-3 bg-white/5 rounded-xl">
+                  <div className="flex items-center justify-between p-3 px-3.5 bg-slate-50/80 dark:bg-slate-900/65 rounded-xl border-2 border-slate-150/90 dark:border-slate-800 hover:border-slate-250 dark:hover:border-slate-700 transition-colors">
                     <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-primary/20 flex items-center justify-center text-primary-light">
-                          <TrendingUp size={14} />
+                        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+                          <TrendingUp size={12} />
                         </div>
-                        <span className="text-[10px] font-bold uppercase">EUR / USD</span>
+                        <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-350">EUR / USD</span>
                     </div>
-                    <span className="text-xs font-black">{(1 / ratesMap['EUR']).toFixed(4)}</span>
+                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight font-mono">{(1 / ratesMap['EUR']).toFixed(4)}</span>
                   </div>
                 )}
                 {ratesMap['GBP'] && (
-                  <div className="flex items-center justify-between p-2.5 px-3 bg-white/5 rounded-xl">
+                  <div className="flex items-center justify-between p-3 px-3.5 bg-slate-50/80 dark:bg-slate-900/65 rounded-xl border-2 border-slate-150/90 dark:border-slate-800 hover:border-slate-250 dark:hover:border-slate-700 transition-colors">
                     <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-danger/20 flex items-center justify-center text-danger">
-                          <TrendingDown size={14} />
+                        <div className="w-7 h-7 rounded-lg bg-danger/10 flex items-center justify-center text-danger border border-danger/20">
+                          <TrendingDown size={12} />
                         </div>
-                        <span className="text-[10px] font-bold uppercase">GBP / USD</span>
+                        <span className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wide text-slate-700 dark:text-slate-350">GBP / USD</span>
                     </div>
-                    <span className="text-xs font-black">{(1 / ratesMap['GBP']).toFixed(4)}</span>
+                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight font-mono">{(1 / ratesMap['GBP']).toFixed(4)}</span>
                   </div>
                 )}
               </div>
            </div>
 
-           <div className="card-professional p-4 sm:p-5 space-y-3 bg-white">
+           <div className="p-4 sm:p-5 bg-white dark:bg-[#111622] border-2 border-slate-200/90 dark:border-[#212f45]/90 shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-2xl space-y-3">
               <div className="space-y-0.5">
-                 <h4 className="text-[9px] font-black text-surface-400 uppercase tracking-widest">Base Rate Analysis</h4>
-                 <p className="text-sm font-black text-surface-900">1 {fromCurrency} equals</p>
+                 <h4 className="text-[10px] sm:text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Base Rate Analysis</h4>
+                 <p className="text-xs sm:text-sm font-bold text-slate-755 dark:text-slate-250">1 {fromCurrency} equals</p>
               </div>
-              <div className="pb-2 border-b border-surface-150 flex items-baseline gap-1.5">
-                 <span className="text-2xl font-black text-primary">
+              <div className="pb-3 text-slate-950 dark:text-white border-b-2 border-slate-100 dark:border-slate-800/80 flex items-baseline gap-2.5">
+                 <span className="text-2xl sm:text-3xl font-black text-primary dark:text-blue-400 tracking-tight">
                    {(ratesMap[toCurrency] / ratesMap[fromCurrency]).toFixed(4)}
                  </span>
-                 <span className="text-xs font-bold text-surface-400 uppercase">{toCurrency}</span>
+                 <span className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-350 uppercase tracking-wider">{toCurrency}</span>
               </div>
               <div className="space-y-1">
-                 <p className="text-[9px] font-bold text-surface-450 leading-relaxed uppercase tracking-widest">
-                   Rates from public indices. Bank retail rates may vary.
+                 <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-450 leading-relaxed uppercase tracking-wider">
+                   Rates derived from premium global benchmarks. Interbank margins may apply.
                  </p>
               </div>
            </div>

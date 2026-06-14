@@ -1367,6 +1367,7 @@ export function KeepNote() {
                     <NoteCard 
                       key={note.id} 
                       note={note} 
+                      viewMode={viewMode}
                       onEdit={setEditingNote} 
                       onDelete={handleDeleteNote}
                       onTogglePin={updateExistingNote}
@@ -1421,6 +1422,7 @@ export function KeepNote() {
                     <NoteCard 
                       key={note.id} 
                       note={note} 
+                      viewMode={viewMode}
                       onEdit={setEditingNote} 
                       onDelete={handleDeleteNote}
                       onTogglePin={updateExistingNote}
@@ -1954,29 +1956,49 @@ export function KeepNote() {
       {/* Center Modal for Quick Create Note (from Floating Action Buttons) */}
       <AnimatePresence>
         {isCreateModalOpen && (
-          <div className="fixed inset-0 bg-surface-950/40 dark:bg-surface-950/60 flex items-center justify-center z-50 p-4 backdrop-blur-xs">
+          <div className="fixed inset-0 bg-surface-950/50 dark:bg-surface-950/85 flex items-center justify-center z-50 p-4 backdrop-blur-md">
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
+              initial={{ scale: 0.95, opacity: 0, y: 15 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 15 }}
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, 'modal')}
               className={cn(
-                "w-full max-w-lg rounded-2xl shadow-2xl border border-surface-200 dark:border-surface-700 p-6 flex flex-col justify-between relative",
+                "w-full max-w-lg rounded-2xl shadow-2xl border border-surface-200/50 dark:border-surface-750 p-6 flex flex-col justify-between relative transition-colors duration-300",
                 NOTE_COLORS.find(c => c.value === color)?.bg
               )}
             >
-              <div className="space-y-4">
+              {/* Header Title Bar */}
+              <div className="flex items-center justify-between border-b border-surface-200/30 dark:border-surface-700/30 pb-3 mb-4 shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-lg shrink-0">
+                    <CheckSquare2 size={15} />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-black text-surface-900 dark:text-surface-50 uppercase tracking-widest leading-none">New Quick Note</h3>
+                    <p className="text-[9px] text-surface-450 dark:text-surface-400 font-extrabold uppercase mt-0.5 tracking-widest">Document Workspace Creator</p>
+                  </div>
+                </div>
+                <button 
+                  type="button"
+                  onClick={() => setIsCreateModalOpen(false)} 
+                  className="p-1.5 text-surface-400 hover:text-surface-700 hover:bg-surface-100/50 dark:hover:bg-surface-800/55 rounded-full cursor-pointer transition-colors"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+
+              <div className="space-y-4 overflow-y-auto max-h-[60vh] pr-1 scrollbar-thin">
                 {/* Image Cover Preview inside modal */}
                 {imageUrl && (
-                  <div className="w-full h-40 -mx-6 -mt-6 mb-4 relative overflow-hidden group">
+                  <div className="w-full h-36 -mt-1 mb-2 relative overflow-hidden rounded-xl group/img">
                     <img src={imageUrl} alt="Preset Cover" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     <button
                       type="button"
                       onClick={() => setImageUrl('')}
-                      className="absolute top-3 right-3 p-1.5 bg-black/60 text-white rounded-full hover:bg-black/85 transition-colors z-20"
+                      className="absolute top-2.5 right-2.5 p-1.5 bg-black/60 text-white rounded-full hover:bg-black/85 transition-colors z-20 cursor-pointer"
                     >
-                      <X size={14} />
+                      <X size={12} />
                     </button>
                   </div>
                 )}
@@ -1985,115 +2007,138 @@ export function KeepNote() {
                 {createModalType === 'image' && !imageUrl && (
                   <div 
                     onClick={() => modalFileInputRef.current?.click()}
-                    className="border-2 border-dashed border-violet-500/40 dark:border-violet-400/30 hover:border-violet-500 rounded-xl p-6 text-center cursor-pointer hover:bg-violet-50/10 transition-all flex flex-col items-center justify-center gap-2"
+                    className="border-2 border-dashed border-violet-500/20 dark:border-violet-400/20 hover:border-violet-500 hover:bg-violet-500/5 rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-1.5"
                   >
-                    <Upload className="text-violet-500 animate-pulse" size={24} />
-                    <span className="text-xs font-black text-surface-800 dark:text-surface-200">Drag & Drop Image Here, or Browse</span>
-                    <span className="text-[10px] text-surface-450 dark:text-surface-400">Supports JPG, PNG up to 10MB</span>
+                    <Upload className="text-violet-500 animate-pulse" size={20} />
+                    <span className="text-[11px] font-extrabold text-surface-850 dark:text-surface-150">Drag & Drop Cover Image Here</span>
+                    <span className="text-[9px] text-surface-450 dark:text-surface-400">Supports JPEG, PNG & WebP (Click to Browse)</span>
                   </div>
                 )}
 
                 {/* Title */}
-                <div className="flex justify-between items-center gap-3">
-                  <input 
-                    type="text" 
-                    placeholder="New Note Title" 
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-transparent font-black text-base focus:outline-none focus:ring-0 select-text"
-                  />
-                  <div className="flex items-center gap-1.5">
+                <div className="space-y-1.5">
+                  <div className="flex justify-between items-center">
+                    <label className="text-[9px] font-black uppercase tracking-widest text-[#7C4DFF] dark:text-[#a07cff] ml-1">Note Title</label>
                     <button
                       type="button"
                       onClick={() => setIsPinned(!isPinned)}
                       className={cn(
-                        "p-1.5 rounded-full transition-all duration-200",
-                        isPinned ? "bg-[#7C4DFF]/15 text-[#7C4DFF]" : "text-surface-400 hover:text-surface-700 hover:bg-surface-100/50"
+                        "p-1 rounded-full transition-all duration-200 cursor-pointer flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2",
+                        isPinned 
+                          ? "bg-[#7C4DFF]/15 text-[#7C4DFF]" 
+                          : "text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 hover:bg-surface-100/50"
                       )}
                     >
-                      <Pin size={16} className={cn(isPinned ? "fill-[#7C4DFF]" : "")} />
-                    </button>
-                    <button onClick={() => setIsCreateModalOpen(false)} className="p-1.5 text-surface-400 hover:text-surface-700 rounded-full">
-                      <X size={16} />
+                      <Pin size={10} className={cn(isPinned ? "fill-[#7C4DFF]" : "")} />
+                      <span>{isPinned ? "Pinned" : "Pin"}</span>
                     </button>
                   </div>
+                  <input 
+                    type="text" 
+                    placeholder="Enter professional note title..." 
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-2.5 rounded-xl font-bold text-xs text-surface-900 dark:text-surface-100 transition-all placeholder:text-surface-400 focus:outline-none select-text"
+                  />
                 </div>
 
                 {/* Content text vs check lists inside quick modal */}
-                {noteType === 'checklist' ? (
-                  <div className="space-y-3 animate-fadeIn">
-                    <div className="space-y-1.5 max-h-44 overflow-y-auto">
-                      {todos.map((todo) => (
-                        <div key={todo.id} className="flex items-center justify-between gap-2 bg-surface-50/40 dark:bg-surface-700/20 px-2.5 py-1 rounded-lg">
-                          <div className="flex items-center gap-2">
-                            <input 
-                              type="checkbox" 
-                              checked={todo.completed} 
-                              onChange={() => handleToggleCreatorTodo(todo.id)}
-                              className="h-3.5 w-3.5 text-violet-600 rounded border-surface-300 focus:ring-violet-500"
-                            />
-                            <span className={cn("text-xs font-semibold", todo.completed ? "line-through text-surface-400" : "")}>{todo.text}</span>
+                <div className="space-y-1.5">
+                  <label className="text-[9px] font-black uppercase tracking-widest text-surface-450 dark:text-surface-400 ml-1">
+                    {noteType === 'checklist' ? "Agenda Items Checklist" : "Note Content"}
+                  </label>
+                  
+                  {noteType === 'checklist' ? (
+                    <div className="space-y-3 animate-fadeIn">
+                      <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1 scrollbar-none">
+                        {todos.map((todo) => (
+                          <div key={todo.id} className="flex items-center justify-between gap-2 bg-white/40 dark:bg-surface-900/40 border border-surface-200/30 px-3 py-1.5 rounded-xl">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input 
+                                type="checkbox" 
+                                checked={todo.completed} 
+                                onChange={() => handleToggleCreatorTodo(todo.id)}
+                                className="h-3.5 w-3.5 text-violet-600 rounded border-surface-300 focus:ring-violet-500 cursor-pointer"
+                              />
+                              <span className={cn("text-xs font-semibold truncate", todo.completed ? "line-through text-surface-400 opacity-65" : "text-surface-850 dark:text-surface-150")}>
+                                {todo.text}
+                              </span>
+                            </div>
+                            <button onClick={() => handleRemoveTodoItem(todo.id)} className="text-surface-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 p-1 rounded-full cursor-pointer transition-colors shrink-0">
+                              <X size={11} />
+                            </button>
                           </div>
-                          <button onClick={() => handleRemoveTodoItem(todo.id)} className="text-surface-400 hover:text-rose-500">
-                            <X size={12} />
-                          </button>
-                        </div>
-                      ))}
+                        ))}
+                        {todos.length === 0 && (
+                          <p className="text-[10px] text-surface-400 italic text-center py-2">No checklist elements added yet.</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input 
+                          type="text" 
+                          placeholder="Add new action or task details..." 
+                          value={todoInput}
+                          onChange={(e) => setTodoInput(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTodoItem())}
+                          className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-705 px-3.5 py-2 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#7C4DFF]"
+                        />
+                        <button 
+                          onClick={handleAddTodoItem} 
+                          type="button"
+                          className="p-2 bg-violet-600 text-white rounded-xl hover:bg-violet-750 transition-colors shadow-sm select-none cursor-pointer"
+                        >
+                          <Plus size={14} />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <input 
-                        type="text" 
-                        placeholder="Add agenda check..." 
-                        value={todoInput}
-                        onChange={(e) => setTodoInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTodoItem())}
-                        className="w-full bg-surface-50 dark:bg-surface-900 border border-surface-200 dark:border-surface-750 px-3 py-1.5 rounded-lg text-xs focus:outline-none"
-                      />
-                      <button onClick={handleAddTodoItem} className="p-1.5 bg-violet-600 text-white rounded-lg hover:bg-violet-750">
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <textarea 
-                    placeholder="Take a daily task note..." 
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    rows={5}
-                    className="w-full bg-transparent text-xs focus:outline-none focus:ring-0 resize-none select-text leading-relaxed"
-                  />
-                )}
+                  ) : (
+                    <textarea 
+                      placeholder="Type details, markdown notes, ideas or business tasks..." 
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      rows={5}
+                      className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-3 rounded-xl text-xs font-semibold text-surface-850 dark:text-surface-150 transition-all placeholder:text-surface-400 focus:outline-none resize-none select-text leading-relaxed"
+                    />
+                  )}
+                </div>
 
                 {/* Selected labels inside quick create modal */}
                 {selectedLabels.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1.5">
-                    {selectedLabels.map(l => (
-                      <span key={l} className="inline-flex items-center gap-1 bg-surface-900/10 dark:bg-white/10 px-2.5 py-1 rounded-full text-[10px] font-extrabold text-surface-850 dark:text-white">
-                        <Hash size={8} />
-                        {l}
-                      </span>
-                    ))}
+                  <div className="space-y-1">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-surface-400 dark:text-surface-500 ml-1">Assigned Folders</span>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {selectedLabels.map(l => (
+                        <span key={l} className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-[#7C4DFF]/10 text-[#7C4DFF] border border-[#7C4DFF]/20">
+                          <Hash size={7.5} />
+                          {l}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
 
-              {/* Lower tools toolbar */}
-              <div className="flex justify-between items-center mt-6 pt-3 border-t border-surface-200/50 dark:border-surface-700/50">
-                <div className="flex items-center gap-1.5 relative">
+              {/* Lower tools toolbar & Modal Action Buttons */}
+              <div className="flex justify-between items-center mt-6 pt-3.5 border-t border-surface-200/30 dark:border-surface-700/30 shrink-0">
+                <div className="flex items-center gap-1 relative">
                   
                   {/* Colors pick */}
                   <div className="relative">
                     <button 
                       type="button" 
                       onClick={() => { setShowColorPicker(showColorPicker === 'modal' ? null : 'modal'); setShowLabelPicker(null); setShowImagePicker(null); }}
-                      className="p-1.5 text-surface-550 hover:text-surface-900 rounded-lg transition-colors"
+                      className={cn(
+                        "p-2 text-surface-550 hover:text-[#7C4DFF] hover:bg-[#7C4DFF]/5 rounded-lg transition-colors cursor-pointer",
+                        showColorPicker === 'modal' ? "text-[#7C4DFF] bg-[#7C4DFF]/10" : ""
+                      )}
+                      title="Select card colour theme"
                     >
-                      <Palette size={14} />
+                      <Palette size={13} />
                     </button>
                     {showColorPicker === 'modal' && (
-                      <div className="absolute bottom-full left-0 mb-2 p-2 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250 grid grid-cols-4 sm:grid-cols-6 gap-1.5 z-30 w-44 sm:w-56">
+                      <div className="absolute bottom-full left-0 mb-2.5 p-2 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250/70 dark:border-surface-750 grid grid-cols-4 sm:grid-cols-6 gap-1.5 z-30 w-44 sm:w-56">
                         {NOTE_COLORS.map(c => (
-                          <button key={c.value} type="button" onClick={() => selectColor(c.value, 'modal')} className={cn("h-6 w-6 rounded-full", c.preview)} />
+                          <button key={c.value} type="button" onClick={() => selectColor(c.value, 'modal')} className={cn("h-6 w-6 rounded-full cursor-pointer border border-black/5 hover:scale-105 transition-transform", c.preview)} />
                         ))}
                       </div>
                     )}
@@ -2104,12 +2149,16 @@ export function KeepNote() {
                     <button 
                       type="button" 
                       onClick={() => { setShowLabelPicker(showLabelPicker === 'modal' ? null : 'modal'); setShowColorPicker(null); setShowImagePicker(null); }}
-                      className="p-1.5 text-surface-550 hover:text-surface-900 rounded-lg"
+                      className={cn(
+                        "p-2 text-surface-550 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-950/10 rounded-lg cursor-pointer",
+                        showLabelPicker === 'modal' ? "text-violet-650 bg-violet-50 dark:bg-violet-950/15" : ""
+                      )}
+                      title="Choose category labels"
                     >
-                      <Hash size={14} />
+                      <Hash size={13} />
                     </button>
                     {showLabelPicker === 'modal' && (
-                      <div className="absolute bottom-full left-0 mb-2 p-2 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250 space-y-0.5 z-30 w-36">
+                      <div className="absolute bottom-full left-0 mb-2.5 p-2 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250/70 dark:border-surface-750 space-y-0.5 z-30 w-36">
                         {labelOptions.map(l => {
                           const isSel = selectedLabels.includes(l);
                           const lDef = labelDefs.find(d => d.name === l);
@@ -2119,13 +2168,16 @@ export function KeepNote() {
                               key={l}
                               type="button"
                               onClick={() => toggleLabelSelection(l, 'modal')}
-                              className={cn("w-full text-left px-2 py-1.5 rounded-md text-[11px] font-bold flex items-center justify-between", isSel ? "bg-violet-500/10 text-violet-600 font-extrabold" : "hover:bg-surface-105")}
+                              className={cn(
+                                "w-full text-left px-2 py-1.5 rounded-md text-[10.5px] font-bold flex items-center justify-between cursor-pointer", 
+                                isSel ? "bg-[#7C4DFF]/10 text-[#7C4DFF] font-extrabold" : "hover:bg-surface-100 dark:hover:bg-surface-800"
+                              )}
                             >
                               <span className="flex items-center gap-1.5 min-w-0">
-                                <span className={cn("w-2 h-2 rounded-full shrink-0", colorClass.dot)} />
+                                <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", colorClass.dot)} />
                                 <span className="truncate">{l}</span>
                               </span>
-                              {isSel && <Check size={10} />}
+                              {isSel && <Check size={8} />}
                             </button>
                           );
                         })}
@@ -2134,13 +2186,17 @@ export function KeepNote() {
                   </div>
 
                   {/* Images Picker */}
-                  <div className="relative border-r border-surface-200/50 pr-1.5 mr-0.5 animate-fadeIn">
+                  <div className="relative pr-1 flex items-center border-r border-surface-200/30 dark:border-surface-700/30 mr-1.5">
                     <button 
                       type="button" 
                       onClick={() => { setShowImagePicker(showImagePicker === 'modal' ? null : 'modal'); setShowColorPicker(null); setShowLabelPicker(null); }}
-                      className="p-1.5 text-surface-550 hover:text-surface-900 rounded-lg"
+                      className={cn(
+                        "p-2 text-surface-550 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/10 rounded-lg cursor-pointer",
+                        showImagePicker === 'modal' ? "text-blue-650 bg-blue-50 dark:bg-blue-950/15" : ""
+                      )}
+                      title="Set custom cover art"
                     >
-                      <ImageIcon size={14} />
+                      <ImageIcon size={13} />
                     </button>
                     <input 
                       type="file" 
@@ -2150,20 +2206,20 @@ export function KeepNote() {
                       className="hidden" 
                     />
                     {showImagePicker === 'modal' && (
-                      <div className="absolute bottom-full left-0 mb-2 p-3 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250 w-64 z-30 space-y-3">
-                        <p className="text-[10px] font-semibold uppercase text-surface-500 tracking-wider">Cover Image</p>
+                      <div className="absolute bottom-full left-0 mb-2.5 p-3 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250/70 dark:border-surface-750 w-64 z-30 space-y-3">
+                        <p className="text-[10px] font-black uppercase text-surface-500 tracking-wider">Cover Image Setup</p>
                         <button
                           type="button"
                           onClick={() => modalFileInputRef.current?.click()}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-surface-100 hover:bg-surface-205 dark:bg-surface-700 rounded-lg text-xs font-bold"
+                          className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-surface-100 hover:bg-surface-150 dark:bg-surface-800 rounded-lg text-xs font-bold transition-all cursor-pointer"
                         >
-                          <Upload size={13} /> Upload cover Photo
+                          <Upload size={11} /> Upload cover Photo
                         </button>
                         <div className="space-y-1.5">
                           <span className="text-[9px] font-bold text-surface-405 block">Design Presets</span>
                           <div className="grid grid-cols-3 gap-1">
                             {IMAGE_PRESETS.map(preset => (
-                              <button key={preset.name} type="button" onClick={() => selectPresetImage(preset.url, 'modal')} className="h-10 w-full overflow-hidden rounded border border-surface-150">
+                              <button key={preset.name} type="button" onClick={() => selectPresetImage(preset.url, 'modal')} className="h-10 w-full overflow-hidden rounded border border-surface-150 cursor-pointer">
                                 <img src={preset.url} alt={preset.name} className="h-full w-full object-cover" />
                               </button>
                             ))}
@@ -2176,9 +2232,9 @@ export function KeepNote() {
                             <button
                               type="button"
                               onClick={() => setShowUrlField(true)}
-                              className="text-[9px] text-violet-600 hover:underline font-extrabold flex items-center gap-1"
+                              className="text-[9px] text-[#7C4DFF] hover:underline font-extrabold flex items-center gap-1 cursor-pointer"
                             >
-                              <LinkIcon size={10} /> Link an online image
+                              <LinkIcon size={9} /> Link an online image
                             </button>
                           ) : (
                             <div className="flex gap-1.5">
@@ -2192,7 +2248,7 @@ export function KeepNote() {
                               <button
                                 type="button"
                                 onClick={() => handleAddCustomUrl('modal')}
-                                className="px-2 h-8 bg-violet-650 hover:bg-violet-700 text-white rounded text-[10px] font-black"
+                                className="px-2 h-8 bg-violet-650 hover:bg-violet-700 text-white rounded text-[10px] font-black cursor-pointer"
                               >
                                 Save
                               </button>
@@ -2207,18 +2263,33 @@ export function KeepNote() {
                   <button 
                     type="button" 
                     onClick={() => setNoteType(noteType === 'text' ? 'checklist' : 'text')} 
-                    className={cn("p-1.5 rounded-lg", noteType === 'checklist' ? 'bg-violet-600/10 text-violet-600' : 'text-surface-500 hover:bg-surface-100/50')}
+                    className={cn(
+                      "p-2 rounded-lg cursor-pointer transition-all", 
+                      noteType === 'checklist' 
+                        ? 'bg-violet-600/10 text-violet-600 font-extrabold shadow-xs line-none' 
+                        : 'text-surface-500 hover:bg-surface-100/50'
+                    )}
+                    title="Toggle checklists format"
                   >
-                    <CheckSquare2 size={14} />
+                    <CheckSquare2 size={13} />
                   </button>
                 </div>
 
+                {/* Confirm CTAs */}
                 <div className="flex items-center gap-2">
-                  <button onClick={() => setIsCreateModalOpen(false)} className="px-3.5 py-1.5 text-xs text-surface-500 font-bold hover:bg-surface-100/40 rounded-lg">
+                  <button 
+                    type="button"
+                    onClick={() => setIsCreateModalOpen(false)} 
+                    className="px-3.5 py-2 text-xs text-surface-550 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-100 border border-surface-200/60 dark:border-surface-750 bg-white/40 dark:bg-surface-900/30 hover:bg-surface-100/60 dark:hover:bg-surface-800/40 font-bold rounded-xl transition-all cursor-pointer active:scale-95"
+                  >
                     Cancel
                   </button>
-                  <button onClick={handleModalSave} className="px-5 py-2 bg-violet-650 hover:bg-violet-700 text-white font-black rounded-lg text-xs shadow-md shadow-violet-600/15">
-                    Save Record
+                  <button 
+                    type="button"
+                    onClick={handleModalSave} 
+                    className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs shadow-md shadow-blue-600/20 active:scale-[0.96] transition-all cursor-pointer"
+                  >
+                    Save
                   </button>
                 </div>
               </div>
@@ -2251,6 +2322,7 @@ export function KeepNote() {
 // Optimized Note Card to prevent massive parent component rerenders and support rich styles
 interface NoteCardProps {
   note: KeepNoteData;
+  viewMode: 'grid' | 'list';
   onEdit: (note: KeepNoteData) => void;
   onDelete: (id: string, e: React.MouseEvent) => void;
   onTogglePin: (note: KeepNoteData) => void;
@@ -2276,6 +2348,7 @@ interface NoteCardProps {
 
 function NoteCard({ 
   note, 
+  viewMode,
   onEdit, 
   onDelete, 
   onTogglePin, 
@@ -2298,118 +2371,140 @@ function NoteCard({
   setShowUrlField,
   onAddCustomUrl
 }: NoteCardProps) {
+  const isList = viewMode === 'list';
   const cardColorClass = NOTE_COLORS.find(c => c.value === note.color)?.bg || NOTE_COLORS[0].bg;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
     <motion.div
       layout
-      whileHover={{ y: -3 }}
+      whileHover={{ y: isList ? 0 : -2, scale: isList ? 1.002 : 1 }}
       onClick={() => onEdit(note)}
       className={cn(
-        "rounded-2xl shadow-sm hover:shadow-lg border border-surface-205 dark:border-surface-750 flex flex-col justify-between group transition-all cursor-pointer relative overflow-hidden h-fit min-h-[148px]",
+        "rounded-xl border border-surface-205 dark:border-surface-750 flex group transition-all duration-205 cursor-pointer relative",
+        isList 
+          ? "flex-col sm:flex-row items-stretch justify-between w-full min-h-[90px] p-0 shadow-xs hover:shadow-md" 
+          : "flex-col justify-between h-fit min-h-[135px] p-0 shadow-xs hover:shadow-lg",
         cardColorClass
       )}
     >
-      <div className="absolute top-0 right-0 w-28 h-28 bg-white/5 dark:bg-black/5 rounded-full blur-xl pointer-events-none" />
+      <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 dark:bg-black/5 rounded-full blur-xl pointer-events-none" />
 
-      <div className="relative z-10 flex flex-col justify-between h-full">
-        <div className="space-y-3">
-          {/* Elegant Cover Header inside the Feed Note Card */}
-          {note.imageUrl && (
-            <div className="w-full h-32 -mt-4 -mx-4 mb-3 overflow-hidden rounded-t-2xl relative group/img shrink-0">
-              <img src={note.imageUrl} alt="Note Header" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-              <div className="absolute inset-0 bg-black/5 duration-205 group-hover/img:bg-black/20" />
+      {/* Media Cover Layer */}
+      {note.imageUrl && (
+        <div className={cn(
+          "overflow-hidden relative group/img shrink-0",
+          isList 
+            ? "w-full sm:w-28 h-28 sm:h-auto sm:min-h-[110px] sm:rounded-l-xl rounded-t-xl sm:rounded-tr-none" 
+            : "w-full h-28 rounded-t-xl"
+        )}>
+          <img src={note.imageUrl} alt="Note Header" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+          <div className="absolute inset-0 bg-black/5 duration-205 group-hover/img:bg-black/20" />
+        </div>
+      )}
+
+      {/* Main Details Wrapper */}
+      <div className={cn(
+        "flex-1 flex flex-col justify-between relative z-10 w-full",
+        isList ? "sm:flex-row sm:items-center sm:gap-4 p-3 sm:pr-4" : "p-3.5 pt-3"
+      )}>
+        {/* Texts Panel */}
+        <div className={cn("space-y-1.5 flex-1 min-w-0 w-full", isList ? "sm:space-y-1" : "")}>
+          <div className="flex justify-between items-start gap-2">
+            {note.title ? (
+              <h4 className="font-extrabold text-[12.5px] sm:text-[13px] tracking-tight text-surface-900 dark:text-surface-100 leading-tight truncate">
+                {note.title}
+              </h4>
+            ) : (
+              <span className="text-[9.5px] italic text-surface-400">Untitled Document</span>
+            )}
+
+            {/* Pin action overlay shortcut */}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onTogglePin({ ...note, isPinned: !note.isPinned });
+              }}
+              className={cn(
+                "p-1 rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-200 hover:bg-surface-50/40 dark:hover:bg-surface-900/15 cursor-pointer text-surface-450",
+                note.isPinned ? "opacity-100 text-[#7C4DFF]" : ""
+              )}
+              title="Toggle Pin"
+            >
+              <Pin size={11} className={cn(note.isPinned ? "fill-[#7C4DFF] text-[#7C4DFF]" : "")} />
+            </button>
+          </div>
+
+          {/* Checklist content vs Text Body contents */}
+          {note.todos && note.todos.length > 0 ? (
+            <div className={cn(
+              "space-y-0.5 max-h-32 overflow-y-auto scrollbar-none",
+              isList ? "grid grid-cols-1 sm:grid-cols-2 gap-x-4 max-h-24" : ""
+            )}>
+              {note.todos.map((todo) => (
+                <div 
+                  key={todo.id} 
+                  onClick={(e) => onToggleTodo(note, todo.id, e)}
+                  className="flex items-center gap-1.5 group/todo cursor-pointer py-0.5"
+                >
+                  <input 
+                    type="checkbox" 
+                    checked={todo.completed}
+                    onChange={() => {}} 
+                    className="h-2.5 w-2.5 text-violet-600 rounded border-surface-300 pointer-events-none shrink-0 cursor-pointer"
+                  />
+                  <span className={cn(
+                    "text-[10.5px] font-semibold leading-normal truncate max-w-[200px]",
+                    todo.completed ? "line-through text-surface-400 opacity-60 font-normal" : "text-surface-800 dark:text-surface-150"
+                  )}>
+                    {todo.text}
+                  </span>
+                </div>
+              ))}
             </div>
+          ) : (
+            <p className={cn(
+              "text-[10.5px] font-semibold leading-relaxed text-surface-650 dark:text-surface-200 whitespace-pre-wrap select-text",
+              isList ? "line-clamp-2" : "line-clamp-4"
+            )}>
+              {note.content}
+            </p>
           )}
 
-          {/* Padding Adjustment if Cover exists */}
-          <div className={cn("px-4 pt-4", note.imageUrl ? "pt-0" : "")}>
-            <div className="flex justify-between items-start gap-2 mb-2">
-              {note.title ? (
-                <h4 className="font-extrabold text-[13.5px] tracking-tight text-surface-900 dark:text-surface-100 leading-tight">
-                  {note.title}
-                </h4>
-              ) : (
-                <span className="text-[10px] italic text-surface-400">Untitled Task Note</span>
-              )}
-
-              {/* Pin shortcut */}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onTogglePin({ ...note, isPinned: !note.isPinned });
-                }}
-                className={cn(
-                  "p-1 rounded-full opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-200 hover:bg-surface-50/40 dark:hover:bg-surface-900/15 cursor-pointer text-surface-450",
-                  note.isPinned ? "opacity-100 text-[#7C4DFF]" : ""
-                )}
-                title="Toggle Pin"
-              >
-                <Pin size={12} className={cn(note.isPinned ? "fill-[#7C4DFF] text-[#7C4DFF]" : "")} />
-              </button>
-            </div>
-
-            {/* Note text / checklist contents */}
-            {note.todos && note.todos.length > 0 ? (
-              <div className="space-y-1 max-h-36 overflow-y-auto scrollbar-hide">
-                {note.todos.map((todo) => (
-                  <div 
-                    key={todo.id} 
-                    onClick={(e) => onToggleTodo(note, todo.id, e)}
-                    className="flex items-center gap-1.5 group/todo cursor-pointer py-0.5"
+          {/* Category Folders tags pill bar */}
+          {note.labels && note.labels.length > 0 && (
+            <div className="flex flex-wrap gap-1 pt-1.5">
+              {note.labels.map(lbl => {
+                const tagDef = labelDefs.find(def => def.name === lbl);
+                const colorConfig = tagDef ? LABEL_COLOR_CLASSES[tagDef.color] || LABEL_COLOR_CLASSES.slate : LABEL_COLOR_CLASSES.slate;
+                return (
+                  <span 
+                    key={lbl} 
+                    className={cn(
+                      "inline-flex items-center gap-1 px-1.5 py-0.25 rounded-full text-[8.5px] font-black border transition-all select-none",
+                      colorConfig.bg,
+                      colorConfig.text,
+                      colorConfig.border
+                    )}
                   >
-                    <input 
-                      type="checkbox" 
-                      checked={todo.completed}
-                      onChange={() => {}} 
-                      className="h-3 w-3 text-violet-600 rounded border-surface-300 pointer-events-none shrink-0"
-                    />
-                    <span className={cn(
-                      "text-[11px] font-semibold leading-relaxed truncate max-w-[210px]",
-                      todo.completed ? "line-through text-surface-400 opacity-60 font-normal" : "text-surface-800 dark:text-surface-150"
-                    )}>
-                      {todo.text}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[11px] font-semibold leading-relaxed text-surface-650 dark:text-surface-200 line-clamp-5 whitespace-pre-wrap select-text">
-                {note.content}
-              </p>
-            )}
-
-            {/* Tags Pills group - Color Coded! */}
-            {note.labels && note.labels.length > 0 && (
-              <div className="flex flex-wrap gap-1 pt-3">
-                {note.labels.map(lbl => {
-                  const tagDef = labelDefs.find(def => def.name === lbl);
-                  const colorConfig = tagDef ? LABEL_COLOR_CLASSES[tagDef.color] || LABEL_COLOR_CLASSES.slate : LABEL_COLOR_CLASSES.slate;
-                  return (
-                    <span 
-                      key={lbl} 
-                      className={cn(
-                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-black border transition-all select-none",
-                        colorConfig.bg,
-                        colorConfig.text,
-                        colorConfig.border
-                      )}
-                    >
-                      <span className={cn("w-1 h-1 rounded-full", colorConfig.dot)} />
-                      <span>{lbl}</span>
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                    <span className={cn("w-1 h-1 rounded-full", colorConfig.dot)} />
+                    <span>{lbl}</span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Action Toolbar - Perfectly placed at card bottom on hover */}
-        <div className="px-4 pb-3 pt-2 mt-4 border-t border-surface-200/50 dark:border-surface-700/50 flex justify-between items-center opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-all duration-200 text-surface-500 relative z-10 shrink-0">
-          <div className="flex items-center gap-1.5">
-            {/* Color trigger */}
+        {/* Toolbar of action drawer controls */}
+        <div className={cn(
+          "flex justify-between items-center transition-all duration-200 text-surface-500 relative z-10 shrink-0",
+          isList 
+            ? "border-t sm:border-t-0 sm:border-l border-surface-200/40 dark:border-surface-700/40 pt-2 sm:pt-0 sm:pl-3.5 sm:h-full flex-row sm:flex-col justify-center sm:justify-between items-center sm:items-end gap-3 mt-3.5 sm:mt-0 opacity-100" 
+            : "px-0 pb-0 pt-2 mt-3.5 border-t border-surface-200/50 dark:border-surface-700/50 opacity-0 group-hover:opacity-100 focus-within:opacity-100"
+        )}>
+          <div className={cn("flex items-center gap-1.5", isList ? "sm:flex-col sm:items-end" : "")}>
+            {/* Pick colour trigger */}
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -2420,10 +2515,10 @@ function NoteCard({
               className="p-1 hover:text-surface-900 dark:hover:text-surface-100 hover:bg-surface-50/40 dark:hover:bg-surface-900/15 rounded transition-colors cursor-pointer"
               title="Note colors"
             >
-              <Palette size={11.5} />
+              <Palette size={11} />
             </button>
 
-            {/* Label Selector trigger */}
+            {/* Pick folders category trigger */}
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -2434,10 +2529,10 @@ function NoteCard({
               className="p-1 hover:text-surface-900 dark:hover:text-surface-100 hover:bg-surface-50/40 dark:hover:bg-surface-900/15 rounded transition-colors cursor-pointer"
               title="Labels"
             >
-              <Hash size={11.5} />
+              <Hash size={11} />
             </button>
 
-            {/* Image attachment uploader trigger */}
+            {/* Cover photo setup trigger */}
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -2448,12 +2543,12 @@ function NoteCard({
               className="p-1 hover:text-surface-900 dark:hover:text-surface-100 hover:bg-surface-50/40 dark:hover:bg-surface-900/15 rounded transition-colors cursor-pointer"
               title="Cover Illustration"
             >
-              <ImageIcon size={11.5} />
+              <ImageIcon size={11} />
             </button>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            {/* Archive / Unarchive note action */}
+          <div className={cn("flex items-center gap-1 shrink-0", isList ? "sm:flex-col sm:items-end" : "")}>
+            {/* Archive / Unarchive note */}
             <button
               onClick={(e) => onToggleArchive(note, e)}
               className={cn(
@@ -2464,20 +2559,22 @@ function NoteCard({
               )}
               title={note.archived ? "Unarchive Note" : "Archive Note"}
             >
-              <Archive size={11.5} />
+              <Archive size={11} />
             </button>
 
-            {/* Hard Delete note button shortcut */}
+            {/* Safe Delete shortcut */}
             <button
               onClick={(e) => onDelete(note.id, e)}
               className="p-1 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded cursor-pointer transition-colors"
               title="Delete Record"
             >
-              <Trash2 size={11.5} />
+              <Trash2 size={11} />
             </button>
           </div>
         </div>
       </div>
+
+
 
       {/* Embedded dropdown popups targeting this Note ID */}
       {showColorPicker === note.id && (
