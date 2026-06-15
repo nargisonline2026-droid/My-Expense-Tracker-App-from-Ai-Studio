@@ -123,7 +123,12 @@ export function Budgets() {
             <div 
               key={cat.id} 
               id={`budget-card-${cat.id}`} 
-              className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all group flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100" 
+              onClick={() => {
+                setTargetCategoryId(cat.id);
+                setTargetBudgetVal(cat.budget.toString());
+                setIsModalOpen(true);
+              }}
+              className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all group flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100 cursor-pointer" 
               style={{ borderLeft: `3px solid ${cat.color}` }}
             >
               {/* Left: Indicator Category name and Essentiality badge */}
@@ -197,33 +202,14 @@ export function Budgets() {
               {/* Right Side: Budget Allowance, edit triggers, over/available tags */}
               <div className="flex items-center gap-2.5 shrink-0 text-right">
                 <div>
-                  {editingId === cat.id ? (
-                    <div className="flex items-center gap-1 bg-surface-100 dark:bg-surface-200 p-1 rounded-lg border border-surface-300 dark:border-surface-300">
-                      <input 
-                        type="number"
-                        className="w-14 bg-transparent border-none p-0 text-right text-[11px] font-bold text-surface-900 dark:text-surface-900 focus:ring-0 outline-none"
-                        value={editValue}
-                        autoFocus
-                        onChange={(e) => setEditValue(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit(cat.id)}
-                      />
-                      <button onClick={() => handleSaveEdit(cat.id)} className="p-1 bg-primary text-white rounded-md shadow-xs hover:bg-primary/90">
-                        <Check size={12} />
-                      </button>
-                    </div>
-                  ) : (
-                    <button 
-                      onClick={() => handleStartEdit(cat as any)}
-                      className="group/edit text-right flex flex-col items-end cursor-pointer"
-                    >
-                      <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest flex items-center justify-end gap-0.5 mb-0.5 group-hover/edit:text-primary transition-colors">
-                        Budget <Edit2 size={8} />
-                      </p>
-                      <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 tabular-nums tracking-tight">
-                        {formatCurrency(cat.budget, settings.currency)}
-                      </p>
-                    </button>
-                  )}
+                  <div className="text-right flex flex-col items-end">
+                    <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest mb-0.5">
+                      Budget
+                    </p>
+                    <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 tabular-nums tracking-tight">
+                      {formatCurrency(cat.budget, settings.currency)}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Over / Available indicators for larger viewports */}

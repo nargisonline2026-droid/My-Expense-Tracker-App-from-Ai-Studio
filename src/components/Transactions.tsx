@@ -619,7 +619,6 @@ export function Transactions() {
                   <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest", isCompactView ? "py-2" : "py-3")}>Author</th>
                   <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Amount</th>
                   <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Tax</th>
-                  <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-100 dark:divide-surface-800">
@@ -703,14 +702,16 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
 
   if (isCompact) {
     return (
-      <div className={cn(
-        "card-professional p-2.5 px-3 hover:shadow-md transition-all border border-surface-200 dark:border-surface-800/80 bg-white dark:bg-surface-900 flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl",
+      <div 
+        onClick={onEdit}
+        className={cn(
+        "card-professional p-2.5 px-3 hover:shadow-md transition-all border border-surface-200 dark:border-surface-800/80 bg-white dark:bg-surface-900 flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl cursor-pointer",
         isSelected ? "border-primary ring-1 ring-primary/20 bg-primary/[0.02]" : ""
       )}>
         {/* Left: Checkbox & Small Indicator icon */}
         <div className="flex items-center gap-2 shrink-0">
           <button 
-            onClick={onSelect}
+            onClick={(e) => { e.stopPropagation(); onSelect(e); }}
             className={cn(
               "p-0.5 rounded text-surface-300 hover:text-black transition-all",
               isSelected && "text-primary bg-primary/10"
@@ -761,25 +762,16 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
             </div>
           </div>
 
-          <div className="h-4 w-px bg-surface-205 dark:bg-surface-800" />
-
-          {/* Mini Quick Actions */}
-          <div className="flex items-center gap-0.5">
-            <button onClick={onEdit} className="p-1 px-1.5 text-surface-400 hover:text-black hover:bg-surface-100 rounded-md transition-all shrink-0">
-              <Edit2 size={12} />
-            </button>
-            <button onClick={onDelete} className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-md transition-all shrink-0">
-              <Trash2 size={12} />
-            </button>
-          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn(
-      "card-professional p-2.5 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl",
+    <div 
+      onClick={onEdit}
+      className={cn(
+      "card-professional p-2.5 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl cursor-pointer",
       isSelected ? "border-primary ring-1 ring-primary/20 bg-primary/[0.01]" : ""
     )}>
        <div className="flex items-start justify-between gap-2.5 mb-1.5">
@@ -830,7 +822,7 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
 
        <div className="flex items-center justify-between pt-1.5 border-t border-surface-100 dark:border-surface-850">
           <button 
-            onClick={onSelect}
+            onClick={(e) => { e.stopPropagation(); onSelect(e); }}
             className={cn(
               "flex items-center gap-1 text-[9px] font-black uppercase tracking-wider transition-all",
               isSelected ? "text-primary" : "text-surface-400"
@@ -839,15 +831,6 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
             {isSelected ? <CheckSquare size={13} /> : <Square size={13} />}
             {isSelected ? 'Selected' : 'Select'}
           </button>
-
-          <div className="flex items-center gap-0.5">
-             <button onClick={onEdit} className="p-1 px-1.5 text-surface-400 hover:text-black hover:bg-surface-100 rounded-lg transition-all">
-                <Edit2 size={12} />
-             </button>
-             <button onClick={onDelete} className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-lg transition-all">
-                <Trash2 size={12} />
-             </button>
-          </div>
        </div>
     </div>
   );
@@ -858,14 +841,16 @@ function TransactionRow({ transaction: t, settings, categories, isSelected, onSe
   const member = settings.members.find((m: any) => m.id === t.memberId);
 
   return (
-    <tr className={cn(
-      "hover:bg-surface-50 dark:hover:bg-surface-900/40 transition-all group",
+    <tr 
+      onClick={onEdit}
+      className={cn(
+      "hover:bg-surface-50 dark:hover:bg-surface-900/40 transition-all group cursor-pointer",
       isSelected && "bg-primary/[0.04] dark:bg-primary/[0.02]",
       isCompact ? "border-b border-surface-150/60 dark:border-surface-800" : "border-b border-surface-200/80 dark:border-surface-850"
     )}>
       <td className={cn("px-5", isCompact ? "py-1" : "py-1.5")}>
         <button 
-          onClick={onSelect}
+          onClick={(e) => { e.stopPropagation(); onSelect(e); }}
           className={cn(
             "p-1 rounded transition-all",
             isSelected ? "text-primary bg-primary/10" : "text-surface-200 hover:text-black dark:text-surface-700 dark:hover:text-surface-350"
@@ -918,16 +903,6 @@ function TransactionRow({ transaction: t, settings, categories, isSelected, onSe
         ) : (
           <span className="text-[10px] text-surface-300 font-medium">-</span>
         )}
-      </td>
-      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-1.5")}>
-        <div className="flex items-center justify-end gap-1">
-          <button onClick={onEdit} className="p-1 px-1.5 text-surface-400 hover:text-black dark:hover:text-white hover:bg-surface-100 dark:hover:bg-surface-800 rounded-lg transition-all">
-            <Edit2 size={13} />
-          </button>
-          <button onClick={onDelete} className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-lg transition-all">
-            <Trash2 size={13} />
-          </button>
-        </div>
       </td>
     </tr>
   );

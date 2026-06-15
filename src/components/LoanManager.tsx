@@ -31,6 +31,7 @@ export function LoanManager() {
   const [loanType, setLoanType] = useState<'LENT' | 'BORROWED'>('LENT');
   const [repaymentTarget, setRepaymentTarget] = useState<string | null>(null);
   const [repaymentAmount, setRepaymentAmount] = useState('');
+  const [editingLoanId, setEditingLoanId] = useState<string | null>(null);
   
   // High density layout & search filters (aligns with compact design request)
   const [searchTerm, setSearchTerm] = useState('');
@@ -126,18 +127,24 @@ export function LoanManager() {
 
   const handleAddLoan = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    addLoan({
-      personName: formData.get('personName') as string,
-      totalAmount: parseFloat(formData.get('totalAmount') as string),
+    const payload = {
+      personName: formPersonName,
+      totalAmount: parseFloat(formAmount),
       type: loanType,
-      date: new Date().toISOString(),
-      dueDate: formData.get('dueDate') as string,
-      isSettled: false,
-      notes: formData.get('notes') as string
-    });
+      dueDate: formDueDate,
+      notes: formNotes,
+      isSettled: false
+    };
+
+    if (editingLoanId) {
+      updateLoan(editingLoanId, payload);
+    } else {
+      addLoan({ ...payload, date: new Date().toISOString() });
+    }
+    
     setActiveTab(loanType);
     setIsAddModalOpen(false);
+    setEditingLoanId(null);
   };
 
   const handleRepayment = (e: React.FormEvent) => {
@@ -455,6 +462,7 @@ export function LoanManager() {
           setFormDueDate('');
           setFormAmount('');
           setFormNotes('');
+          setEditingLoanId(null);
           setLoanType(activeTab);
           setIsAddModalOpen(true); 
         }}
@@ -578,7 +586,6 @@ export function LoanManager() {
                   <th className={cn("px-4 text-[10px] font-black text-surface-500 uppercase tracking-widest", isCompactView ? "py-2" : "py-3")}>Notes</th>
                   <th className={cn("px-4 text-[10px] font-black text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Principal</th>
                   <th className={cn("px-4 text-[10px] font-black text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Balance</th>
-                  <th className={cn("px-4 text-[10px] font-black text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-100 dark:divide-surface-800">
@@ -587,8 +594,17 @@ export function LoanManager() {
                   return (
                     <tr 
                       key={loan.id}
+                      onClick={() => {
+                        setFormPersonName(loan.personName);
+                        setFormAmount(loan.totalAmount.toString());
+                        setFormDueDate(loan.dueDate);
+                        setFormNotes(loan.notes || '');
+                        setLoanType(loan.type);
+                        setEditingLoanId(loan.id);
+                        setIsAddModalOpen(true);
+                      }}
                       className={cn(
-                        "hover:bg-surface-5 group transition-all",
+                        "hover:bg-surface-50 group transition-all cursor-pointer",
                         loan.isSettled && "opacity-60 bg-surface-50/10 dark:bg-surface-900/5",
                         isCompactView ? "border-b border-surface-150/60 dark:border-surface-800" : "border-b border-surface-200/80 dark:border-surface-850"
                       )}
@@ -674,47 +690,6 @@ export function LoanManager() {
                           {formatCurrency(loan.remainingBalance, settings.currency)}
                         </span>
                       </td>
-
-                      {/* Quick Actions column */}
-                      <td className="px-4 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button 
-                            onClick={() => setRepaymentTarget(loan.id)}
-                            disabled={loan.isSettled || loan.remainingBalance <= 0}
-                            title="Record payment toward loan balance"
-                            className={cn(
-                              "p-1 px-2 rounded font-black text-[9px] uppercase tracking-wider transition-all select-none",
-                              loan.isSettled || loan.remainingBalance <= 0
-                                ? "text-surface-300 dark:text-surface-700 cursor-not-allowed bg-surface-100/50"
-                                : "text-primary hover:bg-primary/10 bg-primary/5 active:scale-95 cursor-pointer"
-                            )}
-                          >
-                            Repay
-                          </button>
-                          
-                          {!loan.isSettled && (
-                            <button 
-                              onClick={() => updateLoan(loan.id, { isSettled: true })}
-                              title="Set balance to zero and mark settled"
-                              className="p-1 px-2 rounded font-black text-[9px] uppercase tracking-wider text-success hover:bg-success/10 bg-success/5 active:scale-95 transition-all cursor-pointer"
-                            >
-                              Settle
-                            </button>
-                          )}
-
-                          <button 
-                            onClick={() => {
-                              if (window.confirm("Are you sure you want to delete this loan record?")) {
-                                deleteLoan(loan.id);
-                              }
-                            }}
-                            title="Delete transaction ledger entry"
-                            className="p-1 text-surface-400 hover:text-danger hover:bg-danger/5 rounded transition-all shrink-0 active:scale-90 cursor-pointer"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      </td>
                     </tr>
                   );
                 })}
@@ -730,6 +705,15 @@ export function LoanManager() {
               key={loan.id}
               loan={loan}
               settings={settings}
+              onEdit={() => {
+                setFormPersonName(loan.personName);
+                setFormAmount(loan.totalAmount.toString());
+                setFormDueDate(loan.dueDate);
+                setFormNotes(loan.notes || '');
+                setLoanType(loan.type);
+                setEditingLoanId(loan.id);
+                setIsAddModalOpen(true);
+              }}
               onRepay={() => setRepaymentTarget(loan.id)}
               onSettle={() => updateLoan(loan.id, { isSettled: true })}
               onDelete={() => {
@@ -903,7 +887,7 @@ export function LoanManager() {
                       type="submit"
                       className="flex-1 py-3.5 px-4 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-widest transition-all duration-150 bg-primary hover:bg-primary/90 active:scale-[0.98] text-white shadow-md shadow-primary/10 select-none cursor-pointer"
                     >
-                      Confirm Loan Entry
+                      {editingLoanId ? 'Confirm Update' : 'Confirm Loan Entry'}
                     </button>
                     <button 
                       type="button"
@@ -913,6 +897,22 @@ export function LoanManager() {
                       Discard
                     </button>
                   </div>
+                  
+                  {editingLoanId && (
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        if (confirm('Are you sure you want to delete this loan record?')) {
+                          deleteLoan(editingLoanId);
+                          setIsAddModalOpen(false);
+                          setEditingLoanId(null);
+                        }
+                      }}
+                      className="w-full mt-3 py-3.5 px-3 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-widest transition-all duration-150 border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 hover:border-rose-300 active:scale-[0.98] select-none cursor-pointer"
+                    >
+                      Delete Loan Entry
+                    </button>
+                  )}
                 </form>
               </div>
             </motion.div>
@@ -1002,13 +1002,15 @@ export function LoanManager() {
   );
 }
 
-function LoanCard({ loan, settings, onRepay, onSettle, onDelete, isCompact }: any) {
+function LoanCard({ loan, settings, onRepay, onSettle, onDelete, onEdit, isCompact }: any) {
   const isOverdue = new Date(loan.dueDate) < new Date() && !loan.isSettled;
 
   if (isCompact) {
     return (
-      <div className={cn(
-        "card-professional p-3 hover:shadow-md transition-all border border-surface-200 dark:border-surface-800/80 bg-white dark:bg-surface-900 flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl",
+      <div 
+        onClick={onEdit}
+        className={cn(
+        "card-professional p-3 hover:shadow-md transition-all border border-surface-200 dark:border-surface-800/80 bg-white dark:bg-surface-900 flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl cursor-pointer",
         loan.isSettled ? "opacity-60" : ""
       )}>
         {/* Left Indicator Sign */}
@@ -1057,17 +1059,11 @@ function LoanCard({ loan, settings, onRepay, onSettle, onDelete, isCompact }: an
           {/* Quick inline buttons */}
           <div className="flex items-center gap-1">
             <button 
-              onClick={onRepay} 
+              onClick={(e) => { e.stopPropagation(); onRepay(); }} 
               disabled={loan.isSettled || loan.remainingBalance <= 0}
               className="p-1 px-1.5 text-[9px] font-black uppercase text-primary hover:bg-primary/5 rounded border border-primary/20 disabled:opacity-40 shrink-0 cursor-pointer"
             >
               Pay
-            </button>
-            <button 
-              onClick={onDelete} 
-              className="p-1 text-surface-400 hover:text-danger hover:bg-danger/5 rounded transition-all shrink-0 cursor-pointer"
-            >
-              <Trash2 size={12} />
             </button>
           </div>
         </div>
@@ -1077,8 +1073,10 @@ function LoanCard({ loan, settings, onRepay, onSettle, onDelete, isCompact }: an
 
   // Standard non-compact card (still cleaner and tighter, but card based)
   return (
-    <div className={cn(
-      "card-professional p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl relative overflow-hidden",
+    <div 
+      onClick={onEdit}
+      className={cn(
+      "card-professional p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl relative overflow-hidden cursor-pointer",
       loan.isSettled ? "opacity-60" : ""
     )}>
       {/* Decorative colored glow on card top */}
@@ -1145,7 +1143,7 @@ function LoanCard({ loan, settings, onRepay, onSettle, onDelete, isCompact }: an
       <div className="flex items-center justify-between pt-2.5 border-t border-surface-100 dark:border-surface-850/40 pl-1.5">
         <div className="flex items-center gap-1">
           <button 
-            onClick={onRepay}
+            onClick={(e) => { e.stopPropagation(); onRepay(); }}
             disabled={loan.isSettled || loan.remainingBalance <= 0}
             className={cn(
               "px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-wider transition-all select-none disabled:opacity-40 cursor-pointer",
@@ -1156,20 +1154,13 @@ function LoanCard({ loan, settings, onRepay, onSettle, onDelete, isCompact }: an
           </button>
           {!loan.isSettled && (
             <button 
-              onClick={onSettle}
+              onClick={(e) => { e.stopPropagation(); onSettle(); }}
               className="px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-wider text-success hover:bg-success/10 bg-success/5 transition-all cursor-pointer"
             >
               Settle
             </button>
           )}
         </div>
-
-        <button 
-          onClick={onDelete} 
-          className="p-1 px-2 text-surface-400 hover:text-danger hover:bg-danger/5 rounded transition-all shrink-0 cursor-pointer"
-        >
-          <Trash2 size={12} />
-        </button>
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ interface TransactionModalProps {
 }
 
 export function TransactionModal({ onClose, transaction, initialData }: TransactionModalProps) {
-  const { categories, settings, addTransaction, updateTransaction, setLastUsedCurrency, tags: globalTags, addTag } = useApp();
+  const { categories, settings, addTransaction, updateTransaction, deleteTransaction, setLastUsedCurrency, tags: globalTags, addTag } = useApp();
   
   // Guarantee "Others" is always present in categories for selection
   const categoryOptions = [...categories];
@@ -316,20 +316,25 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
             </div>
 
             {/* Inline Action Buttons directly in form - Color Red and Blue as requested */}
-            <div className="flex flex-row gap-2 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2 pt-2">
               <button 
                 type="submit"
-                className="flex-1 py-2 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-150 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white shadow-sm shadow-blue-600/10 select-none"
+                className="flex-1 py-3 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-150 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white shadow-sm shadow-blue-600/10 select-none"
               >
                 {transaction ? 'Update Record' : 'Confirm Entry'}
               </button>
-              <button 
-                type="button"
-                onClick={onClose}
-                className="w-[90px] shrink-0 py-2 px-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-150 border border-rose-300 dark:border-rose-800/80 bg-rose-500/10 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white active:scale-[0.98] select-none"
-              >
-                Discard
-              </button>
+              {transaction && (
+                <button 
+                  type="button"
+                  onClick={() => {
+                    deleteTransaction(transaction.id);
+                    onClose();
+                  }}
+                  className="w-full sm:w-auto py-3 px-6 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-150 border border-rose-300 dark:border-rose-800/80 bg-rose-500/10 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white active:scale-[0.98] select-none"
+                >
+                  Delete
+                </button>
+              )}
             </div>
           </form>
         </div>

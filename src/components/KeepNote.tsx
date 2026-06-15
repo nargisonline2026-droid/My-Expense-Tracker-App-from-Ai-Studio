@@ -772,18 +772,9 @@ export function KeepNote() {
       {/* Header and Search panel */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-surface-200 dark:border-surface-800 pb-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="p-1 px-2.5 text-[9px] font-black uppercase tracking-widest text-violet-650 dark:text-violet-400 bg-violet-600/10 rounded-full border border-violet-600/20 flex items-center gap-1">
-              <Sparkles size={8} className="text-violet-600 fill-violet-600 dark:fill-violet-400" />
-              Dynamic Task Notes Workspace
-            </span>
-          </div>
           <h2 className="text-2xl md:text-3xl font-black text-surface-900 dark:text-surface-100 tracking-tight leading-tight">
             Keep Note
           </h2>
-          <p className="text-xs md:text-sm font-medium text-surface-500">
-            Design plans, upload Cover Photos, pin agendas, and color-coordinate priorities instantly in real time.
-          </p>
         </div>
 
         {/* Real-time search tools */}
@@ -1359,8 +1350,8 @@ export function KeepNote() {
               
               <div className={cn(
                 viewMode === 'grid' 
-                  ? "columns-2 sm:columns-2 md:columns-3 xl:columns-4 gap-3.5 w-full" 
-                  : "grid grid-cols-1 gap-2.5 w-full max-w-2xl mx-auto"
+                  ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 gap-4 w-full max-w-6xl mx-auto" 
+                  : "grid grid-cols-1 gap-3 w-full max-w-2xl mx-auto"
               )}>
                 {pinnedNotes.map((note) => (
                   <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-3.5" : "w-full mb-0")}>
@@ -1414,8 +1405,8 @@ export function KeepNote() {
               
               <div className={cn(
                 viewMode === 'grid' 
-                  ? "columns-2 sm:columns-2 md:columns-3 xl:columns-4 gap-3.5 w-full" 
-                  : "grid grid-cols-1 gap-2.5 w-full max-w-2xl mx-auto"
+                  ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 gap-4 w-full max-w-6xl mx-auto" 
+                  : "grid grid-cols-1 gap-3 w-full max-w-2xl mx-auto"
               )}>
                 {otherNotes.map((note) => (
                   <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-3.5" : "w-full mb-0")}>
@@ -1507,31 +1498,86 @@ export function KeepNote() {
                   </div>
                 )}
 
-                {/* Title and Pin */}
-                <div className="flex justify-between items-center gap-3">
+                {/* Title and Toolbar */}
+                <div className="flex justify-between items-center gap-3 mb-2">
                   <input 
                     type="text" 
                     value={editingNote.title}
                     onChange={(e) => setEditingNote({ ...editingNote, title: e.target.value })}
-                    className="w-full bg-transparent font-black text-base focus:outline-none focus:ring-0 select-text"
+                    className="w-full bg-transparent font-black text-xl focus:outline-none focus:ring-0 select-text tracking-tight"
                     placeholder="Title"
                   />
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0 bg-surface-50/50 dark:bg-surface-800/80 p-1 rounded-lg border border-surface-200/50 dark:border-surface-700/50 shadow-sm">
+                    {/* Convert to list layout switcher */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingNote.todos && editingNote.todos.length > 0) {
+                          const flatText = editingNote.todos.map(t => t.text).join('\n');
+                          setEditingNote({ ...editingNote, todos: [], content: flatText });
+                        } else {
+                          const items = editingNote.content.split('\n')
+                            .filter(txt => txt.trim().length > 0)
+                            .map((val, idx) => ({ id: `${idx}_${Date.now()}`, text: val.trim(), completed: false }));
+                          setEditingNote({ ...editingNote, todos: items, content: '' });
+                        }
+                      }}
+                      className={cn(
+                        "p-1.5 rounded-md transition-colors",
+                        (editingNote.todos && editingNote.todos.length > 0) ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400" : "text-surface-500 hover:text-surface-900 dark:hover:text-surface-200 hover:bg-white dark:hover:bg-surface-700"
+                      )}
+                      title="Toggle Layout List"
+                    >
+                      <CheckSquare2 size={15} />
+                    </button>
+                    <div className="w-[1px] h-4 bg-surface-200 dark:bg-surface-700 mx-0.5"></div>
+                    <button 
+                      type="button"
+                      onClick={() => {
+                        const updated = { 
+                          ...editingNote, 
+                          archived: !editingNote.archived,
+                          isPinned: editingNote.archived ? editingNote.isPinned : false
+                        };
+                        setEditingNote(updated);
+                      }}
+                      className={cn(
+                        "p-1.5 rounded-md transition-colors",
+                        editingNote.archived 
+                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" 
+                          : "text-surface-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                      )}
+                      title={editingNote.archived ? "Unarchive Note" : "Archive Note"}
+                    >
+                      <Archive size={15} />
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={() => { handleDeleteNote(editingNote.id); setEditingNote(null); }}
+                      className="p-1.5 text-surface-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-md transition-colors"
+                      title="Delete note"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                    <div className="w-[1px] h-4 bg-surface-200 dark:bg-surface-700 mx-0.5"></div>
                     <button 
                       onClick={() => setEditingNote({ ...editingNote, isPinned: !editingNote.isPinned })}
                       className={cn(
-                        "p-1.5 rounded-full transition-all duration-200",
-                        editingNote.isPinned ? "bg-[#7C4DFF]/15 text-[#7C4DFF]" : "text-surface-400 hover:text-surface-700 hover:bg-surface-100/50"
+                        "p-1.5 rounded-md transition-colors",
+                        editingNote.isPinned ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400" : "text-surface-500 hover:text-surface-900 hover:bg-white dark:hover:bg-surface-700"
                       )}
                       title="Toggle Pin"
                     >
-                      <Pin size={16} className={cn(editingNote.isPinned ? "fill-[#7C4DFF]" : "")} />
+                      <Pin size={15} className={cn(editingNote.isPinned ? "fill-current" : "")} />
                     </button>
                     <button 
-                      onClick={() => setEditingNote(null)}
-                      className="p-1.5 text-surface-400 hover:text-surface-800 hover:bg-surface-100/50 rounded-full"
+                      onClick={async () => {
+                        await updateExistingNote(editingNote);
+                        setEditingNote(null);
+                      }}
+                      className="px-3 py-1.5 text-xs font-bold bg-surface-100 hover:bg-surface-200 dark:bg-surface-700 dark:hover:bg-surface-600 text-surface-700 dark:text-surface-200 rounded-md transition-colors ml-1"
                     >
-                      <X size={16} />
+                      Update
                     </button>
                   </div>
                 </div>
@@ -1766,75 +1812,12 @@ export function KeepNote() {
                     )}
                   </div>
 
-                  {/* Convert to list layout switcher */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (editingNote.todos && editingNote.todos.length > 0) {
-                        const flatText = editingNote.todos.map(t => t.text).join('\n');
-                        setEditingNote({ ...editingNote, todos: [], content: flatText });
-                      } else {
-                        const items = editingNote.content.split('\n')
-                          .filter(txt => txt.trim().length > 0)
-                          .map((val, idx) => ({ id: `${idx}_${Date.now()}`, text: val.trim(), completed: false }));
-                        setEditingNote({ ...editingNote, todos: items, content: '' });
-                      }
-                    }}
-                    className={cn(
-                      "p-1.5 rounded-lg text-surface-500 transition-colors",
-                      (editingNote.todos && editingNote.todos.length > 0) ? "bg-violet-600/10 text-violet-600" : "hover:text-surface-900 hover:bg-surface-100/50"
-                    )}
-                    title="Toggle Layout List"
-                  >
-                    <CheckSquare2 size={14} />
-                  </button>
-
-                  {/* Archive / Unarchive note toggler */}
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      const updated = { 
-                        ...editingNote, 
-                        archived: !editingNote.archived,
-                        isPinned: editingNote.archived ? editingNote.isPinned : false
-                      };
-                      setEditingNote(updated);
-                    }}
-                    className={cn(
-                      "p-1.5 rounded-lg transition-colors",
-                      editingNote.archived 
-                        ? "text-amber-650 bg-amber-500/10 dark:text-amber-400" 
-                        : "text-surface-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/15"
-                    )}
-                    title={editingNote.archived ? "Unarchive Note" : "Archive Note"}
-                  >
-                    <Archive size={14} />
-                  </button>
-
-                  {/* Immediate delete shortcut */}
-                  <button 
-                    type="button"
-                    onClick={() => { handleDeleteNote(editingNote.id); setEditingNote(null); }}
-                    className="p-1.5 text-surface-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/15 rounded-lg transition-colors"
-                    title="Delete note"
-                  >
-                    <Trash2 size={14} />
-                  </button>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <p className="text-[9px] font-extrabold text-surface-450 mr-2">
                     Synced {new Date(editingNote.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
-                  <button 
-                    onClick={async () => {
-                      await updateExistingNote(editingNote);
-                      setEditingNote(null);
-                    }}
-                    className="px-4.5 py-2 bg-violet-600 hover:bg-violet-750 text-white font-black rounded-lg text-xs"
-                  >
-                    Close & Keep
-                  </button>
                 </div>
               </div>
             </motion.div>

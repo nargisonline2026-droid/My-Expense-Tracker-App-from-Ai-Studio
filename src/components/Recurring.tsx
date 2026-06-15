@@ -69,6 +69,7 @@ export function Recurring() {
       {isModalOpen && (
         <RecurringModal 
           item={editingItem}
+          settings={settings}
           onClose={() => {
             setIsModalOpen(false);
             setEditingItem(null);
@@ -80,6 +81,11 @@ export function Recurring() {
               addRecurring(data);
             }
           }}
+          onDelete={editingItem ? () => {
+            deleteRecurring(editingItem.id);
+            setIsModalOpen(false);
+            setEditingItem(null);
+          } : undefined}
         />
       )}
     </div>
@@ -100,7 +106,8 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
   return (
     <motion.div 
       whileHover={{ scale: 1.002, x: 2 }}
-      className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100"
+      onClick={onEdit}
+      className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100 cursor-pointer"
       style={{ 
         borderLeft: `3px solid ${
           daysUntil <= 3 ? '#FF5252' : daysUntil <= 7 ? '#eab308' : '#2962FF'
@@ -165,30 +172,12 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
             <span>{daysUntil} {daysUntil === 1 ? 'day' : 'days'} left</span>
           </div>
         </div>
-
-        <div className="flex items-center gap-1.5">
-          <button 
-            onClick={onEdit} 
-            className="p-1 px-1.5 text-surface-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all shrink-0 cursor-pointer"
-            title="Edit Subscription"
-          >
-            <Pencil size={12} />
-          </button>
-          <div className="w-px h-5 bg-surface-200 dark:bg-surface-300/20" />
-          <button 
-            onClick={onDelete} 
-            className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-md transition-all shrink-0 cursor-pointer"
-            title="Delete Subscription"
-          >
-            <Trash2 size={12} />
-          </button>
-        </div>
       </div>
     </motion.div>
   );
 }
 
-function RecurringModal({ onClose, onSave, item }: any) {
+function RecurringModal({ onClose, onSave, onDelete, item }: any) {
   const { categories, settings } = useApp();
   const [formData, setFormData] = useState({
     name: item ? item.name : '',
@@ -303,7 +292,12 @@ function RecurringModal({ onClose, onSave, item }: any) {
             </div>
           </div>
 
-          <div className="pt-4">
+          <div className="pt-4 flex flex-col gap-3">
+             {onDelete && (
+               <button type="button" onClick={onDelete} className="btn-secondary w-full py-4 text-sm font-extrabold tracking-wide !bg-rose-50 !text-rose-600 !border-rose-200 hover:!bg-rose-100">
+                 Delete Subscription
+               </button>
+             )}
              <button type="submit" className="btn-primary w-full py-4 text-sm font-extrabold tracking-wide">{item ? 'Save Recurring Adjustments' : 'Save Recurring Item'}</button>
           </div>
         </form>

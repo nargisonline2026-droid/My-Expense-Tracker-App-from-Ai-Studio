@@ -87,8 +87,9 @@ export function Categories() {
         {categories.map((cat) => (
           <motion.div 
             key={cat.id} 
+            onClick={() => handleOpenEdit(cat)}
             whileHover={{ scale: 1.002, x: 2 }}
-            className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100"
+            className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100 cursor-pointer"
             style={{ borderLeft: `3px solid ${cat.color}` }}
           >
             {/* Left: Icon & Title/Status Info */}
@@ -135,34 +136,12 @@ export function Categories() {
               </div>
             </div>
 
-            {/* Right: Assigned budget description & Quick Actions */}
-            <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-surface-200/50 dark:border-surface-300/10 sm:border-t-0 shrink-0">
-              <div className="text-left sm:text-right pr-1">
-                <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest mb-0.5 leading-none">Limit</p>
-                <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 mt-1 tabular-nums leading-none font-sans">
-                  {formatCurrency(cat.budget, settings.currency)}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <div className="h-5 w-px bg-surface-200 dark:bg-surface-300/20" />
-                <button 
-                  onClick={() => handleOpenEdit(cat)} 
-                  className="p-1 px-1.5 text-surface-400 hover:text-black dark:text-surface-400 dark:hover:text-white hover:bg-surface-100 dark:hover:bg-surface-800 rounded-md transition-all shrink-0 cursor-pointer"
-                  title="Configure"
-                >
-                  <Edit2 size={12} />
-                </button>
-                {cat.name !== 'Income' && (
-                  <button 
-                    onClick={() => deleteCategory(cat.id)} 
-                    className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-md transition-all shrink-0 cursor-pointer"
-                    title="Delete Group"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                )}
-              </div>
+            {/* Right: Assigned budget description */}
+            <div className="flex flex-col items-start sm:items-end w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-surface-200/50 dark:border-surface-300/10 sm:border-t-0 shrink-0 pr-2">
+              <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest mb-0.5 leading-none">Limit</p>
+              <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 mt-1 tabular-nums leading-none font-sans">
+                {formatCurrency(cat.budget, settings.currency)}
+              </p>
             </div>
           </motion.div>
         ))}
@@ -290,20 +269,40 @@ export function Categories() {
                   </div>
                 </div>
 
-                <div className="pt-4 flex items-center justify-between gap-4 border-t border-surface-200">
-                  <button 
-                    type="button" 
-                    onClick={() => setIsAddModalOpen(false)}
-                    className="btn-secondary flex-1 py-3"
-                  >
-                    Cancel
-                  </button>
+                <div className="pt-4 flex flex-col gap-3 border-t border-surface-200">
+                  {editingCategory && editingCategory.name !== 'Income' && (
+                    <button 
+                      type="button" 
+                      onClick={() => {
+                        deleteCategory(editingCategory.id);
+                        setIsAddModalOpen(false);
+                      }}
+                      className="btn-secondary w-full py-3 !bg-rose-50 !text-rose-600 !border-rose-200 hover:!bg-rose-100"
+                    >
+                      Delete
+                    </button>
+                  )}
                   <button 
                     type="submit" 
-                    className="btn-primary flex-1 py-3"
+                    className="btn-primary w-full py-3"
                   >
-                    {editingCategory ? 'Update' : 'Confirm'}
+                    {editingCategory ? 'Update Category' : 'Confirm Category'}
                   </button>
+                  {editingCategory && (
+                    <button 
+                      type="button" 
+                      onClick={() => {
+                        if (confirm('Are you sure you want to delete this category?')) {
+                          deleteCategory(editingCategory.id);
+                          setIsAddModalOpen(false);
+                          setEditingCategory(null);
+                        }
+                      }}
+                      className="btn-secondary w-full py-3 mt-3 !bg-rose-50 !text-rose-600 !border-rose-200 hover:!bg-rose-100"
+                    >
+                      Delete Category
+                    </button>
+                  )}
                 </div>
               </form>
             </motion.div>

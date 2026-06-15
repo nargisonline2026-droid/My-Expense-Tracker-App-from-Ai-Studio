@@ -103,6 +103,11 @@ export function Goals() {
               addGoal(data);
             }
           }}
+          onDelete={editingGoal ? () => {
+            deleteGoal(editingGoal.id);
+            setIsModalOpen(false);
+            setEditingGoal(null);
+          } : undefined}
         />
       )}
     </div>
@@ -126,7 +131,8 @@ function GoalCard({ goal, currency, onContribute, onDelete, onEdit }: any) {
   return (
     <motion.div 
       whileHover={{ scale: 1.002, x: 2 }}
-      className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100"
+      onClick={onEdit}
+      className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100 cursor-pointer"
       style={{ 
         borderLeft: `3px solid ${
           goal.type === 'savings' ? '#00C853' : goal.type === 'debt' ? '#FF5252' : '#eab308'
@@ -176,13 +182,13 @@ function GoalCard({ goal, currency, onContribute, onDelete, onEdit }: any) {
         <div className="flex items-center gap-2">
           {!isContributing ? (
             <button 
-              onClick={() => setIsContributing(true)}
+              onClick={(e) => { e.stopPropagation(); setIsContributing(true); }}
               className="py-1 px-2.5 bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 border border-surface-300 dark:border-surface-700 text-surface-800 dark:text-surface-200 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
             >
               Contribute
             </button>
           ) : (
-            <div className="flex items-center gap-1.5 animate-fadeIn">
+            <div className="flex items-center gap-1.5 animate-fadeIn" onClick={(e) => e.stopPropagation()}>
               <input 
                 type="number"
                 placeholder="Amt"
@@ -217,30 +223,12 @@ function GoalCard({ goal, currency, onContribute, onDelete, onEdit }: any) {
             </div>
           )}
         </div>
-
-        <div className="flex items-center gap-1.5">
-          <button 
-            onClick={onEdit} 
-            className="p-1 px-1.5 text-surface-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all shrink-0 cursor-pointer"
-            title="Edit Goal"
-          >
-            <Pencil size={12} />
-          </button>
-          <div className="w-px h-5 bg-surface-200 dark:bg-surface-300/20" />
-          <button 
-            onClick={onDelete} 
-            className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-md transition-all shrink-0 cursor-pointer"
-            title="Delete Goal"
-          >
-            <Trash2 size={12} />
-          </button>
-        </div>
       </div>
     </motion.div>
   );
 }
 
-function GoalModal({ onClose, onSave, goal }: any) {
+function GoalModal({ onClose, onSave, onDelete, goal }: any) {
   const [formData, setFormData] = useState({
     name: goal ? goal.name : '',
     target: goal ? goal.target.toString() : '',
@@ -377,8 +365,13 @@ function GoalModal({ onClose, onSave, goal }: any) {
             )}
           </div>
 
-          <div className="pt-4">
-             <button type="submit" className="btn-primary w-full py-4 text-sm">{goal ? 'Save Goal Modifications' : 'Create Goal Milestone'}</button>
+          <div className="pt-4 flex flex-col gap-3">
+             {onDelete && (
+               <button type="button" onClick={onDelete} className="btn-secondary w-full py-4 text-sm !bg-rose-50 !text-rose-600 !border-rose-200 hover:!bg-rose-100">
+                 Delete Goal
+               </button>
+             )}
+             <button type="submit" className="btn-primary w-full py-4 text-sm">{goal ? 'Update Goal Milestone' : 'Create Goal Milestone'}</button>
           </div>
         </form>
       </motion.div>
