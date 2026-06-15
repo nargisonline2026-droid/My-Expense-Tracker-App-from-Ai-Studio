@@ -199,7 +199,7 @@ export function TaxCalculator() {
 
           <h2 className="text-xl sm:text-2xl font-black text-surface-900 tracking-tight">Automated Tax Calculation</h2>
           <p className="text-xs font-semibold text-surface-500 max-w-xl leading-relaxed">
-            Automated tax calculation engine for Bangladeshi taxpayers and Which others Countries taxpayers match.
+            Automated tax planning and modeling engine mapped to local tax slabs, optimized investment rebates, and real-time calculation auditing.
           </p>
 
           {upcomingReminders.length > 0 && (
@@ -240,7 +240,7 @@ export function TaxCalculator() {
                     "px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border text-center cursor-pointer",
                     category === cat 
                       ? "bg-primary border-primary text-white shadow-sm" 
-                      : "bg-white dark:bg-surface-150 border-surface-200 text-surface-500 hover:border-primary/50 hover:text-primary"
+                      : "bg-white dark:bg-surface-200 border-surface-200 text-surface-500 hover:border-primary/50 hover:text-primary"
                   )}
                 >
                   {cat}
@@ -249,8 +249,8 @@ export function TaxCalculator() {
             </div>
           </div>
 
-          {/* Salary & Source Tax */}
-          <div className="space-y-3">
+          {/* Salary & Source Tax Inputs */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-[9px] font-black text-surface-500 uppercase tracking-[0.15em] px-0.5">Annual Gross Salary</label>
               <div className="relative group">
@@ -295,20 +295,53 @@ export function TaxCalculator() {
             <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Actual Investment Portfolio</label>
             <button 
               onClick={() => setIsInvestmentModalOpen(true)}
-              className="w-full card-professional p-3 flex items-center justify-between group hover:border-primary transition-all active:scale-[0.98] bg-surface-50/50 cursor-pointer"
+              className="w-full card-professional p-3 flex flex-col gap-2.5 group hover:border-primary transition-all active:scale-[0.98] bg-surface-50/50 cursor-pointer text-left"
             >
-              <div className="flex items-center gap-3 text-left">
-                <div className="w-8.5 h-8.5 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all shrink-0">
-                  <Calculator size={16} strokeWidth={2.5} />
+              <div className="flex items-center justify-between w-full">
+                <div className="flex items-center gap-3">
+                  <div className="w-8.5 h-8.5 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all shrink-0">
+                    <Calculator size={16} strokeWidth={2.5} />
+                  </div>
+                  <div>
+                     <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Current Portfolio</p>
+                     <p className="text-base font-black text-surface-900 tabular-nums">
+                       {formatCurrency(calculations.actualInvestment, settings.currency)}
+                     </p>
+                  </div>
                 </div>
-                <div>
-                   <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Current Portfolio</p>
-                   <p className="text-base font-black text-surface-900 tabular-nums">
-                     {formatCurrency(calculations.actualInvestment, settings.currency)}
-                   </p>
-                </div>
+                <Plus size={16} className="text-surface-400 group-hover:text-primary transition-colors" />
               </div>
-              <Plus size={16} className="text-surface-400 group-hover:text-primary transition-colors" />
+
+              {/* Informative miniature colorful pills of active allocations */}
+              {(parseFloat(investments.savingsCertificate) > 0 || 
+                parseFloat(investments.dps) > 0 || 
+                parseFloat(investments.lifeInsurance) > 0 || 
+                parseFloat(investments.shareMarket) > 0 || 
+                parseFloat(investments.rpf) > 0 || 
+                parseFloat(investments.others) > 0) ? (
+                <div className="flex flex-wrap gap-1 pt-2 border-t border-surface-200/40 dark:border-surface-700/40 w-full">
+                  {parseFloat(investments.savingsCertificate) > 0 && (
+                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/15">Cert: {formatCurrency(Math.min(parseFloat(investments.savingsCertificate) || 0, 500000), settings.currency)}</span>
+                  )}
+                  {parseFloat(investments.dps) > 0 && (
+                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/15">DPS: {formatCurrency(Math.min(parseFloat(investments.dps) || 0, 120000), settings.currency)}</span>
+                  )}
+                  {parseFloat(investments.lifeInsurance) > 0 && (
+                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/15">Life: {formatCurrency(parseFloat(investments.lifeInsurance) || 0, settings.currency)}</span>
+                  )}
+                  {parseFloat(investments.shareMarket) > 0 && (
+                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/15">Share: {formatCurrency(parseFloat(investments.shareMarket) || 0, settings.currency)}</span>
+                  )}
+                  {parseFloat(investments.rpf) > 0 && (
+                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/15">PF: {formatCurrency(parseFloat(investments.rpf) || 0, settings.currency)}</span>
+                  )}
+                  {parseFloat(investments.others) > 0 && (
+                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-surface-400/10 text-surface-600 dark:text-surface-300 border border-surface-300/15">Other: {formatCurrency(parseFloat(investments.others) || 0, settings.currency)}</span>
+                  )}
+                </div>
+              ) : (
+                <div className="text-[8px] italic text-surface-400 font-bold px-0.5 pt-0.5">No investments declared. Click to optimize rebate.</div>
+              )}
             </button>
           </div>
 
@@ -335,7 +368,7 @@ export function TaxCalculator() {
                     className={cn(
                       "p-2.5 rounded-xl border transition-all flex items-center justify-between group",
                       reminder.isPaid 
-                        ? "bg-surface-50 border-surface-150 opacity-60" 
+                        ? "bg-surface-50 border-surface-300 dark:border-surface-700/50 opacity-60" 
                         : "bg-surface-100 border-primary/10 hover:border-primary/20"
                     )}
                   >
@@ -450,37 +483,68 @@ export function TaxCalculator() {
               </div>
            </div>
 
-           {/* Core Metrics */}
-           <div className="card-professional p-5 space-y-5">
-              <h4 className="text-sm font-black text-surface-900 tracking-tight flex items-center gap-2">
-                <Search size={16} className="text-primary" />
-                Calculation Audit
-              </h4>
-              
-              <div className="grid grid-cols-1 gap-4">
-                <ResultRow 
-                  label="Exempted Income" 
-                  value={formatCurrency(calculations.exemptedIncome, settings.currency)}
-                  description="Automatic 1/3 or 4.5L Cap"
-                />
-                <ResultRow 
-                  label="Total Taxable Income" 
-                  value={formatCurrency(calculations.taxableIncome, settings.currency)}
-                  description="Annual Salary - Total Exemptions"
-                />
-                <ResultRow 
-                  label="Allowable Investment" 
-                  value={formatCurrency(calculations.allowableInvestment, settings.currency)}
-                  description="Max threshold for rebate generation"
-                  highlight
-                />
-                <ResultRow 
-                  label="Net Tax Liability" 
-                  value={formatCurrency(calculations.netTaxPayable, settings.currency)}
-                  description="After slabs & rebate applied"
-                />
-              </div>
-           </div>
+            {/* Core Metrics Bento */}
+            <div className="card-professional p-5 space-y-4">
+               <h4 className="text-sm font-black text-surface-900 tracking-tight flex items-center gap-2">
+                 <Search size={16} className="text-primary" />
+                 Calculation Audit
+               </h4>
+               
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-0.5">
+                 <ResultCard 
+                   label="Exempted Income" 
+                   value={formatCurrency(calculations.exemptedIncome, settings.currency)}
+                   description="1/3 Salary or 4.5L Max"
+                   icon={ShieldCheck}
+                   colorSuite={{
+                     bg: "bg-amber-500/[0.04] dark:bg-amber-500/[0.02]",
+                     text: "text-amber-600 dark:text-amber-400",
+                     iconBg: "bg-amber-500/10",
+                     iconText: "text-amber-600 dark:text-amber-400",
+                     border: "border-amber-500/15 dark:border-amber-500/5"
+                   }}
+                 />
+                 <ResultCard 
+                   label="Taxable Income" 
+                   value={formatCurrency(calculations.taxableIncome, settings.currency)}
+                   description="Salary minus Exemptions"
+                   icon={TrendingDown}
+                   colorSuite={{
+                     bg: "bg-rose-500/[0.04] dark:bg-rose-500/[0.02]",
+                     text: "text-rose-500 dark:text-rose-400",
+                     iconBg: "bg-rose-500/10",
+                     iconText: "text-rose-500 dark:text-rose-400",
+                     border: "border-rose-500/15 dark:border-rose-500/5"
+                   }}
+                 />
+                 <ResultCard 
+                   label="Allowable Limit" 
+                   value={formatCurrency(calculations.allowableInvestment, settings.currency)}
+                   description="Threshold for Rebates"
+                   icon={Sparkles}
+                   colorSuite={{
+                     bg: "bg-primary/[0.04] dark:bg-primary/[0.02]",
+                     text: "text-primary dark:text-blue-400",
+                     iconBg: "bg-primary/10",
+                     iconText: "text-primary dark:text-blue-400",
+                     border: "border-primary/15 dark:border-primary/5"
+                   }}
+                 />
+                 <ResultCard 
+                   label="Net Tax Payable" 
+                   value={formatCurrency(calculations.netTaxPayable, settings.currency)}
+                   description="After Slabs & Rebates"
+                   icon={Receipt}
+                   colorSuite={{
+                     bg: "shadow-sm bg-success/[0.04] dark:bg-success/[0.02]",
+                     text: "text-success dark:text-emerald-400",
+                     iconBg: "bg-success/10",
+                     iconText: "text-success dark:text-emerald-400",
+                     border: "border-success/15 dark:border-success/5"
+                   }}
+                 />
+               </div>
+            </div>
 
            {/* Slabs Analysis */}
            <div className="card-professional p-5 space-y-5">
@@ -540,7 +604,7 @@ export function TaxCalculator() {
               {/* Detailed Bracket Utilization Chart */}
               <div className="space-y-3">
                 <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Per-Bracket Utilization Impact</p>
-                <div className="h-[260px] w-full min-w-0">
+                <div className="h-[200px] w-full min-w-0">
                   {isMounted && (
                     <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                       <BarChart
@@ -552,8 +616,8 @@ export function TaxCalculator() {
                           rate: s.rate,
                           tax: s.tax
                         }))}
-                        margin={{ top: 5, right: 15, left: 20, bottom: 5 }}
-                        barSize={18}
+                        margin={{ top: 5, right: 15, left: 15, bottom: 5 }}
+                        barSize={14}
                       >
                         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
                         <XAxis type="number" hide />
@@ -593,16 +657,24 @@ export function TaxCalculator() {
                           }}
                         />
                         <Bar dataKey="utilized" stackId="a" radius={[0, 0, 0, 0]}>
-                          {calculations.slabBreakdown.map((entry, index) => (
-                            <Cell 
-                              key={`cell-${index}`} 
-                              fill={
-                                entry.rate === 0 ? "#94A3B8" : 
-                                entry.rate === 5 ? "#10B981" : 
-                                "#0F172A"
-                              } 
-                            />
-                          ))}
+                          {calculations.slabBreakdown.map((entry, index) => {
+                            // Dynamic color matching of horizontal segments to vertical bars
+                            const getSlabColor = (rate: number) => {
+                              if (rate === 0) return "#64748B"; // slate
+                              if (rate === 5) return "#10B981"; // emerald
+                              if (rate === 10) return "#6366F1"; // indigo
+                              if (rate === 15) return "#3B82F6"; // blue
+                              if (rate === 20) return "#8B5CF6"; // purple
+                              if (rate === 25) return "#D946EF"; // magenta
+                              return "#EF4444"; // red
+                            };
+                            return (
+                              <Cell 
+                                key={`cell-${index}`} 
+                                fill={getSlabColor(entry.rate)} 
+                              />
+                            );
+                          })}
                         </Bar>
                         <Bar dataKey="remaining" stackId="a" fill="#F1F5F9" radius={[0, 8, 8, 0]} />
                       </BarChart>
@@ -612,7 +684,7 @@ export function TaxCalculator() {
               </div>
 
               {/* Legend Summary */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-surface-150">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-surface-300 dark:border-surface-700/50">
                 <div className="space-y-0.5">
                    <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Active Brackets</p>
                    <p className="text-base font-black text-surface-900">{calculations.slabBreakdown.filter(s => s.amount > 0).length}</p>
@@ -717,7 +789,7 @@ export function TaxCalculator() {
                             </div>
                             <div className="text-right space-y-1">
                                <p className="text-[8px] font-black text-white/40 uppercase tracking-widest">Allowable Threshold</p>
-                               <p className="text-xs font-black text-primary-light tabular-nums">
+                               <p className="text-xs font-black text-blue-400 tabular-nums">
                                  {formatCurrency(calculations.allowableInvestment, settings.currency)}
                                </p>
                             </div>
@@ -739,7 +811,7 @@ export function TaxCalculator() {
                                  {calculations.actualInvestment >= calculations.allowableInvestment ? "Limit Reached" : `${((calculations.actualInvestment / calculations.allowableInvestment) * 100).toFixed(1)}% Benchmark`}
                                </span>
                                {calculations.actualInvestment < calculations.allowableInvestment && (
-                                 <span className="text-primary-light">Cap: {formatCurrency(calculations.allowableInvestment - calculations.actualInvestment, settings.currency)}</span>
+                                 <span className="text-blue-400">Cap: {formatCurrency(calculations.allowableInvestment - calculations.actualInvestment, settings.currency)}</span>
                                )}
                             </div>
                          </div>
@@ -863,6 +935,45 @@ export function TaxCalculator() {
   );
 }
 
+function ResultCard({ 
+  label, 
+  value, 
+  description, 
+  icon: IconComponent, 
+  colorSuite 
+}: { 
+  label: string; 
+  value: string; 
+  description?: string; 
+  icon: React.ComponentType<{ size?: number; className?: string }>; 
+  colorSuite: { bg: string; text: string; iconBg: string; iconText: string; border: string } 
+}) {
+  return (
+    <div className={cn(
+      "p-3.5 rounded-xl border flex flex-col justify-between transition-all hover:shadow-md cursor-pointer group/card",
+      colorSuite.bg,
+      colorSuite.border
+    )}>
+      <div className="flex items-center justify-between gap-2.5 mb-2.5">
+        <div className={cn("p-1.5 rounded-lg shrink-0 transition-colors", colorSuite.iconBg, colorSuite.iconText)}>
+          <IconComponent size={14} className="group-hover/card:scale-110 transition-transform" />
+        </div>
+        {description && (
+          <span className="text-[9px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest text-right truncate max-w-[120px]">
+            {description}
+          </span>
+        )}
+      </div>
+      <div>
+         <p className="text-[9px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest leading-none mb-1">{label}</p>
+         <p className={cn("text-lg sm:text-xl font-black tabular-nums tracking-tight leading-none", colorSuite.text)}>
+           {value}
+         </p>
+      </div>
+    </div>
+  );
+}
+
 function ResultRow({ label, value, description, highlight }: { label: string; value: string; description?: string; highlight?: boolean }) {
   return (
     <div className="flex justify-between items-center group/row py-2">
@@ -880,58 +991,154 @@ function ResultRow({ label, value, description, highlight }: { label: string; va
   );
 }
 
-function InvestmentInput({ label, value, onChange, cap, max }: { label: string; value: string; onChange: (v: string) => void; cap?: string; max?: number }) {
+function InvestmentInput({ 
+  label, 
+  value, 
+  onChange, 
+  cap, 
+  max 
+}: { 
+  label: string; 
+  value: string; 
+  onChange: (v: string) => void; 
+  cap?: string; 
+  max?: number 
+}) {
   const { settings } = useApp();
   const numericValue = parseFloat(value) || 0;
   const sliderMax = max || 1000000;
   
+  // Custom colorful visual identity for each investment type
+  const config = useMemo(() => {
+    const l = label.toLowerCase();
+    if (l.includes("savings")) {
+      return { icon: TrendingUp, color: "text-amber-600 dark:text-amber-400", progressBg: "bg-amber-500", badgeBg: "bg-amber-500/10", hoverBorder: "hover:border-amber-500/35" };
+    }
+    if (l.includes("insurance")) {
+      return { icon: ShieldCheck, color: "text-rose-600 dark:text-rose-400", progressBg: "bg-rose-500", badgeBg: "bg-rose-500/10", hoverBorder: "hover:border-rose-500/35" };
+    }
+    if (l.includes("dps") || l.includes("pension")) {
+      return { icon: Clock, color: "text-indigo-600 dark:text-indigo-400", progressBg: "bg-indigo-500", badgeBg: "bg-[#7C4DFF]/10", hoverBorder: "hover:border-[#7C4DFF]/35" };
+    }
+    if (l.includes("share") || l.includes("market") || l.includes("stock")) {
+      return { icon: Sparkles, color: "text-purple-600 dark:text-purple-400", progressBg: "bg-purple-500", badgeBg: "bg-purple-500/10", hoverBorder: "hover:border-purple-500/35" };
+    }
+    if (l.includes("pf") || l.includes("provident")) {
+      return { icon: FileText, color: "text-blue-600 dark:text-blue-400", progressBg: "bg-blue-500", badgeBg: "bg-blue-500/10", hoverBorder: "hover:border-blue-500/35" };
+    }
+    return { icon: Calculator, color: "text-surface-600", progressBg: "bg-primary", badgeBg: "bg-surface-200/50", hoverBorder: "hover:border-primary/30" };
+  }, [label]);
+
+  const IconComponent = config.icon;
+
   return (
-    <div className="space-y-4 p-6 bg-surface-50/50 rounded-[32px] border border-surface-100 group hover:border-primary/30 transition-all">
-       <div className="flex justify-between items-baseline px-1">
-          <div className="space-y-0.5">
-            <label className="text-[10px] font-black text-surface-500 uppercase tracking-widest">{label}</label>
-            {cap && <p className="text-[9px] font-bold text-danger uppercase tracking-tight">{cap}</p>}
+    <div className={cn(
+      "space-y-3 p-3.5 bg-white dark:bg-surface-200 border border-surface-300 dark:border-surface-700/50 rounded-2xl group transition-all shrink-0 shadow-sm",
+      config.hoverBorder
+    )}>
+       <div className="flex justify-between items-center px-0.5">
+          <div className="flex items-center gap-2 min-w-0">
+             <div className={cn("p-1.5 rounded-lg shrink-0", config.badgeBg, config.color)}>
+                <IconComponent size={13} className="shrink-0" />
+             </div>
+             <div className="space-y-0.5 min-w-0">
+                <label className="text-[10px] font-black text-surface-800 dark:text-surface-200 uppercase tracking-wide truncate block">{label}</label>
+                {cap && <p className="text-[8px] font-bold text-danger uppercase tracking-tight leading-none">{cap}</p>}
+             </div>
           </div>
-          <span className="text-xl font-black text-surface-900 tabular-nums">
+          <span className="text-xs font-black text-surface-900 dark:text-surface-100 truncate shrink-0 tabular-nums">
             {formatCurrency(numericValue, settings.currency)}
           </span>
        </div>
        
-       <div className="space-y-4">
-         <div className="relative h-2 bg-surface-200 rounded-full overflow-hidden">
-            <motion.div 
-              initial={{ width: 0 }}
-              animate={{ width: `${Math.min(100, (numericValue / sliderMax) * 100)}%` }}
-              className={cn(
-                "h-full rounded-full transition-all duration-300",
-                numericValue >= sliderMax && max ? "bg-danger" : "bg-primary"
-              )}
-            />
-            <input 
-              type="range"
-              min="0"
-              max={sliderMax}
-              step="1000"
-              value={numericValue}
-              onChange={(e) => onChange(e.target.value)}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-            />
+       <div className="space-y-3">
+         {/* Custom Colorful Percentage Micro Slider Meter */}
+         <div className="space-y-1">
+           <div className="relative h-1.5 bg-surface-200 dark:bg-surface-300 rounded-full overflow-hidden">
+              <motion.div 
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.min(100, (numericValue / sliderMax) * 100)}%` }}
+                className={cn(
+                  "h-full rounded-full transition-all duration-300 shadow-sm",
+                  numericValue >= sliderMax && max ? "bg-danger" : config.progressBg
+                )}
+              />
+              <input 
+                type="range"
+                min="0"
+                max={sliderMax}
+                step="1000"
+                value={numericValue}
+                onChange={(e) => onChange(e.target.value)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              />
+           </div>
+           <div className="flex justify-between items-center text-[7.5px] font-bold text-surface-400 px-0.5 uppercase tracking-wider">
+             <span>Min: 0</span>
+             <span>Max: {formatCurrency(sliderMax, settings.currency)}</span>
+           </div>
          </div>
          
+         {/* Direct Input Field Overlay */}
          <div className="relative group/input">
             <div className={cn(
-              "absolute inset-y-0 left-5 flex items-center text-surface-400 group-focus-within/input:text-primary transition-all duration-300 pointer-events-none",
-              value ? "opacity-0 translate-x-2" : "opacity-100"
+              "absolute inset-y-0 left-3 flex items-center text-surface-400 transition-all duration-300 pointer-events-none",
+              value ? "opacity-0 translate-x-1.5" : "opacity-100"
             )}>
-              <span className="font-black text-xs">{getCurrencySymbol(settings.currency)}</span>
+              <span className="font-extrabold text-[10px]">{getCurrencySymbol(settings.currency)}</span>
             </div>
             <input 
               type="number"
               value={value}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="Enter amount manual..."
-              className="w-full pl-5 pr-6 py-3 bg-white border-2 border-surface-100 rounded-2xl text-sm font-bold text-surface-900 focus:border-primary focus:ring-0 transition-all placeholder:text-surface-200"
+              placeholder="Enter manual amount..."
+              className="w-full pl-6 pr-4 py-1.5 bg-surface-50 dark:bg-surface-100 border border-surface-300 dark:border-surface-700/50 rounded-lg text-xs font-bold text-surface-900 dark:text-surface-100 focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none placeholder:text-surface-400 dark:placeholder:text-surface-500"
             />
+         </div>
+
+         {/* Precision Quick Action Buttons panel */}
+         <div className="flex flex-wrap items-center gap-1 pt-0.5">
+           <button 
+             type="button"
+             onClick={() => onChange('')} 
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-400 bg-surface-200/50 hover:bg-danger/10 hover:text-danger rounded transition-all cursor-pointer select-none"
+           >
+             Clear
+           </button>
+           <button 
+             type="button"
+             onClick={() => {
+               const val = numericValue + 10000;
+               onChange((max ? Math.min(max, val) : val).toString());
+             }} 
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 dark:text-surface-300 bg-surface-200/50 hover:bg-primary/10 hover:text-primary rounded transition-all cursor-pointer select-none"
+           >
+             +10K
+           </button>
+           <button 
+             type="button"
+             onClick={() => {
+               const val = numericValue + 50000;
+               onChange((max ? Math.min(max, val) : val).toString());
+             }} 
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 dark:text-surface-300 bg-surface-200/50 hover:bg-primary/10 hover:text-primary rounded transition-all cursor-pointer select-none"
+           >
+             +50K
+           </button>
+           {max && (
+             <button 
+               type="button"
+               onClick={() => onChange(max.toString())} 
+               className={cn(
+                 "px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider rounded transition-all cursor-pointer select-none",
+                 numericValue >= max 
+                   ? "bg-success/20 text-success font-black" 
+                   : "bg-primary/10 text-primary hover:bg-primary hover:text-white"
+               )}
+             >
+               Max Cap
+             </button>
+           )}
          </div>
        </div>
     </div>

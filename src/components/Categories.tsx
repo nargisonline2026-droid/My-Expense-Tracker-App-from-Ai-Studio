@@ -82,71 +82,87 @@ export function Categories() {
         </div>
       </div>
 
-      {/* Grid of Categories cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Minimized Category List (Highly Responsive) */}
+      <div className="flex flex-col gap-2.5">
         {categories.map((cat) => (
           <motion.div 
             key={cat.id} 
-            whileHover={{ y: -4 }}
-            className="card-professional p-4 sm:p-6 md:!p-8 flex flex-col justify-between group transition-all relative overflow-hidden"
+            whileHover={{ scale: 1.002, x: 2 }}
+            className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100"
+            style={{ borderLeft: `3px solid ${cat.color}` }}
           >
-            <div 
-              className="absolute top-0 left-0 w-full h-[6px]"
-              style={{ backgroundColor: cat.color }}
-            />
-            
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-4">
-                <div 
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-white shadow-md transition-all group-hover:scale-105"
-                  style={{ backgroundColor: cat.color, boxShadow: `0 8px 20px -6px ${cat.color}80` }}
-                >
-                  <Tag size={20} />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-surface-900 text-lg tracking-tight leading-none">{cat.name}</h3>
-                  <span className={cn(
-                    "text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border inline-block mt-2",
-                    cat.isEssential 
-                      ? "bg-surface-900 text-surface-50 border-surface-900" 
-                      : "bg-surface-200 text-surface-600 border-surface-300"
-                  )}>
-                    {cat.isEssential ? 'Essential (Fixed)' : 'Variable'}
+            {/* Left: Icon & Title/Status Info */}
+            <div className="flex items-center gap-2.5 w-full sm:w-auto pl-0.5">
+              <div 
+                className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-white shadow-sm shrink-0 transition-transform hover:scale-105"
+                style={{ backgroundColor: cat.color }}
+              >
+                <Tag size={12} />
+              </div>
+              <div className="min-w-0 flex-1 sm:flex-initial">
+                <h3 className="font-extrabold text-surface-900 dark:text-surface-900 text-[11px] sm:text-xs tracking-tight leading-none truncate">
+                  {cat.name}
+                </h3>
+                <span className={cn(
+                  "text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border inline-block mt-1 leading-none origin-left scale-90",
+                  cat.isEssential 
+                    ? "bg-surface-900 text-white border-surface-900 dark:bg-surface-800 dark:text-surface-100 dark:border-surface-700" 
+                    : "bg-surface-100 text-surface-500 border-surface-300 dark:bg-surface-800 dark:text-surface-200 dark:border-surface-700"
+                )}>
+                  {cat.isEssential ? 'Fixed' : 'Variable'}
+                </span>
+              </div>
+            </div>
+
+            {/* Center: Budget Limit progress display (visible on sm+) */}
+            <div className="hidden sm:flex flex-1 justify-center max-w-sm px-6">
+              <div className="w-full space-y-1.5 text-left">
+                <div className="flex justify-between items-baseline text-[9px] font-bold text-surface-500 dark:text-surface-400 uppercase tracking-wider leading-none">
+                  <span>Assigned Bounds</span>
+                  <span className="tabular-nums text-surface-900 dark:text-surface-900 font-extrabold text-xs">
+                    {formatCurrency(cat.budget, settings.currency)}
                   </span>
                 </div>
+                <div className="h-1 bg-surface-200/50 dark:bg-surface-200 rounded-full overflow-hidden">
+                  <div 
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{ 
+                      backgroundColor: cat.color,
+                      width: `${cat.budget > 0 ? 100 : 0}%`
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Assigned budget description & Quick Actions */}
+            <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-surface-200/50 dark:border-surface-300/10 sm:border-t-0 shrink-0">
+              <div className="text-left sm:text-right pr-1">
+                <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest mb-0.5 leading-none">Limit</p>
+                <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 mt-1 tabular-nums leading-none font-sans">
+                  {formatCurrency(cat.budget, settings.currency)}
+                </p>
               </div>
 
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex items-center gap-1.5">
+                <div className="h-5 w-px bg-surface-200 dark:bg-surface-300/20" />
                 <button 
                   onClick={() => handleOpenEdit(cat)} 
-                  className="p-2 text-surface-500 hover:text-primary hover:bg-primary/5 rounded-xl transition-all"
+                  className="p-1 px-1.5 text-surface-400 hover:text-black dark:text-surface-400 dark:hover:text-white hover:bg-surface-100 dark:hover:bg-surface-800 rounded-md transition-all shrink-0 cursor-pointer"
                   title="Configure"
                 >
-                  <Edit2 size={16} />
+                  <Edit2 size={12} />
                 </button>
                 {cat.name !== 'Income' && (
                   <button 
                     onClick={() => deleteCategory(cat.id)} 
-                    className="p-2 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-xl transition-all"
+                    className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-md transition-all shrink-0 cursor-pointer"
                     title="Delete Group"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={12} />
                   </button>
                 )}
               </div>
-            </div>
-
-            <div className="mt-8 pt-6 border-t border-surface-200 flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-bold text-surface-400 uppercase tracking-wider mb-1">Assigned Limit</p>
-                <p className="text-xl font-black text-surface-900 tabular-nums">
-                  {formatCurrency(cat.budget, settings.currency)}
-                </p>
-              </div>
-              <div 
-                className="w-2.5 h-2.5 rounded-full animate-pulse"
-                style={{ backgroundColor: cat.color, boxShadow: `0 0 10px ${cat.color}` }}
-              />
             </div>
           </motion.div>
         ))}

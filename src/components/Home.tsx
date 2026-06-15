@@ -703,9 +703,6 @@ export function Home() {
               </div>
               <h3 className="font-extrabold text-surface-900 text-lg tracking-tight">Category Report</h3>
             </div>
-            <div className="flex flex-col md:items-end font-mono">
-              <span className="text-lg font-black text-danger mt-1">-{formatCurrency(totalExpenses, settings.currency)}</span>
-            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">

@@ -57,8 +57,7 @@ export function Budgets() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 card-professional">
         <div className="space-y-4 flex-1">
           <div className="space-y-1">
-            <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Financial Constraints</h2>
-            <p className="text-[11px] font-semibold text-surface-500 uppercase tracking-wider">Analysis of categorized spending relative to defined operational limits</p>
+            <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Financial Budgets</h2>
           </div>
           <div className="flex items-center gap-4">
              <div className={cn(
@@ -108,119 +107,146 @@ export function Budgets() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="flex flex-col gap-2.5 w-full">
         {budgetData.length === 0 ? (
-          <div className="col-span-full py-20 text-center space-y-4 bg-surface-200 rounded-3xl border border-dashed border-surface-300">
-             <div className="w-16 h-16 bg-surface-100 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
-                <Edit2 size={24} className="text-surface-300" />
+          <div className="py-20 text-center space-y-4 bg-surface-200 dark:bg-surface-800/35 rounded-3xl border border-dashed border-surface-300 dark:border-surface-750">
+             <div className="w-16 h-16 bg-surface-100 dark:bg-surface-850 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
+                <Edit2 size={24} className="text-surface-300 dark:text-surface-600" />
              </div>
              <div>
-                <p className="font-bold text-surface-900 text-xl tracking-tight">No Budgets Defined</p>
+                <p className="font-bold text-surface-900 dark:text-surface-100 text-xl tracking-tight">No Budgets Defined</p>
                 <p className="text-sm text-surface-500 max-w-sm mx-auto mt-1 font-medium">Configure category spending limits to track and optimize your financial flow.</p>
              </div>
           </div>
         ) : (
           budgetData.map((cat) => (
-            <div key={cat.id} id={`budget-card-${cat.id}`} className="card-professional p-4 sm:p-6 md:!p-8 transition-all hover:shadow-xl group" style={{ borderTop: `4px solid ${cat.color}` }}>
-              <div className="flex items-center justify-between mb-4 sm:mb-6">
-                <div className="flex items-center gap-4">
-                   <div className="w-12 h-12 rounded-xl text-white flex items-center justify-center shadow-sm transition-transform group-hover:scale-105" style={{ backgroundColor: cat.color }}>
-                     <TrendingUp size={24} />
-                   </div>
-                   <div className="space-y-1">
-                     <h3 className="font-bold text-surface-900 text-lg tracking-tight leading-none">{cat.name}</h3>
-                     <span className={cn(
-                       "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border",
-                       cat.isEssential 
-                         ? "bg-surface-900 text-surface-50 border-surface-900" 
-                         : "bg-surface-200 text-surface-500 border-surface-300"
-                     )}>
-                       {cat.isEssential ? 'Fixed' : 'Variable'}
-                     </span>
-                   </div>
+            <div 
+              key={cat.id} 
+              id={`budget-card-${cat.id}`} 
+              className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all group flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100" 
+              style={{ borderLeft: `3px solid ${cat.color}` }}
+            >
+              {/* Left: Indicator Category name and Essentiality badge */}
+              <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+                <div 
+                  className="w-7 h-7 rounded-lg text-white flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105" 
+                  style={{ backgroundColor: cat.color }}
+                >
+                  <TrendingUp size={13} />
                 </div>
-                
-                <div className="text-right">
+                <div className="space-y-0.5 truncate max-w-[100px] xs:max-w-[120px] sm:max-w-xs">
+                  <h3 className="font-extrabold text-surface-900 dark:text-surface-900 text-[11px] sm:text-xs tracking-tight leading-none truncate">
+                    {cat.name}
+                  </h3>
+                  <span className={cn(
+                    "text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border inline-block leading-none scale-90 origin-left",
+                    cat.isEssential 
+                      ? "bg-surface-900 text-surface-50 border-surface-900 dark:bg-surface-800 dark:text-surface-100 dark:border-surface-700" 
+                      : "bg-surface-100 dark:bg-surface-200 text-surface-500 dark:text-surface-600 border-surface-300 dark:border-surface-300"
+                  )}>
+                    {cat.isEssential ? 'Fixed' : 'Variable'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Center: Progress & Spent Indicators (hidden on mobile, shown on tablet/desktop) */}
+              <div className="flex-1 min-w-0 mx-2 hidden sm:flex flex-col gap-1.5">
+                <div className="flex justify-between items-baseline">
+                  <span className="text-surface-500 dark:text-surface-400 font-bold text-[9px] uppercase tracking-wider leading-none">
+                    Spent: <span className="text-surface-900 dark:text-surface-900 font-extrabold">{formatCurrency(cat.spent, settings.currency)}</span>
+                  </span>
+                  <span className={cn(
+                    "font-black text-[9px] tabular-nums leading-none",
+                    cat.progress >= 90 ? "text-rose-600 dark:text-rose-400" : cat.progress >= 70 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+                  )}>
+                    {cat.progress.toFixed(0)}%
+                  </span>
+                </div>
+                <div className="h-1.5 bg-surface-200/50 dark:bg-surface-200 rounded-full overflow-hidden relative">
+                  <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min(cat.progress, 100)}%` }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    className={cn(
+                      "h-full rounded-full transition-all duration-300 bg-gradient-to-r", 
+                      cat.progress >= 90 ? "from-rose-500 to-rose-600" : 
+                      cat.progress >= 70 ? "from-amber-400 to-amber-500" : 
+                      "from-emerald-400 to-emerald-500"
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* Mobile visual simplified budget progress bar (only displays on smaller screens under sm) */}
+              <div className="sm:hidden flex flex-col items-end justify-center shrink-0 min-w-[55px]">
+                <span className={cn(
+                  "font-black text-[9px] tabular-nums px-1.5 py-0.5 rounded border leading-none",
+                  cat.progress >= 90 
+                    ? "bg-rose-500/10 text-rose-600 border-rose-500/20 dark:text-rose-400 dark:border-rose-500/10" 
+                    : cat.progress >= 70 
+                      ? "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400 dark:border-amber-500/10" 
+                      : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/10"
+                )}>
+                  {cat.progress.toFixed(0)}%
+                </span>
+                <span className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase mt-0.5 tracking-wider">
+                  Spent
+                </span>
+              </div>
+
+              {/* Right Side: Budget Allowance, edit triggers, over/available tags */}
+              <div className="flex items-center gap-2.5 shrink-0 text-right">
+                <div>
                   {editingId === cat.id ? (
-                    <div className="flex items-center gap-2 bg-surface-200 p-1.5 rounded-lg border border-surface-300">
+                    <div className="flex items-center gap-1 bg-surface-100 dark:bg-surface-200 p-1 rounded-lg border border-surface-300 dark:border-surface-300">
                       <input 
                         type="number"
-                        className="w-20 bg-transparent border-none p-0 text-right text-xs font-bold text-surface-900 focus:ring-0 outline-none"
+                        className="w-14 bg-transparent border-none p-0 text-right text-[11px] font-bold text-surface-900 dark:text-surface-900 focus:ring-0 outline-none"
                         value={editValue}
                         autoFocus
                         onChange={(e) => setEditValue(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleSaveEdit(cat.id)}
                       />
-                      <button onClick={() => handleSaveEdit(cat.id)} className="p-1.5 bg-primary text-white rounded-md shadow-sm hover:bg-primary/90">
-                        <Check size={14} />
+                      <button onClick={() => handleSaveEdit(cat.id)} className="p-1 bg-primary text-white rounded-md shadow-xs hover:bg-primary/90">
+                        <Check size={12} />
                       </button>
                     </div>
                   ) : (
                     <button 
                       onClick={() => handleStartEdit(cat as any)}
-                      className="group/edit text-right"
+                      className="group/edit text-right flex flex-col items-end cursor-pointer"
                     >
-                      <p className="text-[10px] font-bold text-surface-400 uppercase tracking-wider flex items-center justify-end gap-1 mb-1 group-hover/edit:text-primary">
+                      <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest flex items-center justify-end gap-0.5 mb-0.5 group-hover/edit:text-primary transition-colors">
                         Budget <Edit2 size={8} />
                       </p>
-                      <p className="text-lg font-bold text-surface-900 tabular-nums tracking-tight">
+                      <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 tabular-nums tracking-tight">
                         {formatCurrency(cat.budget, settings.currency)}
                       </p>
                     </button>
                   )}
                 </div>
-              </div>
 
-              <div className="space-y-6">
-                <div className="flex justify-between items-end">
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-bold text-surface-400 uppercase tracking-wider">Actually Spent</p>
-                    <p className="text-2xl font-bold text-surface-900 tabular-nums tracking-tight">
-                      {formatCurrency(cat.spent, settings.currency)}
-                    </p>
-                  </div>
-                  <div className="text-right flex flex-col items-end gap-2">
-                    <span className={cn(
-                      "text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border",
-                      cat.progress >= 90 
-                        ? "bg-rose-500/10 text-rose-600 border-rose-500/20" 
-                        : cat.progress >= 70 
-                          ? "bg-amber-500/10 text-amber-600 border-amber-500/20" 
-                          : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                    )}>
-                      {cat.progress.toFixed(0)}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="h-2.5 bg-surface-200/50 rounded-full overflow-hidden relative border border-surface-100">
-                  <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(cat.progress, 100)}%` }}
-                    transition={{ duration: 1, ease: "easeOut" }}
-                    className={cn(
-                      "h-full rounded-full transition-all duration-500 bg-gradient-to-r", 
-                      cat.progress >= 90 ? "from-rose-500 via-rose-600 to-rose-700" : 
-                      cat.progress >= 70 ? "from-amber-400 via-amber-500 to-amber-600" : 
-                      "from-emerald-400 via-emerald-500 to-emerald-600"
-                    )}
-                  />
-                </div>
-                
-                <div className="pt-4 border-t border-surface-100">
-                   {cat.spent > cat.budget && cat.budget > 0 ? (
-                     <div className="flex items-center gap-2 text-danger">
-                        <X size={12} strokeWidth={3} />
-                        <p className="text-[10px] font-bold uppercase tracking-wider">Over by {formatCurrency(cat.spent - cat.budget, settings.currency)}</p>
-                     </div>
-                   ) : (
-                     <div className="flex items-center gap-2 text-success">
-                        <Check size={12} strokeWidth={3} />
-                        <p className="text-[10px] font-bold uppercase tracking-wider">
-                          {cat.budget > 0 ? `${formatCurrency(cat.budget - cat.spent, settings.currency)} Available` : 'Limit Undefined'}
-                        </p>
-                     </div>
-                   )}
+                {/* Over / Available indicators for larger viewports */}
+                <div className="hidden md:block pl-3 border-l border-surface-200/50 dark:border-surface-300 min-w-[125px] text-left">
+                  {cat.spent > cat.budget && cat.budget > 0 ? (
+                    <div className="flex items-center gap-1.5 text-danger font-black">
+                       <X size={10} strokeWidth={3} />
+                       <div className="space-y-0.5">
+                         <p className="text-[8px] uppercase tracking-wider text-surface-400 dark:text-surface-500">Over Budget</p>
+                         <p className="text-[10px] tabular-nums text-danger/90 dark:text-danger/80 whitespace-nowrap">{formatCurrency(cat.spent - cat.budget, settings.currency)}</p>
+                       </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 text-success font-black">
+                       <Check size={10} strokeWidth={3} />
+                       <div className="space-y-0.5">
+                         <p className="text-[8px] uppercase tracking-wider text-surface-400 dark:text-surface-500">Available</p>
+                         <p className="text-[10px] tabular-nums text-success/90 dark:text-success/80 whitespace-nowrap">
+                           {cat.budget > 0 ? formatCurrency(cat.budget - cat.spent, settings.currency) : 'Unlimited'}
+                         </p>
+                       </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

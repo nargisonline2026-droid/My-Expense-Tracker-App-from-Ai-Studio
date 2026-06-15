@@ -1103,7 +1103,7 @@ export function KeepNote() {
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-surface-100 hover:bg-surface-200 dark:bg-surface-700 dark:hover:bg-surface-650 rounded-lg text-xs font-bold text-surface-700 dark:text-surface-200 transition-colors"
+                            className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-surface-100 hover:bg-surface-200 dark:bg-surface-200 dark:hover:bg-surface-300 rounded-lg text-xs font-bold text-surface-700 dark:text-surface-700 transition-colors"
                           >
                             <Upload size={13} />
                             Upload Cover Photo
@@ -1257,7 +1257,7 @@ export function KeepNote() {
           <button 
             type="button"
             onClick={() => setIsManageLabelsOpen(true)}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold bg-surface-100 dark:bg-surface-800 border border-surface-250 dark:border-surface-700 text-surface-650 dark:text-surface-350 hover:bg-surface-150 transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold bg-surface-100 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-400 hover:bg-surface-200 transition-colors cursor-pointer"
             title="Manage custom labels"
           >
             <Edit3 size={11} className="text-violet-500" />
@@ -1359,11 +1359,11 @@ export function KeepNote() {
               
               <div className={cn(
                 viewMode === 'grid' 
-                  ? "columns-1 sm:columns-2 lg:columns-3 gap-4 w-full" 
-                  : "grid grid-cols-1 gap-4 w-full max-w-2xl mx-auto"
+                  ? "columns-2 sm:columns-2 md:columns-3 xl:columns-4 gap-3.5 w-full" 
+                  : "grid grid-cols-1 gap-2.5 w-full max-w-2xl mx-auto"
               )}>
                 {pinnedNotes.map((note) => (
-                  <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-4" : "w-full mb-0")}>
+                  <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-3.5" : "w-full mb-0")}>
                     <NoteCard 
                       key={note.id} 
                       note={note} 
@@ -1414,11 +1414,11 @@ export function KeepNote() {
               
               <div className={cn(
                 viewMode === 'grid' 
-                  ? "columns-1 sm:columns-2 lg:columns-3 gap-4 w-full" 
-                  : "grid grid-cols-1 gap-4 w-full max-w-2xl mx-auto"
+                  ? "columns-2 sm:columns-2 md:columns-3 xl:columns-4 gap-3.5 w-full" 
+                  : "grid grid-cols-1 gap-2.5 w-full max-w-2xl mx-auto"
               )}>
                 {otherNotes.map((note) => (
-                  <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-4" : "w-full mb-0")}>
+                  <div key={note.id} className={cn(viewMode === 'grid' ? "break-inside-avoid mb-3.5" : "w-full mb-0")}>
                     <NoteCard 
                       key={note.id} 
                       note={note} 
@@ -1480,7 +1480,7 @@ export function KeepNote() {
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, 'edit')}
               className={cn(
-                "w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-surface-205 dark:border-surface-700/50 p-6 flex flex-col justify-between relative",
+                "w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-surface-200 dark:border-surface-700/50 p-6 flex flex-col justify-between relative",
                 NOTE_COLORS.find(c => c.value === editingNote.color)?.bg
               )}
             >
@@ -1699,12 +1699,12 @@ export function KeepNote() {
                     </button>
                     
                     {showImagePicker === editingNote.id && (
-                      <div className="absolute bottom-full left-0 mb-2 p-3 bg-white dark:bg-surface-850 rounded-xl shadow-2xl border border-surface-250 dark:border-surface-750 w-64 z-30 space-y-3">
-                        <p className="text-[10px] font-extrabold uppercase text-surface-500 tracking-wider">Choose Cover Cover</p>
+                      <div className="absolute bottom-full left-0 mb-2 p-3 bg-white dark:bg-surface-200 rounded-xl shadow-2xl border border-surface-200 dark:border-surface-800 w-64 z-30 space-y-3">
+                        <p className="text-[10px] font-extrabold uppercase text-surface-500 tracking-wider">Choose Cover</p>
                         <button
                           type="button"
                           onClick={() => modalFileInputRef.current?.click()}
-                          className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-surface-100 hover:bg-surface-205 dark:bg-surface-700 dark:hover:bg-surface-650 rounded-lg text-xs font-bold transition-colors"
+                          className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-surface-100 hover:bg-surface-200 dark:bg-surface-200 dark:hover:bg-surface-300 rounded-lg text-xs font-bold transition-colors"
                         >
                           <Upload size={13} />
                           Upload cover image
@@ -2010,7 +2010,7 @@ export function KeepNote() {
                     className="border-2 border-dashed border-violet-500/20 dark:border-violet-400/20 hover:border-violet-500 hover:bg-violet-500/5 rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-1.5"
                   >
                     <Upload className="text-violet-500 animate-pulse" size={20} />
-                    <span className="text-[11px] font-extrabold text-surface-850 dark:text-surface-150">Drag & Drop Cover Image Here</span>
+                    <span className="text-[11px] font-extrabold text-surface-800 dark:text-surface-700">Drag & Drop Cover Image Here</span>
                     <span className="text-[9px] text-surface-450 dark:text-surface-400">Supports JPEG, PNG & WebP (Click to Browse)</span>
                   </div>
                 )}
@@ -2060,7 +2060,7 @@ export function KeepNote() {
                                 onChange={() => handleToggleCreatorTodo(todo.id)}
                                 className="h-3.5 w-3.5 text-violet-600 rounded border-surface-300 focus:ring-violet-500 cursor-pointer"
                               />
-                              <span className={cn("text-xs font-semibold truncate", todo.completed ? "line-through text-surface-400 opacity-65" : "text-surface-850 dark:text-surface-150")}>
+                              <span className={cn("text-xs font-semibold truncate", todo.completed ? "line-through text-surface-400 opacity-65" : "text-surface-800 dark:text-surface-700")}>
                                 {todo.text}
                               </span>
                             </div>
@@ -2097,7 +2097,7 @@ export function KeepNote() {
                       value={content}
                       onChange={(e) => setContent(e.target.value)}
                       rows={5}
-                      className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-3 rounded-xl text-xs font-semibold text-surface-850 dark:text-surface-150 transition-all placeholder:text-surface-400 focus:outline-none resize-none select-text leading-relaxed"
+                      className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-3 rounded-xl text-xs font-semibold text-surface-800 dark:text-surface-700 transition-all placeholder:text-surface-400 focus:outline-none resize-none select-text leading-relaxed"
                     />
                   )}
                 </div>
@@ -2381,9 +2381,9 @@ function NoteCard({
       whileHover={{ y: isList ? 0 : -2, scale: isList ? 1.002 : 1 }}
       onClick={() => onEdit(note)}
       className={cn(
-        "rounded-xl border border-surface-205 dark:border-surface-750 flex group transition-all duration-205 cursor-pointer relative",
+        "rounded-xl border border-surface-200 dark:border-surface-800 flex group transition-all duration-205 cursor-pointer relative",
         isList 
-          ? "flex-col sm:flex-row items-stretch justify-between w-full min-h-[90px] p-0 shadow-xs hover:shadow-md" 
+          ? "flex-col sm:flex-row items-stretch justify-between w-full min-h-[50px] sm:min-h-[58px] p-0 shadow-xs hover:shadow-md" 
           : "flex-col justify-between h-fit min-h-[135px] p-0 shadow-xs hover:shadow-lg",
         cardColorClass
       )}
@@ -2395,7 +2395,7 @@ function NoteCard({
         <div className={cn(
           "overflow-hidden relative group/img shrink-0",
           isList 
-            ? "w-full sm:w-28 h-28 sm:h-auto sm:min-h-[110px] sm:rounded-l-xl rounded-t-xl sm:rounded-tr-none" 
+            ? "w-full sm:w-16 h-16 sm:h-auto sm:min-h-[58px] sm:rounded-l-xl rounded-t-xl sm:rounded-tr-none" 
             : "w-full h-28 rounded-t-xl"
         )}>
           <img src={note.imageUrl} alt="Note Header" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
@@ -2406,10 +2406,10 @@ function NoteCard({
       {/* Main Details Wrapper */}
       <div className={cn(
         "flex-1 flex flex-col justify-between relative z-10 w-full",
-        isList ? "sm:flex-row sm:items-center sm:gap-4 p-3 sm:pr-4" : "p-3.5 pt-3"
+        isList ? "sm:flex-row sm:items-center sm:gap-4 p-2 sm:py-1.5 sm:px-3 sm:pr-3.5" : "p-3.5 pt-3"
       )}>
         {/* Texts Panel */}
-        <div className={cn("space-y-1.5 flex-1 min-w-0 w-full", isList ? "sm:space-y-1" : "")}>
+        <div className={cn("space-y-1 flex-1 min-w-0 w-full", isList ? "sm:space-y-0.5" : "space-y-1.5")}>
           <div className="flex justify-between items-start gap-2">
             {note.title ? (
               <h4 className="font-extrabold text-[12.5px] sm:text-[13px] tracking-tight text-surface-900 dark:text-surface-100 leading-tight truncate">
@@ -2439,7 +2439,7 @@ function NoteCard({
           {note.todos && note.todos.length > 0 ? (
             <div className={cn(
               "space-y-0.5 max-h-32 overflow-y-auto scrollbar-none",
-              isList ? "grid grid-cols-1 sm:grid-cols-2 gap-x-4 max-h-24" : ""
+              isList ? "grid grid-cols-1 sm:grid-cols-2 gap-x-4 max-h-12" : ""
             )}>
               {note.todos.map((todo) => (
                 <div 
@@ -2455,7 +2455,7 @@ function NoteCard({
                   />
                   <span className={cn(
                     "text-[10.5px] font-semibold leading-normal truncate max-w-[200px]",
-                    todo.completed ? "line-through text-surface-400 opacity-60 font-normal" : "text-surface-800 dark:text-surface-150"
+                    todo.completed ? "line-through text-surface-400 opacity-60 font-normal" : "text-surface-800 dark:text-surface-700"
                   )}>
                     {todo.text}
                   </span>
@@ -2464,8 +2464,8 @@ function NoteCard({
             </div>
           ) : (
             <p className={cn(
-              "text-[10.5px] font-semibold leading-relaxed text-surface-650 dark:text-surface-200 whitespace-pre-wrap select-text",
-              isList ? "line-clamp-2" : "line-clamp-4"
+              "text-[10.5px] font-semibold leading-relaxed text-surface-600 dark:text-surface-600 whitespace-pre-wrap select-text",
+              isList ? "line-clamp-1" : "line-clamp-4"
             )}>
               {note.content}
             </p>
@@ -2473,7 +2473,7 @@ function NoteCard({
 
           {/* Category Folders tags pill bar */}
           {note.labels && note.labels.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-1.5">
+            <div className={cn("flex flex-wrap gap-1", isList ? "pt-0.5" : "pt-1.5")}>
               {note.labels.map(lbl => {
                 const tagDef = labelDefs.find(def => def.name === lbl);
                 const colorConfig = tagDef ? LABEL_COLOR_CLASSES[tagDef.color] || LABEL_COLOR_CLASSES.slate : LABEL_COLOR_CLASSES.slate;
@@ -2498,12 +2498,12 @@ function NoteCard({
 
         {/* Toolbar of action drawer controls */}
         <div className={cn(
-          "flex justify-between items-center transition-all duration-200 text-surface-500 relative z-10 shrink-0",
+          "flex justify-between items-center transition-all duration-205 text-surface-500 relative z-10 shrink-0",
           isList 
-            ? "border-t sm:border-t-0 sm:border-l border-surface-200/40 dark:border-surface-700/40 pt-2 sm:pt-0 sm:pl-3.5 sm:h-full flex-row sm:flex-col justify-center sm:justify-between items-center sm:items-end gap-3 mt-3.5 sm:mt-0 opacity-100" 
+            ? "border-t sm:border-t-0 sm:border-l border-surface-200/40 dark:border-surface-700/40 pt-1.5 sm:pt-0 sm:pl-3 sm:h-full flex-row sm:flex-row justify-between sm:justify-end items-center gap-2 sm:gap-2.5 mt-2 sm:mt-0 opacity-100 h-fit" 
             : "px-0 pb-0 pt-2 mt-3.5 border-t border-surface-200/50 dark:border-surface-700/50 opacity-0 group-hover:opacity-100 focus-within:opacity-100"
         )}>
-          <div className={cn("flex items-center gap-1.5", isList ? "sm:flex-col sm:items-end" : "")}>
+          <div className="flex items-center gap-1.5">
             {/* Pick colour trigger */}
             <button
               onClick={(e) => {
@@ -2547,7 +2547,7 @@ function NoteCard({
             </button>
           </div>
 
-          <div className={cn("flex items-center gap-1 shrink-0", isList ? "sm:flex-col sm:items-end" : "")}>
+          <div className="flex items-center gap-1 shrink-0">
             {/* Archive / Unarchive note */}
             <button
               onClick={(e) => onToggleArchive(note, e)}
@@ -2632,13 +2632,13 @@ function NoteCard({
       {showImagePicker === note.id && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute bottom-10 left-4 p-3 bg-white dark:bg-surface-850 rounded-xl shadow-xl border border-surface-250 dark:border-surface-750 space-y-3 z-35 w-52 text-left animate-fadeIn"
+          className="absolute bottom-10 left-4 p-3 bg-white dark:bg-surface-200 rounded-xl shadow-xl border border-surface-200 dark:border-surface-800 space-y-3 z-35 w-52 text-left animate-fadeIn"
         >
           <div className="space-y-1">
             <span className="text-[9px] font-black uppercase text-surface-500">Attach Cover Image</span>
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="w-full flex items-center justify-center gap-1.5 py-1.5 bg-surface-100 hover:bg-surface-200 dark:bg-surface-750 dark:hover:bg-surface-650 rounded text-[10px] font-extrabold select-none transition-colors"
+              className="w-full flex items-center justify-center gap-1.5 py-1.5 bg-surface-100 hover:bg-surface-200 dark:bg-surface-200 dark:hover:bg-surface-300 rounded text-[10px] font-extrabold select-none transition-colors"
             >
               <Upload size={10} /> Local File
             </button>

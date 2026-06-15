@@ -2,26 +2,30 @@ import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion } from 'motion/react';
-import { Repeat, Calendar, Trash2, PlusCircle, AlertCircle, Clock, CheckCircle2, X, Plus, ChevronDown } from 'lucide-react';
+import { Repeat, Calendar, Trash2, AlertCircle, Clock, X, Plus, ChevronDown, Pencil } from 'lucide-react';
 
 export function Recurring() {
-  const { recurring, settings, addRecurring, deleteRecurring } = useApp();
+  const { recurring, settings, addRecurring, updateRecurring, deleteRecurring } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<any | null>(null);
 
   return (
     <div className="space-y-4 md:space-y-6 pb-36 sm:pb-40 md:pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 card-professional p-4 sm:p-6 md:p-8">
         <div className="space-y-1">
            <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">Subscription Ledger</span>
-           <h2 className="text-3xl font-bold tracking-tight text-surface-900 mt-1.5">Recurring Flow</h2>
-           <p className="text-[11px] font-semibold text-surface-500 uppercase tracking-wider">Management of subscriptions and fixed monthly costs</p>
+           <h2 className="text-3xl font-bold tracking-tight text-surface-900 mt-1.5">Subscriptions Note</h2>
+           <p className="text-[11px] font-semibold text-surface-500 uppercase tracking-wider">Management of subscriptions and fixed recurring expenses</p>
         </div>
       </div>
 
       {/* Screen-specific FAB at standard android position */}
       <button
         id="fab-recurring-trigger"
-        onClick={() => setIsModalOpen(true)}
+        onClick={() => {
+          setEditingItem(null);
+          setIsModalOpen(true);
+        }}
         className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
         style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
         title="Add Subscription / Bill"
@@ -29,13 +33,18 @@ export function Recurring() {
         <Plus size={24} strokeWidth={3} />
       </button>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* 100% responsive, beautiful list of subscription notes */}
+      <div className="flex flex-col gap-2.5">
         {recurring.map(item => (
           <RecurringCard 
             key={item.id} 
             item={item} 
             settings={settings} 
             onDelete={() => deleteRecurring(item.id)} 
+            onEdit={() => {
+              setEditingItem(item);
+              setIsModalOpen(true);
+            }}
           />
         ))}
         {recurring.length === 0 && (
@@ -57,85 +66,140 @@ export function Recurring() {
         )}
       </div>
 
-
       {isModalOpen && (
         <RecurringModal 
-          onClose={() => setIsModalOpen(false)} 
-          onSave={addRecurring}
+          item={editingItem}
+          onClose={() => {
+            setIsModalOpen(false);
+            setEditingItem(null);
+          }} 
+          onSave={(data: any) => {
+            if (editingItem) {
+              updateRecurring(editingItem.id, data);
+            } else {
+              addRecurring(data);
+            }
+          }}
         />
       )}
     </div>
   );
 }
 
-function RecurringCard({ item, settings, onDelete }: any) {
+function RecurringCard({ item, settings, onDelete, onEdit }: any) {
   const daysUntil = Math.ceil((new Date(item.nextDate).getTime() - new Date().getTime()) / (1000 * 3600 * 24));
   const member = settings.members.find((m: any) => m.id === item.memberId);
 
+  // Styling properties depending on urgency
+  const urgencyColor = daysUntil <= 3 
+    ? { text: 'text-danger dark:text-rose-400', bg: 'bg-danger/10 dark:bg-rose-950/20', border: 'border-danger/20 dark:border-rose-500/20', accent: 'bg-danger dark:bg-rose-500' } 
+    : daysUntil <= 7 
+      ? { text: 'text-warning dark:text-amber-400', bg: 'bg-warning/10 dark:bg-amber-950/20', border: 'border-warning/20 dark:border-amber-500/20', accent: 'bg-warning dark:bg-amber-500' }
+      : { text: 'text-primary dark:text-sky-400', bg: 'bg-primary/10 dark:bg-sky-950/20', border: 'border-primary/20 dark:border-sky-500/20', accent: 'bg-primary dark:bg-sky-500' };
+
   return (
-    <div className="card-professional !p-8 transition-all hover:shadow-xl group">
-      <div className="flex items-start justify-between mb-8">
-         <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-surface-50 text-black rounded-xl flex items-center justify-center shadow-sm transition-colors group-hover:bg-black group-hover:text-white">
-               <Repeat size={20} />
-            </div>
-            <div>
-               <h3 className="font-bold text-black text-lg leading-none tracking-tight">{item.name}</h3>
-               <span className="text-[9px] font-bold text-surface-400 uppercase tracking-wider mt-2 block">
-                 {item.frequency} • {item.category}
-               </span>
-            </div>
-         </div>
-         <button onClick={onDelete} className="p-2 text-surface-300 hover:text-danger hover:bg-danger/5 rounded-lg transition-all opacity-0 group-hover:opacity-100">
-            <Trash2 size={16} />
-         </button>
+    <motion.div 
+      whileHover={{ scale: 1.002, x: 2 }}
+      className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100"
+      style={{ 
+        borderLeft: `3px solid ${
+          daysUntil <= 3 ? '#FF5252' : daysUntil <= 7 ? '#eab308' : '#2962FF'
+        }` 
+      }}
+    >
+      {/* Left: icon/visual, name and category meta info */}
+      <div className="flex items-center gap-2.5 w-full sm:w-auto pl-0.5 py-0.5">
+        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 shadow-sm", urgencyColor.bg, urgencyColor.text)}>
+          <Repeat size={12} />
+        </div>
+        <div className="min-w-0 flex-1 sm:flex-initial">
+          <h3 className="font-extrabold text-surface-900 dark:text-surface-900 text-[11px] sm:text-xs tracking-tight leading-none truncate">
+            {item.name}
+          </h3>
+          <span className="text-[8px] font-black uppercase tracking-wider text-surface-500 dark:text-surface-400 mt-1 leading-none origin-left scale-90 inline-block">
+            {item.frequency} • {item.category}
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 mb-8">
-         <div className="p-4 bg-surface-50 rounded-2xl border border-surface-100">
-            <p className="text-[9px] font-bold text-surface-400 uppercase mb-1 tracking-wider">Amount</p>
-            <p className="text-xl font-bold text-black tabular-nums tracking-tight">{formatCurrency(item.amount, settings.currency)}</p>
-         </div>
-         <div className={cn(
-           "p-4 rounded-2xl border",
-           daysUntil <= 3 ? "bg-danger/5 border-danger/10" : daysUntil <= 7 ? "bg-warning/5 border-warning/10" : "bg-primary/5 border-primary/10"
-         )}>
-            <p className="text-[9px] font-bold uppercase mb-1 tracking-wider text-surface-400">Next Date</p>
-            <p className="text-sm font-bold text-black tabular-nums tracking-tight">{new Date(item.nextDate).toLocaleDateString(undefined, { month: 'short', day: '2-digit' })}</p>
-         </div>
+      {/* Center: Next date timeline & Member responsibilities */}
+      <div className="flex-1 w-full sm:w-auto min-w-0 px-2 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left mt-1 sm:mt-0">
+        <div className="space-y-1">
+          <p className="text-[10px] font-bold text-surface-500 dark:text-surface-400 uppercase tracking-wider leading-none font-semibold">Next Billing Date</p>
+          <div className="flex items-center gap-1 mt-1">
+            <Calendar size={11} className="text-surface-400 dark:text-surface-500" />
+            <span className="text-xs sm:text-sm font-black text-surface-900 dark:text-surface-900 tabular-nums leading-none">
+              {new Date(item.nextDate).toLocaleDateString(undefined, { month: 'short', day: '2-digit' })}
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-1 sm:text-right">
+          <p className="text-[10px] font-bold text-surface-500 dark:text-surface-400 uppercase tracking-wider leading-none font-semibold">Responsible Member</p>
+          <div className="flex items-center gap-1.5 sm:justify-end mt-1">
+            <div 
+              className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-black text-white shadow-sm shrink-0 uppercase" 
+              style={{ backgroundColor: member?.color || '#2962FF' }}
+              title={member?.name}
+            >
+              {member?.name ? member.name[0] : 'S'}
+            </div>
+            <span className="text-[10px] font-black text-surface-900 dark:text-surface-100 uppercase tracking-tight leading-none">
+              {member?.name?.split(' ')[0]}
+            </span>
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center justify-between pt-4 border-t border-surface-100">
-         <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shadow-sm" style={{ backgroundColor: member?.color }}>
-              {member?.name[0]}
-            </div>
-            <span className="text-[10px] font-bold text-surface-500 uppercase tracking-wider">{member?.name}</span>
-         </div>
-         <div className={cn(
-           "flex items-center gap-1.5 px-3 py-1 rounded-md border",
-           daysUntil <= 3 ? "bg-danger/10 text-danger border-danger/20" : 
-           daysUntil <= 7 ? "bg-warning/10 text-warning border-warning/20" : 
-           "text-surface-500 border-surface-200 bg-surface-50"
-         )}>
-            {daysUntil <= 3 ? <AlertCircle size={10} strokeWidth={3} /> : <Clock size={10} strokeWidth={3} />}
-            <span className="text-[10px] font-bold uppercase tracking-wider">{daysUntil} {daysUntil === 1 ? 'day' : 'days'} left</span>
-         </div>
+      {/* Right: Amount details, days left urgency badge, and Actions */}
+      <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-surface-200/50 dark:border-surface-300/10 sm:border-t-0 shrink-0 mt-2 sm:mt-0">
+        <div className="text-left sm:text-right">
+          <p className={cn("text-xs sm:text-sm font-black tabular-nums tracking-tight leading-none", urgencyColor.text)}>
+            {formatCurrency(item.amount, settings.currency)}
+          </p>
+          <div className={cn(
+            "flex items-center gap-0.5 px-2 py-0.5 rounded border inline-flex mt-1 leading-none text-[8px] font-black uppercase tracking-wider",
+            urgencyColor.bg, urgencyColor.text, urgencyColor.border
+          )}>
+            {daysUntil <= 3 ? <AlertCircle size={8} strokeWidth={3} /> : <Clock size={8} strokeWidth={3} />}
+            <span>{daysUntil} {daysUntil === 1 ? 'day' : 'days'} left</span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button 
+            onClick={onEdit} 
+            className="p-1 px-1.5 text-surface-400 hover:text-primary hover:bg-primary/5 rounded-md transition-all shrink-0 cursor-pointer"
+            title="Edit Subscription"
+          >
+            <Pencil size={12} />
+          </button>
+          <div className="w-px h-5 bg-surface-200 dark:bg-surface-300/20" />
+          <button 
+            onClick={onDelete} 
+            className="p-1 px-1.5 text-surface-400 hover:text-danger hover:bg-danger/5 rounded-md transition-all shrink-0 cursor-pointer"
+            title="Delete Subscription"
+          >
+            <Trash2 size={12} />
+          </button>
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-function RecurringModal({ onClose, onSave }: any) {
+function RecurringModal({ onClose, onSave, item }: any) {
   const { categories, settings } = useApp();
   const [formData, setFormData] = useState({
-    name: '',
-    amount: '',
-    frequency: 'monthly',
-    category: categories[0]?.name,
-    nextDate: new Date(new Date().setDate(new Date().getDate() + 30)).toISOString().split('T')[0],
-    memberId: settings.members[0]?.id
-  });  return (
+    name: item ? item.name : '',
+    amount: item ? item.amount.toString() : '',
+    frequency: item ? item.frequency : 'monthly',
+    category: item ? item.category : (categories[0]?.name || ''),
+    nextDate: item ? item.nextDate : new Date(new Date().setDate(new Date().getDate() + 30)).toISOString().split('T')[0],
+    memberId: item ? item.memberId : (settings.members[0]?.id || '')
+  });
+
+  return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/20 backdrop-blur-sm">
        <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
@@ -144,8 +208,8 @@ function RecurringModal({ onClose, onSave }: any) {
       >
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h2 className="text-2xl font-bold text-surface-900 tracking-tight">Add Recurring Item</h2>
-            <p className="text-[10px] font-bold text-surface-500 uppercase tracking-wider mt-1">Configure subscription details</p>
+            <h2 className="text-2xl font-bold text-surface-900 tracking-tight">{item ? 'Edit Recurring Item' : 'Add Recurring Item'}</h2>
+            <p className="text-[10px] font-bold text-surface-500 uppercase tracking-wider mt-1">{item ? 'Configure subscription adjustments' : 'Configure subscription details'}</p>
           </div>
           <button onClick={onClose} className="p-2 transition-all text-surface-400 hover:text-surface-900">
             <X size={24} />
@@ -240,7 +304,7 @@ function RecurringModal({ onClose, onSave }: any) {
           </div>
 
           <div className="pt-4">
-             <button type="submit" className="btn-primary w-full py-4 text-sm">Save Recurring Item</button>
+             <button type="submit" className="btn-primary w-full py-4 text-sm font-extrabold tracking-wide">{item ? 'Save Recurring Adjustments' : 'Save Recurring Item'}</button>
           </div>
         </form>
        </motion.div>

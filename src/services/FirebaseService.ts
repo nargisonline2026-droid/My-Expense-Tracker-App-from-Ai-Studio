@@ -177,7 +177,7 @@ export const FirebaseService = {
   async saveDocument(collectionPath: string, docId: string, data: any) {
     const path = `${collectionPath}/${docId}`;
     try {
-      await setDoc(doc(db, collectionPath, docId), { ...data, userId: auth.currentUser?.uid });
+      await setDoc(doc(db, collectionPath, docId), { ...data, userId: auth.currentUser?.uid }, { merge: true });
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, path);
     }

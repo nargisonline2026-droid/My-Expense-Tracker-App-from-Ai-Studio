@@ -62,6 +62,7 @@ interface AppContextType extends AppState {
   updateGoal: (id: string, g: Partial<Goal>) => void;
   deleteGoal: (id: string) => void;
   addRecurring: (r: Omit<RecurringTransaction, 'id'>) => void;
+  updateRecurring: (id: string, r: Partial<RecurringTransaction>) => void;
   deleteRecurring: (id: string) => void;
   addNetWorthSnapshot: (s: Omit<NetWorthSnapshot, 'id'>) => void;
   updateSettings: (s: Partial<AppState['settings']>) => void;
@@ -842,6 +843,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateRecurring = (id: string, updates: Partial<RecurringTransaction>) => {
+    if (user && !state.settings.firebaseSyncDisabled) {
+      FirebaseService.saveDocument(`users/${user.uid}/recurring_transactions`, id, updates).catch(err => {
+        console.warn("Background Sync: update recurring failed during silent push", err);
+      });
+    }
+    setState(s => ({
+      ...s,
+      recurring: s.recurring.map(r => r.id === id ? { ...r, ...updates } as RecurringTransaction : r)
+    }));
+  };
+
   const deleteRecurring = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {
       FirebaseService.deleteDocument(`users/${user.uid}/recurring_transactions`, id).catch(err => {
@@ -1253,6 +1266,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateGoal,
       deleteGoal,
       addRecurring,
+      updateRecurring,
       deleteRecurring,
       addNetWorthSnapshot,
       updateSettings,
