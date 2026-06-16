@@ -9,7 +9,8 @@ import {
   Globe,
   Clock,
   ChevronDown,
-  Search
+  Search,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
@@ -244,7 +245,6 @@ export function CurrencyConverter() {
                               : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/60 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                           )}
                         >
-                          <span className="text-sm select-none">{info.flag}</span>
                           <span>{code}</span>
                         </button>
                       );
@@ -292,7 +292,7 @@ export function CurrencyConverter() {
                 <div className="relative shrink-0">
                   <button 
                     onClick={() => {
-                      setIsToOpen(!isToOpen);
+                      setIsToOpen(true);
                       setIsFromOpen(false);
                     }}
                     className="flex items-center gap-1.5 px-3.5 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-[#1b212c] border-2 border-slate-300/80 dark:border-[#2a3648] rounded-xl text-xs sm:text-sm font-black text-slate-900 dark:text-slate-50 hover:border-primary dark:hover:border-primary/80 flex items-center justify-between transition-all cursor-pointer shadow-sm active:scale-95 min-w-[110px]"
@@ -303,62 +303,6 @@ export function CurrencyConverter() {
                     </div>
                     <ChevronDown size={14} className={cn("text-slate-700 dark:text-slate-400 transition-transform", isToOpen && "rotate-180")} />
                   </button>
-                  
-                  <AnimatePresence>
-                    {isToOpen && (
-                      <motion.div 
-                        initial={{ opacity: 0, y: 5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 5 }}
-                        className="absolute z-50 mt-2 w-72 right-0 bg-white dark:bg-[#1a212b] border-2 border-slate-300 dark:border-[#2d3b4f] rounded-2xl shadow-xl overflow-hidden p-3"
-                      >
-                        <div className="relative mb-2.5">
-                          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none" />
-                          <input 
-                            type="text"
-                            placeholder="Search by code or country..."
-                            value={searchTo}
-                            onChange={(e) => setSearchTo(e.target.value)}
-                            className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-[#11151a] border-2 border-slate-200 dark:border-[#243144] rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none placeholder-slate-455 dark:placeholder-slate-500"
-                          />
-                        </div>
-                        <div className="max-h-56 overflow-y-auto custom-scrollbar space-y-1">
-                          {filteredRates(searchTo).map(r => {
-                            const info = getCurrencyInfo(r.code);
-                            const isCurrentlySelected = toCurrency === r.code;
-                            return (
-                              <button
-                                key={r.code}
-                                onClick={() => {
-                                  setToCurrency(r.code);
-                                  setIsToOpen(false);
-                                  setSearchTo('');
-                                  if (fromCurrency === r.code) {
-                                    setFromCurrency(toCurrency);
-                                  }
-                                }}
-                                className={cn(
-                                  "w-full px-3 py-2.5 text-left rounded-xl text-xs transition-all flex items-center justify-between cursor-pointer select-none border",
-                                  isCurrentlySelected 
-                                    ? "bg-primary text-white border-primary font-black shadow-md"
-                                    : "text-slate-800 dark:text-slate-200 border-transparent hover:bg-slate-100 dark:hover:bg-[#222c3b] hover:border-slate-250 dark:hover:border-slate-800"
-                                )}
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className="text-xl leading-none">{info.flag}</span>
-                                  <div className="flex flex-col text-left leading-none">
-                                    <span className="uppercase font-bold tracking-tight text-xs">{r.code}</span>
-                                    <span className={cn("text-[10px] truncate max-w-[130px] font-medium mt-1", isCurrentlySelected ? "text-white/80" : "text-slate-500 dark:text-slate-400")}>{info.name}</span>
-                                  </div>
-                                </div>
-                                <span className={cn("text-[11px] font-mono font-bold", isCurrentlySelected ? "text-white/90" : "text-slate-705 dark:text-slate-295")}>{info.symbol}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                 </div>
               </div>
 
@@ -370,7 +314,6 @@ export function CurrencyConverter() {
                   </span>
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full custom-scrollbar scrollbar-none">
                     {['USD', 'EUR', 'GBP', 'BDT', 'INR', 'AUD', 'CAD', 'JPY', 'SGD', 'AED'].map(code => {
-                      const info = getCurrencyInfo(code);
                       const isSelected = toCurrency === code;
                       return (
                         <button
@@ -388,7 +331,6 @@ export function CurrencyConverter() {
                               : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-900/60 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
                           )}
                         >
-                          <span className="text-sm select-none">{info.flag}</span>
                           <span>{code}</span>
                         </button>
                       );
@@ -464,13 +406,162 @@ export function CurrencyConverter() {
                  <span className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-350 uppercase tracking-wider">{toCurrency}</span>
               </div>
               <div className="space-y-1">
-                 <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-450 leading-relaxed uppercase tracking-wider">
+                 <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-455 leading-relaxed uppercase tracking-wider">
                    Rates derived from premium global benchmarks. Interbank margins may apply.
                  </p>
               </div>
            </div>
         </div>
       </div>
+
+      <AnimatePresence>
+        {isToOpen && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setIsToOpen(false);
+                setSearchTo('');
+              }}
+              className="absolute inset-0 cursor-default"
+            />
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              transition={{ type: "spring", damping: 25, stiffness: 350 }}
+              className="relative bg-white dark:bg-[#111622] rounded-3xl w-full max-w-lg shadow-2xl flex flex-col h-[75vh] border border-slate-200 dark:border-slate-800 overflow-hidden"
+            >
+              {/* Modal Header */}
+              <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800/85">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-lg font-black text-slate-900 dark:text-white leading-none">
+                      Select Target Currency
+                    </h3>
+                    <p className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 mt-1.5 font-sans">
+                      Choose currency code or search by country
+                    </p>
+                  </div>
+                  <button 
+                    onClick={() => {
+                      setIsToOpen(false);
+                      setSearchTo('');
+                    }} 
+                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                  >
+                    <X size={18} strokeWidth={2.5} />
+                  </button>
+                </div>
+
+                {/* Larger search bar inside the modal */}
+                <div className="relative">
+                  <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none" />
+                  <input 
+                    type="text"
+                    placeholder="Search by currency code or country name..."
+                    value={searchTo}
+                    onChange={(e) => setSearchTo(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3 bg-slate-50 dark:bg-[#1a212b] border-2 border-slate-150 dark:border-slate-800 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none placeholder-slate-400 dark:placeholder-slate-500 transition-all font-sans"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              {/* List & Scrollable Area */}
+              <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 custom-scrollbar">
+                {/* Popular currencies quick filtering/select inside modal */}
+                <div>
+                  <h4 className="text-[11px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-wider mb-2 font-sans">
+                    Popular Currencies
+                  </h4>
+                  <div className="grid grid-cols-4 gap-2">
+                    {['USD', 'EUR', 'GBP', 'BDT', 'INR', 'AUD', 'CAD', 'JPY'].map(code => {
+                      const isSelected = toCurrency === code;
+                      return (
+                        <button
+                          key={`modal-quick-${code}`}
+                          onClick={() => {
+                            setToCurrency(code);
+                            setIsToOpen(false);
+                            setSearchTo('');
+                            if (fromCurrency === code) {
+                              setFromCurrency(toCurrency);
+                            }
+                          }}
+                          className={cn(
+                            "py-2 px-1 text-center rounded-xl text-xs font-black border transition-all active:scale-95 cursor-pointer font-sans",
+                            isSelected
+                              ? "bg-primary text-white border-primary shadow-md"
+                              : "bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800"
+                          )}
+                        >
+                          {code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Dynamic List */}
+                <div className="space-y-1.5 font-sans">
+                  <h4 className="text-[11px] font-black uppercase text-slate-400 dark:text-slate-500 tracking-wider mb-2">
+                    All Available Currencies ({filteredRates(searchTo).length})
+                  </h4>
+                  {filteredRates(searchTo).length === 0 ? (
+                    <div className="text-center py-8 text-xs text-slate-400 dark:text-slate-500">
+                      No matching currencies found. Try searching for a different name.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {filteredRates(searchTo).map(r => {
+                        const info = getCurrencyInfo(r.code);
+                        const isCurrentlySelected = toCurrency === r.code;
+                        return (
+                          <button
+                            key={`modal-list-${r.code}`}
+                            onClick={() => {
+                              setToCurrency(r.code);
+                              setIsToOpen(false);
+                              setSearchTo('');
+                              if (fromCurrency === r.code) {
+                                setFromCurrency(toCurrency);
+                              }
+                            }}
+                            className={cn(
+                              "w-full px-4 py-3 text-left rounded-2xl text-xs transition-all flex items-center justify-between cursor-pointer select-none border-2",
+                              isCurrentlySelected 
+                                ? "bg-primary/5 text-primary border-primary font-black animate-scaleIn"
+                                : "text-slate-800 dark:text-slate-200 border-transparent hover:bg-slate-50 dark:hover:bg-[#1a212b] hover:border-slate-250 dark:hover:border-slate-800"
+                            )}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <span className="text-2xl leading-none select-none">{info.flag}</span>
+                              <div className="flex flex-col text-left justify-center">
+                                <span className="uppercase font-extrabold tracking-tight text-xs leading-none">
+                                  {r.code}
+                                </span>
+                                <span className={cn("text-[10px] truncate max-w-[130px] font-bold mt-1", isCurrentlySelected ? "text-primary/95" : "text-slate-400 dark:text-slate-500")}>
+                                  {info.name}
+                                </span>
+                              </div>
+                            </div>
+                            <span className={cn("text-xs font-mono font-black border px-2 py-0.5 rounded-lg", isCurrentlySelected ? "border-primary/20 bg-primary/10 text-primary" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400")}>
+                              {info.symbol}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

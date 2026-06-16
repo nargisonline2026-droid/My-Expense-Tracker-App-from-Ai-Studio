@@ -570,6 +570,7 @@ export function KeepNote() {
   const updateExistingNote = async (updatedNote: KeepNoteData) => {
     const finalNote = {
       ...updatedNote,
+      imageUrl: updatedNote.imageUrl !== undefined ? updatedNote.imageUrl : "",
       updatedAt: new Date().toISOString()
     };
 
@@ -1482,7 +1483,7 @@ export function KeepNote() {
                     <img src={editingNote.imageUrl} alt="Note Header" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     <button
                       type="button"
-                      onClick={() => setEditingNote({ ...editingNote, imageUrl: undefined })}
+                      onClick={() => setEditingNote({ ...editingNote, imageUrl: "" })}
                       className="absolute top-3 right-3 p-1.5 bg-black/60 text-white rounded-full hover:bg-black/85 transition-colors z-20"
                       title="Remove Header Cover"
                     >
@@ -1571,11 +1572,18 @@ export function KeepNote() {
                       <Pin size={15} className={cn(editingNote.isPinned ? "fill-current" : "")} />
                     </button>
                     <button 
+                      type="button" 
+                      onClick={() => setEditingNote(null)}
+                      className="px-3 py-1.5 text-xs font-bold text-surface-600 hover:text-surface-900 bg-surface-100 hover:bg-surface-200 dark:bg-surface-700 dark:hover:bg-surface-600 dark:text-surface-200 rounded-md transition-colors ml-1"
+                    >
+                      Close
+                    </button>
+                    <button 
                       onClick={async () => {
                         await updateExistingNote(editingNote);
                         setEditingNote(null);
                       }}
-                      className="px-3 py-1.5 text-xs font-bold bg-surface-100 hover:bg-surface-200 dark:bg-surface-700 dark:hover:bg-surface-600 text-surface-700 dark:text-surface-200 rounded-md transition-colors ml-1"
+                      className="px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors ml-1"
                     >
                       Update
                     </button>
