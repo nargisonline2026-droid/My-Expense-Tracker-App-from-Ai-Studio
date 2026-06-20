@@ -32,14 +32,6 @@ jobs:
           node-version: 22
           cache: 'npm'
 
-      - name: Cache npm dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-
-
       - name: Install Dependencies
         run: npm ci
 
@@ -51,43 +43,38 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.gradle/caches
-          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
+      - name: Checkout Repository (Fresh)
+        uses: actions/checkout@v4
+
+      - name: Clean and Remove Corrupted Gradle Wrapper
+        run: |
+          cd android
+          rm -rf gradle/wrapper/gradle-wrapper.jar .gradle/ build/
+          chmod +x gradlew
+
+      - name: Update Gradle Wrapper
+        run: |
+          cd android
+          ./gradlew wrapper --gradle-version 8.5
 
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Grant execute permissions to Gradle
-        run: |
-          cd android
-          chmod +x gradlew
-
-      - name: Clean Gradle Build
-        run: |
-          cd android
-          ./gradlew clean
-
       - name: Build Debug APK
         run: |
           cd android
-          ./gradlew assembleDebug --stacktrace --info
+          ./gradlew assembleDebug --stacktrace
         
       - name: Build Release APK
         run: |
           cd android
-          ./gradlew assembleRelease --stacktrace --info
+          ./gradlew assembleRelease --stacktrace
         
       - name: Build Release Bundle (AAB)
         run: |
           cd android
-          ./gradlew bundleRelease --stacktrace --info
+          ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -96,7 +83,6 @@ jobs:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
-          if-no-files-found: warn
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
@@ -105,7 +91,6 @@ jobs:
           name: MyExpense-Release-APK
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 14
-          if-no-files-found: warn
 
       - name: Upload Release AAB
         uses: actions/upload-artifact@v4
@@ -114,12 +99,11 @@ jobs:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
-          if-no-files-found: warn
 
       - name: Build Summary
         if: always()
         run: |
           echo "=== Build Summary ==="
-          echo "Debug APK: $(ls -lh android/app/build/outputs/apk/debug/*.apk 2>/dev/null || echo 'Not found')"
-          echo "Release APK: $(ls -lh android/app/build/outputs/apk/release/*.apk 2>/dev/null || echo 'Not found')"
-          echo "Release AAB: $(ls -lh android/app/build/outputs/bundle/release/*.aab 2>/dev/null || echo 'Not found')"
+          ls -lh android/app/build/outputs/apk/debug/*.apk 2>/dev/null || echo "Debug APK: Not found"
+          ls -lh android/app/build/outputs/apk/release/*.apk 2>/dev/null || echo "Release APK: Not found"
+          ls -lh android/app/build/outputs/bundle/release/*.aab 2>/dev/null || echo "Release AAB: Not found"
