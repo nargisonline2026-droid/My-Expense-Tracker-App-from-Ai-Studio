@@ -10,16 +10,28 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="apple-touch-icon" href="https://ui-avatars.com/api/?name=E&background=10b981&color=fff&size=192" />
-    <script type="module" crossorigin src="/assets/index-DoRdl5rn.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-SbAT_Qe5.css">
+    <script type="module" crossorigin src="/assets/index-BIzvB_2G.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DkLmSkRf.css">
   </head>
   <body>
     <div id="root"></div>
     <script>
+      // Clear all service workers and caches in development/preview to prevent stale bundle load
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(err => {
-            console.log('SW registration failed:', err);
+        navigator.serviceWorker.getRegistrations().then(registrations => {
+          for (let registration of registrations) {
+            registration.unregister().then(() => {
+              console.log('Unregistered stale service worker');
+            });
+          }
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then(keys => {
+          keys.forEach(key => {
+            caches.delete(key).then(() => {
+              console.log('Cleared app cache:', key);
+            });
           });
         });
       }

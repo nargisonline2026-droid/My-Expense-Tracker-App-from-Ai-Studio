@@ -48,21 +48,30 @@ body {
 /* Modern Neumorphic custom configurations */
 .card-professional {
   background-color: var(--color-surface-50);
-  box-shadow: 8px 8px 16px #D5D8DC, -8px -8px 16px #FFFFFF;
+  box-shadow: 6px 6px 14px #E2E8F0, -6px -6px 14px #FFFFFF;
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-professional:hover {
+  transform: translateY(-2px);
+  box-shadow: 8px 8px 18px #D8E0EB, -8px -8px 18px #FFFFFF;
 }
 
 .dark .card-professional {
   background-color: #1B1E22;
-  box-shadow: 8px 8px 16px #0D0F11, -8px -8px 16px #292E35;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 6px 6px 14px #0B0D0E, -6px -6px 14px #262B31;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.dark .card-professional:hover {
+  box-shadow: 8px 8px 20px #08090A, -8px -8px 20px #2D333A;
 }
 
 .card-neumorphic-inset {
   background-color: var(--color-surface-50);
-  box-shadow: inset 4px 4px 8px #D5D8DC, inset -4px -4px 8px #FFFFFF;
+  box-shadow: inset 4px 4px 8px #E2E8F0, inset -4px -4px 8px #FFFFFF;
   border-radius: 16px;
 }
 
@@ -91,7 +100,7 @@ body {
   color: #2962FF;
   font-weight: 700;
   border-radius: 9999px;
-  box-shadow: 4px 4px 8px #D5D8DC, -4px -4px 8px #FFFFFF;
+  box-shadow: 4px 4px 8px #E2E8F0, -4px -4px 8px #FFFFFF;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   @apply border border-white/40 active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide;
 }
@@ -103,7 +112,7 @@ body {
 }
 
 .btn-secondary:hover {
-  box-shadow: 2px 2px 4px #D5D8DC, -2px -2px 4px #FFFFFF;
+  box-shadow: 2px 2px 4px #E2E8F0, -2px -2px 4px #FFFFFF;
 }
 
 .dark .btn-secondary:hover {
@@ -112,7 +121,7 @@ body {
 
 .input-standard {
   background-color: var(--color-surface-50);
-  box-shadow: inset 4px 4px 8px #D5D8DC, inset -4px -4px 8px #FFFFFF;
+  box-shadow: inset 4px 4px 8px #E2E8F0, inset -4px -4px 8px #FFFFFF;
   border-radius: 16px;
   border: none;
   @apply w-full px-6 py-4 text-sm font-medium focus:ring-2 focus:ring-primary transition-all outline-none placeholder:text-surface-400 text-surface-900;

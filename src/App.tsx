@@ -1151,13 +1151,13 @@ export default function App() {
                 }}
                 className={cn(
                   "flex flex-col items-center justify-center py-2 px-3 rounded-xl transition-all relative overflow-hidden flex-shrink-0 snap-center min-w-[68px]",
-                  activeTab === item.id ? "text-primary bg-primary/10" : "text-surface-400 active:text-surface-50"
+                  activeTab === item.id ? "text-emerald-400 bg-emerald-500/15 font-black" : "text-surface-400 active:text-surface-50"
                 )}
               >
                 <item.icon size={18} strokeWidth={activeTab === item.id ? 2.5 : 2} />
                 <span className="text-[8px] font-black uppercase tracking-wider mt-1">{item.label}</span>
                 {activeTab === item.id && (
-                   <motion.div layoutId="mobile-active-dot" className="absolute top-1 right-2 w-1.5 h-1.5 bg-primary rounded-full shadow-[0_0_8px_#2962FF]" />
+                   <motion.div layoutId="mobile-active-dot" className="absolute top-1 right-2 w-1.5 h-1.5 bg-emerald-400 rounded-full shadow-[0_0_8px_#00C853]" />
                 )}
               </button>
             ))}

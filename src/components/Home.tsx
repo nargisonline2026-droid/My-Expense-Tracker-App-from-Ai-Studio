@@ -576,121 +576,43 @@ export function Home() {
       <div id="financial-summary-layout" className="space-y-3.5">
         {/* Total Balance Compact Premium Cards block */}
         <div id="balance-grid-container" className="w-full">
-          <div id="stat-savings" className="card-professional flex flex-col md:flex-row md:items-center justify-between gap-4 p-4.5 sm:p-5 hover:shadow-xl transition-all border border-primary/25 dark:border-blue-900/60 bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#2962FF] text-white shadow-lg shadow-blue-500/5 dark:from-[#0D1535] dark:via-[#111A3E] dark:to-[#17224D]">
-            <div className="flex items-center gap-3">
+          <div id="stat-savings" className="card-professional flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 hover:shadow-xl transition-all border border-primary/25 dark:border-blue-900/60 bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#2962FF] text-white shadow-lg shadow-blue-500/5 dark:from-[#0D1535] dark:via-[#111A3E] dark:to-[#17224D]">
+            <div className="flex items-center gap-3.5">
               <div className="p-2 sm:p-2.5 rounded-xl bg-white/10 border border-white/20 text-white shadow-inner shrink-0">
                 <ArrowUpRight className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.5} />
               </div>
               <div>
-                <p className="text-[9px] font-black text-blue-200/90 dark:text-blue-300/80 uppercase tracking-widest mb-0.5 sm:mb-1">Total Balance (Net Cash Flow)</p>
-                <h4 className={cn("text-xl sm:text-2xl md:text-3xl font-black tracking-tight tabular-nums leading-none", balance >= 0 ? "text-emerald-300 dark:text-emerald-400" : "text-rose-300 dark:text-rose-400")}>
+                <p className="text-[10px] font-black text-blue-200/90 dark:text-blue-300/80 uppercase tracking-widest mb-1.5 leading-none">TOTAL Balance (Net Cash Flow)</p>
+                <h4 id="timeframe-sum-balance" className={cn("text-2xl sm:text-3xl font-black tracking-tight tabular-nums leading-none", balance >= 0 ? "text-emerald-300 dark:text-emerald-400" : "text-rose-300 dark:text-rose-400")}>
                   {formatCurrency(balance, settings.currency)}
                 </h4>
               </div>
             </div>
             
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6 border-t md:border-t-0 md:border-l border-white/10 dark:border-surface-800/80 pt-3 md:pt-0 md:pl-6 shrink-0">
+            <div className="grid grid-cols-3 md:flex md:flex-wrap md:items-center gap-x-8 gap-y-4 w-full md:w-auto border-t md:border-t-0 md:border-l border-white/10 dark:border-surface-800/80 pt-4 md:pt-0 md:pl-6 text-left">
               <div className="font-sans">
-                <p className="text-[9px] font-bold text-blue-200/70 dark:text-blue-300/60 uppercase tracking-wider mb-0.5">Financial Health</p>
-                <div className="flex items-center gap-1.5">
-                  <span className={cn("w-2 h-2 rounded-full", balance >= 0 ? "bg-emerald-400 animate-pulse" : "bg-rose-400 animate-pulse")} />
-                  <span className="text-[11px] font-extrabold text-blue-50">
-                    {balance >= 0 ? 'Surplus Balance' : 'Wallet Deficit'}
-                  </span>
-                </div>
-              </div>
-              <div className="font-sans">
-                <p className="text-[9px] font-bold text-blue-200/70 dark:text-blue-300/60 uppercase tracking-wider mb-0.5">Activity Log</p>
-                <span className="text-[11px] font-black text-blue-50 block">
-                  {monthTransactions.length} recorded items
-                </span>
-              </div>
-              {totalIncome > 0 && (
-                <div className="font-sans hidden xs:block">
-                  <p className="text-[9px] font-bold text-blue-200/70 dark:text-blue-300/60 uppercase tracking-wider mb-0.5">Savings Rate</p>
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-14 bg-white/20 h-1.5 rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-emerald-400 rounded-full" 
-                        style={{ width: `${Math.max(0, Math.min(100, (balance / totalIncome) * 100))}%` }} 
-                      />
-                    </div>
-                    <span className="text-[11px] font-black text-blue-50">
-                      {Math.max(0, Math.round((balance / totalIncome) * 100))}%
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Total Income, Total Expense, and Total Cash Unified cards (33.3% width on row size) */}
-        <div id="revenue-expenses-grid" className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          {/* Left Card: Total Income */}
-          <div 
-            id="combined-income" 
-            className="card-professional flex flex-row items-center justify-between p-3.5 sm:p-4 hover:shadow-lg transition-all border border-emerald-200/90 dark:border-emerald-500/20 bg-gradient-to-br from-emerald-50/40 via-emerald-500/[0.01] to-transparent dark:from-emerald-950/10 dark:via-emerald-500/[0.005] dark:to-transparent shadow-sm"
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0 animate-pulse">
-                <TrendingUp className="w-5 h-5" strokeWidth={2.5} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[9px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest mb-0.5">Total Income</p>
-                <h4 className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums truncate leading-none">
+                <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL INCOME</p>
+                <div id="timeframe-sum-income" className="text-base sm:text-lg font-black text-emerald-300 dark:text-emerald-400 tracking-tight tabular-nums leading-none">
                   {formatCurrency(totalIncome, settings.currency)}
-                </h4>
+                </div>
               </div>
-            </div>
-            {incomeTrend && (
-              <div className="text-[9px] font-black px-2 py-0.5 rounded-lg border border-emerald-500/10 bg-emerald-500/5 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 tracking-wider tabular-nums shrink-0">
-                {incomeTrend}
-              </div>
-            )}
-          </div>
-
-          {/* Center Card: Total Expense */}
-          <div 
-            id="combined-expense" 
-            className="card-professional flex flex-row items-center justify-between p-3.5 sm:p-4 hover:shadow-lg transition-all border border-rose-200/90 dark:border-rose-500/20 bg-gradient-to-br from-rose-50/40 via-rose-500/[0.01] to-transparent dark:from-rose-950/10 dark:via-rose-500/[0.005] dark:to-transparent shadow-sm"
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
-                <TrendingDown className="w-5 h-5" strokeWidth={2.5} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[9px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest mb-0.5">Total Expense</p>
-                <h4 className="text-lg sm:text-xl font-black text-rose-600 dark:text-rose-400 tracking-tight tabular-nums truncate leading-none">
+              <div className="font-sans">
+                <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL EXPENSE</p>
+                <div id="timeframe-sum-expense" className="text-base sm:text-lg font-black text-rose-300 dark:text-rose-400 tracking-tight tabular-nums leading-none">
                   {formatCurrency(totalExpenses, settings.currency)}
-                </h4>
+                </div>
               </div>
-            </div>
-            {expenseTrend && (
-              <div className="text-[9px] font-black px-2 py-0.5 rounded-lg border border-rose-500/10 bg-rose-500/5 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 tracking-wider tabular-nums shrink-0">
-                {expenseTrend}
-              </div>
-            )}
-          </div>
-
-          {/* Right Card: Total Cash */}
-          <div 
-            id="combined-cash" 
-            className="card-professional flex flex-row items-center justify-between p-3.5 sm:p-4 hover:shadow-lg transition-all border border-blue-200/90 dark:border-blue-500/20 bg-gradient-to-br from-blue-50/40 via-blue-500/[0.01] to-transparent dark:from-blue-950/10 dark:via-blue-500/[0.005] dark:to-transparent shadow-sm"
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
-                <Wallet className="w-5 h-5" strokeWidth={2.5} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[9px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest mb-0.5">Total Cash</p>
-                <h4 className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 tracking-tight tabular-nums truncate leading-none">
+              <div className="font-sans">
+                <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL CASH</p>
+                <div id="timeframe-sum-cash" className="text-base sm:text-lg font-black text-blue-300 dark:text-blue-300/95 tracking-tight tabular-nums leading-none">
                   {formatCurrency(totalCash, settings.currency)}
-                </h4>
+                </div>
               </div>
             </div>
           </div>
         </div>
+
+
       </div>
 
       {/* COMPREHENSIVE CATEGORY REPORT CHART & ANALYSIS */}
