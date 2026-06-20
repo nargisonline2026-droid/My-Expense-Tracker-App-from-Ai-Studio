@@ -1,29 +1,47 @@
-name: Android CI/CD - Build & Artifacts
+name: Android CI/CD - Fresh Build
 
 on:
   push:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
+
+env:
+  GRADLE_OPTS: "-Xmx2048m -XX:MaxPermSize=512m"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   build:
     name: Build Android App
     runs-on: ubuntu-latest
+    
+    permissions:
+      contents: read
+      artifacts: write
 
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: 'npm'
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
 
       - name: Install Dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build Web Project
         run: npm run build
@@ -35,44 +53,73 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
       - name: Capacitor Sync
         run: npx cap sync android
+
+      - name: Grant execute permissions to Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+
+      - name: Clean Gradle Build
+        run: |
+          cd android
+          ./gradlew clean
 
       - name: Build Debug APK
         run: |
           cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-
+          ./gradlew assembleDebug --stacktrace --info
+        
       - name: Build Release APK
         run: |
           cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
-
+          ./gradlew assembleRelease --stacktrace --info
+        
       - name: Build Release Bundle (AAB)
         run: |
           cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease --stacktrace
+          ./gradlew bundleRelease --stacktrace --info
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
+          if-no-files-found: warn
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: MyExpense-Release-APK
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 14
+          if-no-files-found: warn
 
       - name: Upload Release AAB
         uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+          if-no-files-found: warn
+
+      - name: Build Summary
+        if: always()
+        run: |
+          echo "=== Build Summary ==="
+          echo "Debug APK: $(ls -lh android/app/build/outputs/apk/debug/*.apk 2>/dev/null || echo 'Not found')"
+          echo "Release APK: $(ls -lh android/app/build/outputs/apk/release/*.apk 2>/dev/null || echo 'Not found')"
+          echo "Release AAB: $(ls -lh android/app/build/outputs/bundle/release/*.aab 2>/dev/null || echo 'Not found')"
