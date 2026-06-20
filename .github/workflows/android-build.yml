@@ -21,12 +21,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Pre-cleanup - Remove Corrupted Gradle Wrapper
-        run: |
-          cd android
-          rm -rf gradle/wrapper/gradle-wrapper.jar .gradle/ build/ || true
-          chmod +x gradlew
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -45,20 +39,34 @@ jobs:
       - name: Build Web Project
         run: npm run build
 
+      - name: Check Android Directory
+        run: |
+          ls -la android/ 2>/dev/null || echo "Android directory not found"
+          ls -la android/gradle/wrapper/ 2>/dev/null || echo "Gradle wrapper directory not found"
+
+      - name: Initialize Gradle Wrapper (if missing)
+        run: |
+          cd android
+          if [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "Gradle wrapper missing - regenerating..."
+            rm -rf .gradle gradle/wrapper/gradle-wrapper.jar
+            ./gradlew wrapper --gradle-version 8.5 --distribution-type all || true
+          fi
+          chmod +x gradlew
+
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Verify and Fix Gradle Wrapper
+      - name: Verify Gradle Installation
         run: |
           cd android
-          ls -lh gradle/wrapper/ || echo "Wrapper directory missing"
           chmod +x gradlew
+          ./gradlew --version || echo "Gradle check failed"
 
       - name: Build Debug APK
         run: |
           cd android
-          ./gradlew --version
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew clean assembleDebug --stacktrace
         
       - name: Build Release APK
         run: |
@@ -91,4 +99,13 @@ jobs:
         if: success()
         with:
           name: MyExpense-Release-AAB
-          path: android/app/build/outputs/bundle/release/*.](#)
+          path: android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+
+      - name: Build Summary
+        if: always()
+        run: |
+          echo "=== Build Summary ==="
+          ls -lh android/app/build/outputs/apk/debug/*.apk 2>/dev/null || echo "Debug APK: Not found"
+          ls -lh android/app/build/outputs/apk/release/*.apk 2>/dev/null || echo "Release APK: Not found"
+          ls -lh android/app/build/outputs/bundle/release/*.aab 2>/dev/null || echo "Release AAB: Not found"
