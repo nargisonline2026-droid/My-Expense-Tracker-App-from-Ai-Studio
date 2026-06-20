@@ -265,7 +265,7 @@ export function Categories() {
                           <span className={cn(
                             "text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded border inline-block mt-1 leading-none scale-90 origin-left",
                             catIsEssential 
-                              ? "bg-slate-950 text-white border-slate-950 dark:bg-slate-850 dark:text-slate-200 dark:border-slate-755" 
+                              ? "bg-slate-950 text-white border-slate-950 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700" 
                               : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
                           )}>
                             {catIsEssential ? 'Fixed' : 'Variable'}
@@ -297,7 +297,7 @@ export function Categories() {
                       <input 
                         type="text" 
                         placeholder="Enter unique key (e.g. Travel, Utilities)" 
-                        className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-[#161d2a] border border-slate-250 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-extrabold text-slate-905 dark:text-white outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-sans"
+                        className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-[#161d2a] border border-slate-250 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-sans"
                         value={catName}
                         onChange={(e) => setCatName(e.target.value)}
                         required
@@ -307,7 +307,7 @@ export function Categories() {
 
                   {/* Field: Limit bounds (only show if not Income or not restricted) */}
                   <div className="space-y-1.5 text-left">
-                    <label className="text-xs font-bold text-slate-705 dark:text-slate-350 block leading-none">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-350 block leading-none">
                       Envelope Limit ({getCurrencySymbol(settings.currency)} / {settings.currency})
                     </label>
                     <div className="relative flex items-stretch">
@@ -319,7 +319,7 @@ export function Categories() {
                       <input 
                         type="number" 
                         placeholder="Monthly allowance amount" 
-                        className="w-full pl-8 pr-12 py-2 bg-slate-50 dark:bg-[#161d2a] border border-slate-250 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-black text-slate-905 dark:text-white outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
+                        className="w-full pl-8 pr-12 py-2 bg-slate-50 dark:bg-[#161d2a] border border-slate-250 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-black text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
                         value={catBudget}
                         onChange={(e) => setCatBudget(e.target.value)}
                       />
@@ -337,7 +337,7 @@ export function Categories() {
                     className={cn(
                       "flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer select-none text-left",
                       catIsEssential 
-                        ? "bg-slate-50/50 dark:bg-[#161d2a]/50 border-slate-300 dark:border-slate-705" 
+                        ? "bg-slate-50/50 dark:bg-[#161d2a]/50 border-slate-300 dark:border-slate-700" 
                         : "bg-slate-50/10 dark:bg-[#161d2a]/10 border-slate-150 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-[#161d2a]/30"
                     )}
                   >
@@ -462,7 +462,7 @@ export function Categories() {
                           onClick={() => {
                             setIsAddModalOpen(false);
                           }}
-                          className="bg-slate-100 hover:bg-slate-200 dark:bg-[#1c2433] dark:hover:bg-[#283347] text-slate-705 dark:text-slate-200 border border-slate-300/40 dark:border-slate-800 px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl cursor-pointer flex-1 text-center select-none transition-all h-[42px] flex items-center justify-center font-sans font-bold"
+                          className="bg-slate-100 hover:bg-slate-200 dark:bg-[#1c2433] dark:hover:bg-[#283347] text-slate-700 dark:text-slate-200 border border-slate-300/40 dark:border-slate-800 px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl cursor-pointer flex-1 text-center select-none transition-all h-[42px] flex items-center justify-center font-sans font-bold"
                         >
                           Cancel
                         </button>

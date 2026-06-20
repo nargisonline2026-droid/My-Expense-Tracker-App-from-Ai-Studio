@@ -41,6 +41,7 @@ import { Settings } from './components/Settings';
 import { AdminPanel } from './components/AdminPanel';
 import { Categories } from './components/Categories';
 import { Login } from './components/Login';
+import { Splash } from './components/Splash';
 import { TransactionModal } from './components/TransactionModal';
 import { KeepNote } from './components/KeepNote';
 import { useApp } from './contexts/AppContext';
@@ -176,7 +177,7 @@ export default function App() {
     { id: 'budgets', name: 'Budgets', icon: TrendingUp },
     { id: 'categories', name: 'Categories', icon: Tag },
     { id: 'goals', name: 'Goals', icon: Target },
-    { id: 'recurring', name: 'Subscriptions Note', icon: Repeat },
+    { id: 'recurring', name: 'Subscription', icon: Repeat },
     { id: 'settings', name: 'Settings', icon: SettingsIcon },
     ...(isAdmin ? [{ id: 'admin', name: 'Admin / User Metrics', icon: Shield }] : []),
   ];
@@ -222,38 +223,12 @@ export default function App() {
   };
 
   if (loading) {
-     return (
-       <div className="h-screen bg-surface-50 dark:bg-surface-900 flex flex-col items-center justify-center p-6 text-center font-sans">
-          <motion.div 
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full mb-6"
-          />
-          <AnimatePresence>
-            {showBypass && (
-              <motion.div 
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="max-w-xs space-y-4"
-              >
-                <p className="text-xs text-surface-500 dark:text-surface-400 font-bold leading-relaxed px-2">
-                  Connecting to secure database...
-                  <span className="block text-[10px] text-surface-400 mt-1 font-medium">This may take longer or be blocked in certain countries/networks.</span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    enableLocalMode(true);
-                  }}
-                  className="px-6 py-3 bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg shadow-amber-500/20 hover:bg-amber-600 active:scale-95 transition-all w-full cursor-pointer"
-                >
-                  Skip & Use Offline Mode (Local Users)
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-       </div>
-     );
+    return (
+      <Splash 
+        showBypass={showBypass} 
+        onSkipLocal={() => enableLocalMode(true)} 
+      />
+    );
   }
 
   if (!user && !isLocalMode) {
@@ -299,7 +274,7 @@ export default function App() {
             >
               {/* Premium Dashboard Profile Header */}
               <div className={cn(
-                "bg-gradient-to-br from-slate-905 via-slate-900 to-slate-950 relative overflow-hidden text-white flex flex-col justify-end transition-all duration-300 border-b border-slate-800/65",
+                "bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 relative overflow-hidden text-white flex flex-col justify-end transition-all duration-300 border-b border-slate-800/65",
                 isNavigationDrawerCollapsed ? "p-2 pt-6 pb-3 min-h-[100px] items-center" : "p-4 pt-6 pb-4 min-h-[130px]"
               )}>
                 {/* Glowing decorative badge */}
@@ -317,7 +292,7 @@ export default function App() {
                         (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${user?.displayName || 'User'}&background=2962FF&color=fff`;
                       }}
                     />
-                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border border-slate-905 rounded-full animate-pulse" />
+                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border border-slate-900 rounded-full animate-pulse" />
                   </div>
                   
                   {/* Collapse & Close Control Buttons */}
@@ -476,7 +451,7 @@ export default function App() {
                     { id: 'budgets', name: 'Budgets', icon: TrendingUp },
                     { id: 'categories', name: 'Categories', icon: Tag },
                     { id: 'goals', name: 'Goals', icon: Target },
-                    { id: 'recurring', name: 'Subscriptions Note', icon: Repeat },
+                    { id: 'recurring', name: 'Subscription', icon: Repeat },
                   ].map((item) => {
                     const isActive = activeTab === item.id;
                     const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#2962FF]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
@@ -536,7 +511,7 @@ export default function App() {
                     className={cn(
                       "relative w-full flex items-center rounded-lg group font-bold text-[13px] cursor-pointer select-none transition-all duration-250",
                       isNavigationDrawerCollapsed ? "justify-center p-2" : "gap-3 px-3 py-1.5",
-                      activeTab === 'settings' ? "text-white" : "text-slate-705 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                      activeTab === 'settings' ? "text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
                     )}
                     title={isNavigationDrawerCollapsed ? "Settings" : undefined}
                   >
@@ -556,10 +531,10 @@ export default function App() {
                       )}
                     />
                     {!isNavigationDrawerCollapsed && (
-                      <span className="relative z-10 font-semibold text-slate-705 dark:text-slate-300">Settings</span>
+                      <span className="relative z-10 font-semibold text-slate-700 dark:text-slate-300">Settings</span>
                     )}
                   </motion.button>
- 
+
                   {isAdmin && (
                     <motion.button
                       whileHover={{ scale: 1.01 }}
@@ -571,7 +546,7 @@ export default function App() {
                       className={cn(
                         "relative w-full flex items-center rounded-lg group font-bold text-[13px] cursor-pointer select-none transition-all duration-250",
                         isNavigationDrawerCollapsed ? "justify-center p-2" : "gap-3 px-3 py-1.5",
-                        activeTab === 'admin' ? "text-white" : "text-slate-705 dark:text-slate-300 hover:bg-slate-150 dark:hover:bg-slate-800/40"
+                        activeTab === 'admin' ? "text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800/40"
                       )}
                       title={isNavigationDrawerCollapsed ? "Admin Panel" : undefined}
                     >
@@ -591,14 +566,13 @@ export default function App() {
                         )}
                       />
                       {!isNavigationDrawerCollapsed && (
-                        <span className="relative z-10 font-semibold text-slate-755 dark:text-slate-350">Admin Panel</span>
+                        <span className="relative z-10 font-semibold text-slate-700 dark:text-slate-300">Admin Panel</span>
                       )}
                     </motion.button>
                   )}
                 </div>
               </div>
-              
-              {/* Footer with Logout and Switch Account actions (Minimized layout and compact spacing) */}
+                         {/* Footer with Logout and Switch Account actions (Minimized layout and compact spacing) */}
               <div className={cn(
                 "border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 transition-all duration-300",
                 isNavigationDrawerCollapsed ? "p-1.5 py-1.5" : "p-2 py-1.5"
@@ -609,7 +583,7 @@ export default function App() {
                       onClick={() => {
                         updateSettings({ theme: settings?.theme === 'dark' ? 'light' : 'dark' });
                       }}
-                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/25 text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 border border-slate-150 dark:border-slate-800/40 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-955/25 text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 border border-slate-200 dark:border-slate-800/40 transition-all cursor-pointer flex items-center justify-center shrink-0"
                       title={settings?.theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}
                     >
                       {settings?.theme === 'dark' ? (
@@ -623,7 +597,7 @@ export default function App() {
                         setIsNavigationDrawerOpen(false);
                         setIsSwitchAccountModalOpen(true);
                       }}
-                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-blue-950/25 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 border border-slate-150 dark:border-slate-800/40 transition-all cursor-pointer group flex items-center justify-center shrink-0"
+                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-blue-950/25 text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-800/40 transition-all cursor-pointer group flex items-center justify-center shrink-0"
                       title="Switch Account"
                     >
                       <RefreshCw size={13} strokeWidth={2} className="shrink-0 transition-transform duration-500 group-hover:rotate-180" />
@@ -633,7 +607,7 @@ export default function App() {
                         setIsNavigationDrawerOpen(false);
                         setIsExitModalOpen(true);
                       }}
-                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-rose-50 dark:hover:bg-rose-955/25 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 border border-slate-150 dark:border-slate-800/40 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-rose-50 dark:hover:bg-rose-905/25 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-800/40 transition-all cursor-pointer flex items-center justify-center shrink-0"
                       title="Logout Session"
                     >
                       <LogOut size={13} strokeWidth={2} className="shrink-0" />
@@ -645,7 +619,7 @@ export default function App() {
                       onClick={() => {
                         updateSettings({ theme: settings?.theme === 'dark' ? 'light' : 'dark' });
                       }}
-                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-955/25 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-400 border border-slate-150 dark:border-slate-850/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
+                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-900/25 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-400 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
                       title={settings?.theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}
                     >
                       {settings?.theme === 'dark' ? (
@@ -660,7 +634,7 @@ export default function App() {
                         setIsNavigationDrawerOpen(false);
                         setIsSwitchAccountModalOpen(true);
                       }}
-                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-blue-955/25 text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 border border-slate-150 dark:border-slate-850/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
+                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-[#20293a] text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
                       title="Switch Account"
                     >
                       <RefreshCw size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-transform duration-500 group-hover:rotate-180" />
@@ -671,10 +645,10 @@ export default function App() {
                         setIsNavigationDrawerOpen(false);
                         setIsExitModalOpen(true);
                       }}
-                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-rose-50 dark:hover:bg-rose-955/25 text-slate-705 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-150 dark:border-slate-850/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
+                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-rose-50 dark:hover:bg-[#3b1c1c] text-slate-700 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-450 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
                       title="Logout Session"
                     >
-                      <LogOut size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-rose-500 dark:group-hover:text-rose-450" />
+                      <LogOut size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-rose-500 dark:group-hover:text-rose-400" />
                       <span>Logout Session</span>
                     </button>
                   </div>

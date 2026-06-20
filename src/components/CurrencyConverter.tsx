@@ -397,7 +397,7 @@ export function CurrencyConverter() {
            <div className="p-4 sm:p-5 bg-white dark:bg-[#111622] border-2 border-slate-200/90 dark:border-[#212f45]/90 shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-2xl space-y-3">
               <div className="space-y-0.5">
                  <h4 className="text-[10px] sm:text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Base Rate Analysis</h4>
-                 <p className="text-xs sm:text-sm font-bold text-slate-755 dark:text-slate-250">1 {fromCurrency} equals</p>
+                 <p className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">1 {fromCurrency} equals</p>
               </div>
               <div className="pb-3 text-slate-950 dark:text-white border-b-2 border-slate-100 dark:border-slate-800/80 flex items-baseline gap-2.5">
                  <span className="text-2xl sm:text-3xl font-black text-primary dark:text-blue-400 tracking-tight">
@@ -406,7 +406,7 @@ export function CurrencyConverter() {
                  <span className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-350 uppercase tracking-wider">{toCurrency}</span>
               </div>
               <div className="space-y-1">
-                 <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-455 leading-relaxed uppercase tracking-wider">
+                 <p className="text-[10px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 leading-relaxed uppercase tracking-wider">
                    Rates derived from premium global benchmarks. Interbank margins may apply.
                  </p>
               </div>

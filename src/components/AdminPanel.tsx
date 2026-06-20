@@ -474,7 +474,7 @@ export function AdminPanel() {
           taxReminders: mockTaxReminders,
           exchangeRates: [],
           settings: {
-            currency: 'BDT',
+            currency: 'USD',
             theme: 'light',
             members: DEFAULT_MEMBERS,
             taxRates: [],
@@ -506,7 +506,7 @@ export function AdminPanel() {
         taxReminders: taxReminders,
         exchangeRates: [],
         settings: {
-          currency: 'BDT',
+          currency: 'USD',
           theme: 'light',
           members: DEFAULT_MEMBERS,
           taxRates: [],
@@ -1044,7 +1044,7 @@ fun SmartAdBanner(
         <div className="space-y-1">
           <h2 className="text-3xl md:text-4xl font-extrabold text-surface-900 tracking-tight flex items-center gap-3">
             <Shield className="text-primary w-9 h-9 shrink-0" />
-            <span>System Administration Panel</span>
+            <span>Admin Panel</span>
           </h2>
           <p className="text-xs font-semibold text-surface-500 uppercase tracking-widest">
             Simulate Android environments, monitor user state synchrony & counts
@@ -1080,61 +1080,61 @@ fun SmartAdBanner(
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           
           {/* Total Created Accounts */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:shadow-md transition-all border border-surface-100">
+          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-surface-400 font-bold uppercase tracking-widest leading-none font-mono">Created Accounts</span>
+              <span className="text-[10px] text-surface-450 font-bold uppercase tracking-widest leading-none font-mono">Created Accounts</span>
               <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <Users size={16} />
               </div>
             </div>
             <div className="mt-4">
               <p className="text-2xl font-black text-surface-900 leading-tight">{stats.total}</p>
-              <p className="text-[10px] text-surface-400 font-semibold mt-1">Total database profiles registered</p>
+              <p className="text-[10px] text-surface-450 font-medium mt-1">Total database profiles registered</p>
             </div>
           </div>
 
           {/* Active Now / Online */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:shadow-md transition-all border border-slate-100">
+          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-widest leading-none font-mono flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Active Now</span>
               </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                 <UserCheck size={16} />
               </div>
             </div>
             <div className="mt-4">
-              <p className="text-2xl font-black text-emerald-600 leading-tight">{stats.online}</p>
-              <p className="text-[10px] text-surface-400 font-semibold mt-1">Active in last 15 minutes</p>
+              <p className="text-2xl font-black text-emerald-500 leading-tight">{stats.online}</p>
+              <p className="text-[10px] text-surface-450 font-medium mt-1">Active in last 15 minutes</p>
             </div>
           </div>
 
           {/* Recently Active */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:shadow-md transition-all border border-slate-100">
+          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-amber-600 font-bold uppercase tracking-widest leading-none font-mono">Today</span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
                 <Clock size={16} />
               </div>
             </div>
             <div className="mt-4">
-              <p className="text-2xl font-black text-amber-600 leading-tight">{stats.recent}</p>
-              <p className="text-[10px] text-surface-400 font-semibold mt-1">Active within 24 hours</p>
+              <p className="text-2xl font-black text-amber-500 leading-tight">{stats.recent}</p>
+              <p className="text-[10px] text-surface-450 font-medium mt-1">Active within 24 hours</p>
             </div>
           </div>
 
           {/* Administrators badge */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:shadow-md transition-all border border-slate-100">
+          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
             <div className="flex items-center justify-between">
               <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-widest leading-none font-mono">Admins role</span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
                 <Shield size={16} />
               </div>
             </div>
             <div className="mt-4">
               <p className="text-2xl font-black text-indigo-600 leading-tight">{stats.admins}</p>
-              <p className="text-[10px] text-surface-400 font-semibold mt-1">Access verify parameters matches</p>
+              <p className="text-[10px] text-surface-450 font-medium mt-1">Access verify parameters matches</p>
             </div>
           </div>
 
@@ -1214,19 +1214,19 @@ fun SmartAdBanner(
           )}
 
           {/* DYNAMIC USER DATAGRID */}
-          <div className="overflow-hidden rounded-2xl border border-surface-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-3xl border border-surface-200/60 bg-white dark:bg-surface-100 shadow-sm transition-all">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse font-sans">
                 <thead>
-                  <tr className="bg-surface-50 border-b border-surface-200">
-                    <th className="p-4 text-[10px] font-bold text-surface-400 uppercase tracking-widest">Account Holder Profile</th>
-                    <th className="p-4 text-[10px] font-bold text-surface-400 uppercase tracking-widest">Interactive Status</th>
-                    <th className="p-4 text-[10px] font-bold text-surface-400 uppercase tracking-widest">Details</th>
-                    <th className="p-4 text-[10px] font-bold text-surface-400 uppercase tracking-widest">Synced Workspace Node</th>
-                    <th className="p-4 text-[10px] font-bold text-surface-400 uppercase tracking-widest text-right">Actions</th>
+                  <tr className="bg-surface-50 dark:bg-surface-200/45 border-b border-surface-250/50">
+                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Account Holder Profile</th>
+                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Interactive Status</th>
+                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Details</th>
+                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Synced Workspace Node</th>
+                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono text-right font-mono">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-100">
+                <tbody className="divide-y divide-surface-200/40 dark:divide-surface-200/20">
                   {filteredProfiles.length === 0 ? (
                     <tr>
                       <td colSpan={5} className="p-8 text-center text-xs text-surface-500 font-semibold uppercase tracking-wider font-mono">
@@ -1327,9 +1327,9 @@ fun SmartAdBanner(
               </table>
             </div>
             {/* table footer */}
-            <div className="p-3 bg-surface-50 border-t border-surface-200 flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-[10px] text-surface-400 font-bold uppercase tracking-wider">
+            <div className="p-4 bg-surface-50 dark:bg-surface-200/55 border-t border-surface-200/60 flex flex-col md:flex-row md:items-center justify-between gap-2.5 text-[10px] text-surface-500 font-extrabold uppercase tracking-widest font-mono">
               <span>Displaying {filteredProfiles.length} of {profiles.length} total registered accounts</span>
-              <span className="font-mono text-[9px]">UTC Lookup Timestamp: {new Date().toISOString()}</span>
+              <span className="text-[9px] text-surface-400">UTC Lookup Timestamp: {new Date().toISOString()}</span>
             </div>
           </div>
 

@@ -22,7 +22,7 @@ export const StorageService = {
         taxReminders: [],
         exchangeRates: [],
         settings: {
-          currency: 'BDT',
+          currency: 'USD',
           theme: 'light',
           members: DEFAULT_MEMBERS,
           taxRates: [],
@@ -42,7 +42,7 @@ export const StorageService = {
       taxReminders: parsed.taxReminders || [],
       exchangeRates: parsed.exchangeRates || [],
       settings: {
-        currency: 'BDT',
+        currency: 'USD',
         theme: 'light',
         members: DEFAULT_MEMBERS,
         taxRates: [],

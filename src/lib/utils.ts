@@ -5,7 +5,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(amount: number, currencyCode: string = 'BDT') {
+export function formatCurrency(amount: number, currencyCode: string = 'USD') {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currencyCode,
@@ -13,7 +13,7 @@ export function formatCurrency(amount: number, currencyCode: string = 'BDT') {
   }).format(amount);
 }
 
-export function getCurrencySymbol(currencyCode: string = 'BDT') {
+export function getCurrencySymbol(currencyCode: string = 'USD') {
   return (0).toLocaleString('en-US', {
     style: 'currency',
     currency: currencyCode,

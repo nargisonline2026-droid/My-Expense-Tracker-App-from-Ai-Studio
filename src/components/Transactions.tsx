@@ -482,13 +482,13 @@ export function Transactions() {
                 >
                   All Types
                 </button>
-                <button 
+                 <button 
                   onClick={() => setFilterType('income')} 
                   className={cn(
                     "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
                     filterType === 'income' 
                       ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-emerald-600 dark:hover:text-emerald-450 hover:bg-emerald-500/5"
+                      : "text-surface-500 dark:text-surface-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/5"
                   )}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -500,7 +500,7 @@ export function Transactions() {
                     "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
                     filterType === 'expense' 
                       ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-rose-600 dark:hover:text-rose-450 hover:bg-rose-500/5"
+                      : "text-surface-500 dark:text-surface-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/5"
                   )}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
@@ -512,7 +512,7 @@ export function Transactions() {
                     "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
                     filterType === 'cash' 
                       ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-blue-600 dark:hover:text-blue-450 hover:bg-blue-500/5"
+                      : "text-surface-500 dark:text-surface-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-500/5"
                   )}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />

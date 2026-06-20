@@ -27,11 +27,13 @@ import {
   ChevronRight,
   MoreHorizontal,
   LayoutGrid,
-  List
+  List,
+  Bold,
+  Italic
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { db, auth } from '../lib/firebase';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, deleteField } from 'firebase/firestore';
 import { cn } from '../lib/utils';
 import { useApp } from '../contexts/AppContext';
 
@@ -156,7 +158,7 @@ export const LABEL_COLOR_CLASSES: Record<string, { bg: string, text: string, dot
   emerald: { bg: 'bg-emerald-50/75 dark:bg-emerald-950/25', text: 'text-emerald-700 dark:text-emerald-300', dot: 'bg-emerald-500', border: 'border-emerald-200/50 dark:border-emerald-800/30' },
   amber: { bg: 'bg-amber-50/75 dark:bg-amber-950/25', text: 'text-amber-700 dark:text-amber-300', dot: 'bg-amber-500', border: 'border-amber-200/50 dark:border-amber-800/30' },
   violet: { bg: 'bg-violet-50/75 dark:bg-violet-950/25', text: 'text-violet-700 dark:text-violet-300', dot: 'bg-violet-500', border: 'border-violet-200/50 dark:border-violet-800/30' },
-  rose: { bg: 'bg-rose-50/75 dark:bg-rose-955/25', text: 'text-rose-700 dark:text-rose-300', dot: 'bg-rose-500', border: 'border-rose-200/50 dark:border-rose-800/30' },
+  rose: { bg: 'bg-rose-50/75 dark:bg-rose-950/25', text: 'text-rose-700 dark:text-rose-300', dot: 'bg-rose-500', border: 'border-rose-200/50 dark:border-rose-800/30' },
   indigo: { bg: 'bg-indigo-50/75 dark:bg-indigo-950/25', text: 'text-indigo-700 dark:text-indigo-300', dot: 'bg-indigo-500', border: 'border-indigo-200/50 dark:border-indigo-800/30' },
   pink: { bg: 'bg-pink-50/75 dark:bg-pink-950/25', text: 'text-pink-700 dark:text-pink-300', dot: 'bg-pink-500', border: 'border-pink-200/50 dark:border-pink-800/30' },
   slate: { bg: 'bg-slate-100 dark:bg-slate-800/60', text: 'text-slate-700 dark:text-slate-300', dot: 'bg-slate-400', border: 'border-slate-200/50 dark:border-slate-700/30' },
@@ -183,6 +185,67 @@ export interface KeepNoteData {
   archived: boolean;
   imageUrl?: string;
   reminder?: string;
+}
+
+function parseInlineStyles(text: string): React.ReactNode {
+  const parts: React.ReactNode[] = [];
+  let i = 0;
+  
+  while (i < text.length) {
+    if (text.startsWith('**', i)) {
+      const closingIdx = text.indexOf('**', i + 2);
+      if (closingIdx !== -1) {
+        const boldText = text.substring(i + 2, closingIdx);
+        parts.push(<strong key={i} className="font-extrabold text-surface-900 dark:text-white">{boldText}</strong>);
+        i = closingIdx + 2;
+        continue;
+      }
+    }
+    if (text.startsWith('*', i)) {
+      const closingIdx = text.indexOf('*', i + 1);
+      if (closingIdx !== -1) {
+        const italicText = text.substring(i + 1, closingIdx);
+        parts.push(<em key={i} className="italic font-bold text-surface-700 dark:text-surface-200">{italicText}</em>);
+        i = closingIdx + 1;
+        continue;
+      }
+    }
+    parts.push(text[i]);
+    i++;
+  }
+  
+  return parts;
+}
+
+export function renderFormattedContent(text: string): React.ReactNode {
+  if (!text) return null;
+
+  const lines = text.split('\n');
+  return (
+    <span className="block space-y-1 select-text">
+      {lines.map((line, lineIdx) => {
+        const rTrimmed = line.trim();
+        // Check for bulleted lists standard markdown format like "- line", "* line", or "• line"
+        const bulletMatch = line.match(/^(\s*)([-*•])\s+(.*)$/);
+        
+        if (bulletMatch) {
+          const contentStr = bulletMatch[3];
+          return (
+            <span key={lineIdx} className="flex gap-1.5 pl-1.5 py-0.5 select-text items-start">
+              <span className="text-[#7C4DFF] font-black select-none">•</span>
+              <span className="flex-1 select-text">{parseInlineStyles(contentStr)}</span>
+            </span>
+          );
+        }
+
+        return (
+          <span key={lineIdx} className={cn("block select-text", rTrimmed === "" ? "h-1.5" : "min-h-[14px]")}>
+            {parseInlineStyles(line)}
+          </span>
+        );
+      })}
+    </span>
+  );
 }
 
 export function KeepNote() {
@@ -227,6 +290,68 @@ export function KeepNote() {
   const modalFileInputRef = useRef<HTMLInputElement>(null);
   const fabContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const editTextAreaRef = useRef<HTMLTextAreaElement>(null);
+  const createTextAreaRef = useRef<HTMLTextAreaElement>(null);
+  const quickTextAreaRef = useRef<HTMLTextAreaElement>(null);
+
+  const insertFormatting = (format: 'bold' | 'italic' | 'bullet', origin: 'edit' | 'create' | 'quick') => {
+    let ref: React.RefObject<HTMLTextAreaElement | null>;
+    let currentVal = '';
+    let setter: (val: string) => void;
+
+    if (origin === 'edit') {
+      ref = editTextAreaRef;
+      currentVal = editingNote?.content || '';
+      setter = (val) => {
+        if (editingNote) {
+          setEditingNote({ ...editingNote, content: val });
+        }
+      };
+    } else if (origin === 'create') {
+      ref = createTextAreaRef;
+      currentVal = content;
+      setter = setContent;
+    } else {
+      ref = quickTextAreaRef;
+      currentVal = content;
+      setter = setContent;
+    }
+
+    const textarea = ref.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const textSelection = currentVal.substring(start, end);
+
+    let insertion = '';
+    let newCursorPos = start;
+
+    if (format === 'bold') {
+      insertion = `**${textSelection || 'bold text'}**`;
+      newCursorPos = start + (textSelection ? textSelection.length + 4 : 13);
+    } else if (format === 'italic') {
+      insertion = `*${textSelection || 'italic text'}*`;
+      newCursorPos = start + (textSelection ? textSelection.length + 2 : 13);
+    } else if (format === 'bullet') {
+      if (textSelection) {
+        insertion = textSelection.split('\n').map(line => line.startsWith('- ') ? line : `- ${line}`).join('\n');
+        newCursorPos = start + insertion.length;
+      } else {
+        insertion = '- ';
+        newCursorPos = start + 2;
+      }
+    }
+
+    const updatedValue = currentVal.substring(0, start) + insertion + currentVal.substring(end);
+    setter(updatedValue);
+
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+    }, 0);
+  };
 
   const [labelDefs, setLabelDefs] = useState<KeepNoteLabel[]>(DEFAULT_LABELS);
   const [isManageLabelsOpen, setIsManageLabelsOpen] = useState(false);
@@ -590,7 +715,11 @@ export function KeepNote() {
 
     const path = `users/${user.uid}/keep_notes`;
     try {
-      await setDoc(doc(db, path, finalNote.id), cleanUndefined(finalNote), { merge: true });
+      const firestoreData = { ...finalNote };
+      if (!firestoreData.imageUrl) {
+        (firestoreData as any).imageUrl = deleteField();
+      }
+      await setDoc(doc(db, path, finalNote.id), cleanUndefined(firestoreData), { merge: true });
     } catch (e) {
       handleLocalFirestoreError(e, OperationType.UPDATE, `${path}/${finalNote.id}`);
     }
@@ -893,13 +1022,46 @@ export function KeepNote() {
 
               {/* Note Type specific inputs */}
               {noteType === 'text' ? (
-                <textarea 
-                  placeholder="Take a daily note..." 
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  rows={3}
-                  className="w-full bg-transparent text-xs placeholder-surface-400 focus:outline-none focus:ring-0 resize-none select-text leading-relaxed"
-                />
+                <div className="space-y-1.5 w-full">
+                  {/* Inline formatting toolbar */}
+                  <div className="flex items-center gap-1 select-none opacity-85 hover:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('bold', 'quick')}
+                      className="p-1 px-1.5 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-450 dark:text-surface-400 hover:text-surface-800 dark:hover:text-white text-[9px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                      title="Bold selection"
+                    >
+                      <Bold size={10} strokeWidth={2.5} />
+                      <span>Bold</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('italic', 'quick')}
+                      className="p-1 px-1.5 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-450 dark:text-surface-400 hover:text-surface-800 dark:hover:text-white text-[9px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                      title="Italic selection"
+                    >
+                      <Italic size={10} strokeWidth={2.5} />
+                      <span>Italic</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => insertFormatting('bullet', 'quick')}
+                      className="p-1 px-1.5 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-450 dark:text-surface-400 hover:text-surface-800 dark:hover:text-white text-[9px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                      title="Insert Bullet List marker"
+                    >
+                      <List size={10} strokeWidth={2.5} />
+                      <span>Bullet</span>
+                    </button>
+                  </div>
+                  <textarea 
+                    ref={quickTextAreaRef}
+                    placeholder="Take a daily note..." 
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    rows={3}
+                    className="w-full bg-transparent text-xs text-surface-900 dark:text-white placeholder-surface-400 focus:outline-none focus:ring-0 resize-none select-text leading-relaxed"
+                  />
+                </div>
               ) : (
                 <div className="space-y-2">
                   {/* List Items of checklists */}
@@ -1641,13 +1803,47 @@ export function KeepNote() {
                     </div>
                   </div>
                 ) : (
-                  <textarea 
-                    value={editingNote.content}
-                    onChange={(e) => setEditingNote({ ...editingNote, content: e.target.value })}
-                    rows={6}
-                    className="w-full bg-transparent text-xs focus:outline-none focus:ring-0 resize-none select-text leading-relaxed"
-                    placeholder="Take a daily note..."
-                  />
+                  <div className="space-y-2">
+                    {/* Lightweight Rich Formatting Toolbar */}
+                    <div className="flex items-center gap-1 pb-1 border-b border-surface-250/20 dark:border-surface-700/20 select-none">
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('bold', 'edit')}
+                        className="p-1 px-2 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-550 dark:text-surface-400 hover:text-surface-850 dark:hover:text-white text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                        title="Format selection as Bold"
+                      >
+                        <Bold size={11} strokeWidth={2.5} />
+                        <span>Bold</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('italic', 'edit')}
+                        className="p-1 px-2 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-550 dark:text-surface-400 hover:text-surface-850 dark:hover:text-white text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                        title="Format selection as Italic"
+                      >
+                        <Italic size={11} strokeWidth={2.5} />
+                        <span>Italic</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('bullet', 'edit')}
+                        className="p-1 px-2 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-550 dark:text-surface-400 hover:text-surface-850 dark:hover:text-white text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                        title="Insert bullet item"
+                      >
+                        <List size={11} strokeWidth={2.5} />
+                        <span>Bullet</span>
+                      </button>
+                    </div>
+                    
+                    <textarea 
+                      ref={editTextAreaRef}
+                      value={editingNote.content}
+                      onChange={(e) => setEditingNote({ ...editingNote, content: e.target.value })}
+                      rows={6}
+                      className="w-full bg-transparent text-xs focus:outline-none focus:ring-0 resize-none select-text leading-relaxed"
+                      placeholder="Take a daily note..."
+                    />
+                  </div>
                 )}
 
                 {/* Display active label tags pills - Color Coded! */}
@@ -2001,7 +2197,7 @@ export function KeepNote() {
                     className="border-2 border-dashed border-violet-500/20 dark:border-violet-400/20 hover:border-violet-500 hover:bg-violet-500/5 rounded-xl p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-1.5"
                   >
                     <Upload className="text-violet-500 animate-pulse" size={20} />
-                    <span className="text-[11px] font-extrabold text-surface-800 dark:text-surface-700">Drag & Drop Cover Image Here</span>
+                    <span className="text-[11px] font-extrabold text-surface-800 dark:text-surface-200">Drag & Drop Cover Image Here</span>
                     <span className="text-[9px] text-surface-450 dark:text-surface-400">Supports JPEG, PNG & WebP (Click to Browse)</span>
                   </div>
                 )}
@@ -2051,7 +2247,7 @@ export function KeepNote() {
                                 onChange={() => handleToggleCreatorTodo(todo.id)}
                                 className="h-3.5 w-3.5 text-violet-600 rounded border-surface-300 focus:ring-violet-500 cursor-pointer"
                               />
-                              <span className={cn("text-xs font-semibold truncate", todo.completed ? "line-through text-surface-400 opacity-65" : "text-surface-800 dark:text-surface-700")}>
+                              <span className={cn("text-xs font-semibold truncate", todo.completed ? "line-through text-surface-400 opacity-65" : "text-surface-800 dark:text-surface-100")}>
                                 {todo.text}
                               </span>
                             </div>
@@ -2083,13 +2279,47 @@ export function KeepNote() {
                       </div>
                     </div>
                   ) : (
-                    <textarea 
-                      placeholder="Type details, markdown notes, ideas or business tasks..." 
-                      value={content}
-                      onChange={(e) => setContent(e.target.value)}
-                      rows={5}
-                      className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-3 rounded-xl text-xs font-semibold text-surface-800 dark:text-surface-700 transition-all placeholder:text-surface-400 focus:outline-none resize-none select-text leading-relaxed"
-                    />
+                    <div className="space-y-2">
+                      {/* Rich Formatting Toolbar */}
+                      <div className="flex items-center gap-1 pb-1 border-b border-surface-250/20 dark:border-surface-700/20 select-none">
+                        <button
+                          type="button"
+                          onClick={() => insertFormatting('bold', 'create')}
+                          className="p-1 px-2 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-550 dark:text-surface-400 hover:text-surface-850 dark:hover:text-white text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                          title="Format selection as Bold"
+                        >
+                          <Bold size={11} strokeWidth={2.5} />
+                          <span>Bold</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertFormatting('italic', 'create')}
+                          className="p-1 px-2 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-550 dark:text-surface-400 hover:text-surface-850 dark:hover:text-white text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                          title="Format selection as Italic"
+                        >
+                          <Italic size={11} strokeWidth={2.5} />
+                          <span>Italic</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertFormatting('bullet', 'create')}
+                          className="p-1 px-2 rounded hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-550 dark:text-surface-400 hover:text-surface-850 dark:hover:text-white text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer active:scale-95"
+                          title="Insert bullet item"
+                        >
+                          <List size={11} strokeWidth={2.5} />
+                          <span>Bullet</span>
+                        </button>
+                      </div>
+                      
+                      <textarea 
+                        ref={createTextAreaRef}
+                        placeholder="Type details, markdown notes, ideas or business tasks..." 
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        rows={5}
+                        className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-3 rounded-xl text-xs font-semibold text-surface-900 dark:text-white transition-all placeholder:text-surface-400 focus:outline-none resize-none select-text leading-relaxed"
+                      />
+                    </div>
                   )}
                 </div>
 
@@ -2182,8 +2412,8 @@ export function KeepNote() {
                       type="button" 
                       onClick={() => { setShowImagePicker(showImagePicker === 'modal' ? null : 'modal'); setShowColorPicker(null); setShowLabelPicker(null); }}
                       className={cn(
-                        "p-2 text-surface-550 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/10 rounded-lg cursor-pointer",
-                        showImagePicker === 'modal' ? "text-blue-650 bg-blue-50 dark:bg-blue-950/15" : ""
+                        "p-2 text-surface-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/10 rounded-lg cursor-pointer",
+                        showImagePicker === 'modal' ? "text-blue-600 bg-blue-50 dark:bg-blue-950/15" : ""
                       )}
                       title="Set custom cover art"
                     >
@@ -2239,7 +2469,7 @@ export function KeepNote() {
                               <button
                                 type="button"
                                 onClick={() => handleAddCustomUrl('modal')}
-                                className="px-2 h-8 bg-violet-650 hover:bg-violet-700 text-white rounded text-[10px] font-black cursor-pointer"
+                                className="px-2 h-8 bg-violet-600 hover:bg-violet-700 text-white rounded text-[10px] font-black cursor-pointer"
                               >
                                 Save
                               </button>
@@ -2446,7 +2676,7 @@ function NoteCard({
                   />
                   <span className={cn(
                     "text-[10.5px] font-semibold leading-normal truncate max-w-[200px]",
-                    todo.completed ? "line-through text-surface-400 opacity-60 font-normal" : "text-surface-800 dark:text-surface-700"
+                    todo.completed ? "line-through text-surface-400 opacity-60 font-normal" : "text-surface-800 dark:text-surface-100"
                   )}>
                     {todo.text}
                   </span>
@@ -2454,12 +2684,12 @@ function NoteCard({
               ))}
             </div>
           ) : (
-            <p className={cn(
-              "text-[10.5px] font-semibold leading-relaxed text-surface-600 dark:text-surface-600 whitespace-pre-wrap select-text",
+            <div className={cn(
+              "text-[10.5px] font-semibold leading-relaxed text-surface-600 dark:text-surface-300 select-text",
               isList ? "line-clamp-1" : "line-clamp-4"
             )}>
-              {note.content}
-            </p>
+              {renderFormattedContent(note.content)}
+            </div>
           )}
 
           {/* Category Folders tags pill bar */}
@@ -2701,7 +2931,7 @@ function NoteCard({
                     setShowUrlField(false);
                     setShowImagePicker(null);
                   }}
-                  className="px-1.5 h-6 bg-violet-650 hover:bg-violet-700 text-white rounded text-[8px] font-black"
+                  className="px-1.5 h-6 bg-violet-600 hover:bg-violet-700 text-white rounded text-[8px] font-black"
                 >
                   Add
                 </button>
