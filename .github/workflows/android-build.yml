@@ -38,6 +38,15 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
+      - name: Regenerate Gradle wrapper
+        run: |
+          GRADLE_VER=8.14.3
+          wget https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip -O /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+          export PATH=/tmp/gradle-${GRADLE_VER}/bin:$PATH
+          cd android
+          gradle wrapper --gradle-version ${GRADLE_VER}
+
       - name: Build Debug APK
         run: |
           cd android
