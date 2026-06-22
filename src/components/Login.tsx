@@ -201,9 +201,9 @@ export function Login() {
             <div className="relative group select-none">
               <motion.div 
                 whileHover={{ scale: 1.05 }}
-                className="w-14 h-14 bg-gradient-to-b from-slate-800 to-slate-900 border border-white/15 rounded-2xl shadow-xl flex items-center justify-center cursor-pointer"
+                className="w-14 h-14 bg-gradient-to-b from-slate-800 to-slate-900 border border-white/15 rounded-xl shadow-xl flex items-center justify-center cursor-pointer overflow-hidden"
               >
-                <ShieldCheck size={28} className="text-emerald-400 filter drop-shadow-[0_0_8px_rgba(52,211,153,0.3)]" strokeWidth={1.8} />
+                <img src="/icons/icon-192.webp" alt="MyExpense Icon" className="w-14 h-14 object-cover" />
               </motion.div>
               {/* Corner accent lights */}
               <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />

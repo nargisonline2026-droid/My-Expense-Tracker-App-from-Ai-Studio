@@ -71,17 +71,14 @@ export function Splash({ showBypass, onSkipLocal }: SplashProps) {
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="w-24 h-24 bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-[28px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center justify-center relative group"
+            className="w-24 h-24 bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center justify-center relative group overflow-hidden"
           >
-            <Shield size={44} className="text-emerald-400 filter drop-shadow-[0_0_15px_rgba(52,211,153,0.4)]" strokeWidth={1.5} />
+            <img src="/icons/icon-192.webp" alt="MyExpense Icon" className="w-24 h-24 object-cover" />
             <motion.div 
               animate={{ rotate: 360 }}
               transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
               className="absolute inset-2 border-2 border-dashed border-[#7C4DFF]/40 rounded-[20px] pointer-events-none"
             />
-            {/* Corner glowing nodes */}
-            <span className="absolute top-2 left-2 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-            <span className="absolute bottom-2 right-2 w-1.5 h-1.5 rounded-full bg-indigo-400" />
           </motion.div>
         </div>
 
