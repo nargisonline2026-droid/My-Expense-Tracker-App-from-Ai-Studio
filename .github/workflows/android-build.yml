@@ -41,12 +41,6 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Clean Gradle Cache
-        run: |
-          cd android
-          rm -rf .gradle/wrapper
-          rm -rf gradle/wrapper/gradle-wrapper.jar
-
       - name: Make gradlew executable
         run: chmod +x ./android/gradlew
 
