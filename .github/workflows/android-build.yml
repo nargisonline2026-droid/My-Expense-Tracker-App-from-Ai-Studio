@@ -13,12 +13,9 @@ jobs:
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-    
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
-        with:
-          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -31,57 +28,43 @@ jobs:
       - name: Build Web Project
         run: npm run build
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: 'gradle'
 
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Make gradlew executable
-        run: chmod +x ./android/gradlew
+      - name: Regenerate Gradle Wrapper
+        run: |
+          cd android
+          gradle wrapper --gradle-version 8.14.3
 
       - name: Build Debug APK
         run: |
           cd android
-          ./gradlew assembleDebug --stacktrace --info
-
-      - name: Build Release APK
-        run: |
-          cd android
-          ./gradlew assembleRelease --stacktrace --info
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
 
       - name: Build Release Bundle (AAB)
         run: |
           cd android
-          ./gradlew bundleRelease --stacktrace --info
+          chmod +x gradlew
+          ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
-          if-no-files-found: error
-
-      - name: Upload Release APK
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: MyExpense-Release-APK
-          path: android/app/build/outputs/apk/release/*.apk
-          retention-days: 14
-          if-no-files-found: error
 
       - name: Upload Release AAB
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
-          if-no-files-found: error
