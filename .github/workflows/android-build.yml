@@ -13,6 +13,7 @@ jobs:
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -38,48 +39,53 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Make gradlew executable
         run: chmod +x ./android/gradlew
 
+      - name: Get Signing Report (SHA-1 Fingerprint)
+        run: |
+          cd android
+          ./gradlew signingReport
+        continue-on-error: true
 
       - name: Build Debug APK
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
       - name: Build Release APK
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
 
       - name: Build Release Bundle (AAB)
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
+          if-no-files-found: error
 
       - name: Upload Release APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-APK
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 14
+          if-no-files-found: error
 
       - name: Upload Release AAB
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+          if-no-files-found: error
