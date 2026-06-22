@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -39,8 +41,20 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
+      - name: Clean Gradle Cache
+        run: |
+          cd android
+          rm -rf .gradle/wrapper
+          rm -rf gradle/wrapper/gradle-wrapper.jar
+
       - name: Make gradlew executable
         run: chmod +x ./android/gradlew
+
+      - name: Validate Gradle Wrapper
+        run: |
+          cd android
+          ls -lh gradle/wrapper/
+          file gradle/wrapper/gradle-wrapper.jar || echo "JAR file missing or corrupt"
 
       - name: Get Signing Report (SHA-1 Fingerprint)
         run: |
@@ -51,17 +65,17 @@ jobs:
       - name: Build Debug APK
         run: |
           cd android
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace --info
 
       - name: Build Release APK
         run: |
           cd android
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease --stacktrace --info
 
       - name: Build Release Bundle (AAB)
         run: |
           cd android
-          ./gradlew bundleRelease --stacktrace
+          ./gradlew bundleRelease --stacktrace --info
 
       - name: Upload Debug APK
         if: success()
