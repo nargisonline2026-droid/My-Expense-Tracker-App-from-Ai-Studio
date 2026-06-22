@@ -44,18 +44,6 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./android/gradlew
 
-      - name: Validate Gradle Wrapper
-        run: |
-          cd android
-          ls -lh gradle/wrapper/
-          file gradle/wrapper/gradle-wrapper.jar || echo "JAR file missing or corrupt"
-
-      - name: Get Signing Report (SHA-1 Fingerprint)
-        run: |
-          cd android
-          ./gradlew signingReport
-        continue-on-error: true
-
       - name: Build Debug APK
         run: |
           cd android
