@@ -41,6 +41,9 @@ jobs:
       - name: Make Gradle executable
         run: chmod +x android/gradlew
 
+      - name: Remove corrupt gradle-wrapper.jar
+        run: rm -f android/gradle/wrapper/gradle-wrapper.jar
+
       - name: Capacitor sync
         run: npx cap sync android
 
