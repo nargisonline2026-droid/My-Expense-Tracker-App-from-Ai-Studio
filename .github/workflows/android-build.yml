@@ -41,11 +41,12 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Fix Corrupt Gradle Wrapper
-        working-directory: ./android
+
+      - name: Regenerate Gradle Wrapper
         run: |
-          rm -f gradle/wrapper/gradle-wrapper.jar
-          wget https://raw.githubusercontent.com/gradle/gradle/master/gradle/wrapper/gradle-wrapper.jar -O gradle/wrapper/gradle-wrapper.jar
+          cd android
+          rm -rf gradle/wrapper/gradle-wrapper.jar
+          gradle wrapper --gradle-version 8.14.3
 
       - name: Make Gradle Wrapper Executable
         run: chmod +x ./android/gradlew
