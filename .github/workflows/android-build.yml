@@ -13,9 +13,12 @@ jobs:
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          lfs: true 
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -38,28 +41,30 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Get Signing Report (SHA-1 Fingerprint)
+      - name: Fix Corrupt Gradle Wrapper
+        working-directory: ./android
         run: |
-          cd android
-          ./gradlew signingReport
+          rm -f gradle/wrapper/gradle-wrapper.jar
+          wget https://raw.githubusercontent.com/gradle/gradle/master/gradle/wrapper/gradle-wrapper.jar -O gradle/wrapper/gradle-wrapper.jar
+
+      - name: Make Gradle Wrapper Executable
+        run: chmod +x ./android/gradlew
+
+      - name: Get Signing Report (SHA-1 Fingerprint)
+        working-directory: ./android
+        run: ./gradlew signingReport
 
       - name: Build Debug APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+        working-directory: ./android
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Build Release APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
+        working-directory: ./android
+        run: ./gradlew assembleRelease --stacktrace
 
       - name: Build Release Bundle (AAB)
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease --stacktrace
+        working-directory: ./android
+        run: ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
