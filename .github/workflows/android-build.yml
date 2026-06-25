@@ -56,14 +56,20 @@ jobs:
 
       - name: Build Debug APK
         working-directory: ./android
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Build Release APK
         working-directory: ./android
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Build Release Bundle (AAB)
         working-directory: ./android
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
         run: ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
