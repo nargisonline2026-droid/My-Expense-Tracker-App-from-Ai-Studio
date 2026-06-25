@@ -10,26 +10,23 @@ jobs:
   build:
     name: Build Android App
     runs-on: ubuntu-latest
+
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: 22
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: npm install
 
-      - name: Build web project
+      - name: Build Web Project
         run: npm run build
-
-      - name: Clear Gradle cache
-        run: rm -rf ~/.gradle/caches/
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -38,26 +35,30 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Make Gradle executable
-        run: chmod +x android/gradlew
+      - name: Capacitor Sync
+        run: npx cap sync android
 
-      - name: Regenerate gradle-wrapper
+      - name: Get Signing Report (SHA-1 Fingerprint)
         run: |
           cd android
-          ./gradlew wrapper
-          
-
-      - name: Capacitor sync
-        run: npx cap sync android
+          ./gradlew signingReport
 
       - name: Build Debug APK
         run: |
           cd android
+          chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+
+      - name: Build Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
 
       - name: Build Release Bundle (AAB)
         run: |
           cd android
+          chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
@@ -66,6 +67,13 @@ jobs:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyExpense-Release-APK
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 14
 
       - name: Upload Release AAB
         uses: actions/upload-artifact@v4
