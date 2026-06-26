@@ -9,14 +9,20 @@ import {
   ChevronRight,
   Sparkles,
   X,
-  Wallet
+  Wallet,
+  CreditCard
 } from 'lucide-react';
 import { 
   Tooltip, 
   ResponsiveContainer, 
   PieChart, 
   Pie, 
-  Cell
+  Cell,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid
 } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
@@ -133,6 +139,84 @@ export function Home() {
     incomeTrend = calculateTrend(totalIncome, prevIncome);
     expenseTrend = calculateTrend(totalExpenses, prevExpenses);
   }
+
+  // Generate Comparison Chart Data
+  const getChartData = () => {
+    if (filterType === 'all') {
+      return availableMonths.map(month => {
+        const txs = transactions.filter(t => t.date.startsWith(month));
+        const inc = txs.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+        const exp = txs.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+        const csh = txs.filter(t => t.type === 'cash').reduce((sum, t) => sum + t.amount, 0);
+        const [y, m] = month.split('-');
+        const dateObj = new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1);
+        return {
+          name: dateObj.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
+          income: inc,
+          expenses: exp,
+          cash: csh
+        };
+      }).reverse(); // chronological order
+    } else if (filterType === 'month') {
+      const days = new Date(parseInt(selectedMonth.split('-')[0]), parseInt(selectedMonth.split('-')[1]), 0).getDate();
+      return Array.from({ length: days }).map((_, i) => {
+        const dayStr = `${selectedMonth}-${String(i + 1).padStart(2, '0')}`;
+        const txs = monthTransactions.filter(t => t.date.startsWith(dayStr));
+        const inc = txs.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+        const exp = txs.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+        const csh = txs.filter(t => t.type === 'cash').reduce((sum, t) => sum + t.amount, 0);
+        return {
+          name: String(i + 1),
+          income: inc,
+          expenses: exp,
+          cash: csh
+        };
+      });
+    } else {
+      // Range mode
+      const sDate = new Date(startDateStr);
+      const eDate = new Date(endDateStr);
+      const diffTime = Math.abs(eDate.getTime() - sDate.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      
+      if (diffDays <= 31) {
+        return Array.from({ length: diffDays }).map((_, i) => {
+          const d = new Date(sDate.getTime() + (i * 1000 * 60 * 60 * 24));
+          const dayStr = d.toISOString().slice(0, 10);
+          const txs = monthTransactions.filter(t => t.date.startsWith(dayStr));
+          const inc = txs.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+          const exp = txs.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+          const csh = txs.filter(t => t.type === 'cash').reduce((sum, t) => sum + t.amount, 0);
+          return {
+            name: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+            income: inc,
+            expenses: exp,
+            cash: csh
+          };
+        });
+      } else {
+         // Group by month if range is large
+         const grouped: any = {};
+         monthTransactions.forEach(t => {
+            const monthStr = t.date.slice(0, 7);
+            if (!grouped[monthStr]) grouped[monthStr] = { name: monthStr, income: 0, expenses: 0, cash: 0 };
+            if (t.type === 'income') grouped[monthStr].income += t.amount;
+            if (t.type === 'expense') grouped[monthStr].expenses += t.amount;
+            if (t.type === 'cash') grouped[monthStr].cash += t.amount;
+         });
+         return Object.values(grouped).sort((a: any, b: any) => a.name.localeCompare(b.name)).map((g: any) => {
+            const [y, m] = g.name.split('-');
+            const dateObj = new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1);
+            return {
+               ...g,
+               name: dateObj.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })
+            };
+         });
+      }
+    }
+  };
+  
+  const chartData = getChartData();
 
   // Calendar controls: Month names helper
   const monthsList = [
@@ -254,7 +338,7 @@ export function Home() {
   return (
     <div id="dashboard-view" className="space-y-4 md:space-y-5 pb-36 sm:pb-40 md:pb-12">
       {/* Header with Monthly Calendar Selection System */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4">
+      <div className="hidden">
          <div className="space-y-0.5">
             <h2 className="text-xl md:text-3xl font-black text-surface-900 tracking-tight leading-none">Financial Report</h2>
          </div>
@@ -573,50 +657,147 @@ export function Home() {
       </div>
 
       {/* Structured Financial Summary Grids */}
-      <div id="financial-summary-layout" className="space-y-3.5">
-        {/* Total Balance Compact Premium Cards block */}
-        <div id="balance-grid-container" className="w-full">
-          <div id="stat-savings" className="card-professional flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 hover:shadow-xl transition-all border border-primary/25 dark:border-blue-900/60 bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#2962FF] text-white shadow-lg shadow-blue-500/5 dark:from-[#0D1535] dark:via-[#111A3E] dark:to-[#17224D]">
-            <div className="flex items-center gap-3.5">
-              <div className="p-2 sm:p-2.5 rounded-xl bg-white/10 border border-white/20 text-white shadow-inner shrink-0">
-                <ArrowUpRight className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.5} />
+      <div id="financial-summary-layout" className="space-y-4">
+        {/* Blue Header Section */}
+        <div className="bg-[#386df6] -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8 px-4 sm:px-6 pt-6 sm:pt-10 pb-16 sm:pb-24 rounded-b-[32px] sm:rounded-b-[40px] text-white">
+           <div className="flex items-center justify-between mb-6 sm:mb-10 max-w-2xl mx-auto">
+              <div className="flex items-center gap-1.5 sm:gap-2 font-bold text-[15px] sm:text-[17px] tracking-wide">
+                 <Calendar size={18} className="sm:w-5 sm:h-5 text-white/90" />
+                 <span>{formatMonthLabel()}</span>
               </div>
-              <div>
-                <p className="text-[10px] font-black text-blue-200/90 dark:text-blue-300/80 uppercase tracking-widest mb-1.5 leading-none">TOTAL Balance (Net Cash Flow)</p>
-                <h4 id="timeframe-sum-balance" className={cn("text-2xl sm:text-3xl font-black tracking-tight tabular-nums leading-none", balance >= 0 ? "text-emerald-300 dark:text-emerald-400" : "text-rose-300 dark:text-rose-400")}>
-                  {formatCurrency(balance, settings.currency)}
-                </h4>
+
+              <div className="flex items-center gap-1 sm:gap-2">
+                 <button onClick={handlePrevMonth} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-full transition-colors">
+                    <ChevronLeft size={20} className="sm:w-6 sm:h-6 text-white/90" />
+                 </button>
+                 <button onClick={handleNextMonth} disabled={filterType === 'all'} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-full transition-colors">
+                    <ChevronRight size={20} className="sm:w-6 sm:h-6 text-white/90" />
+                 </button>
               </div>
-            </div>
-            
-            <div className="grid grid-cols-3 md:flex md:flex-wrap md:items-center gap-x-8 gap-y-4 w-full md:w-auto border-t md:border-t-0 md:border-l border-white/10 dark:border-surface-800/80 pt-4 md:pt-0 md:pl-6 text-left">
-              <div className="font-sans">
-                <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL INCOME</p>
-                <div id="timeframe-sum-income" className="text-base sm:text-lg font-black text-emerald-300 dark:text-emerald-400 tracking-tight tabular-nums leading-none">
-                  {formatCurrency(totalIncome, settings.currency)}
-                </div>
-              </div>
-              <div className="font-sans">
-                <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL EXPENSE</p>
-                <div id="timeframe-sum-expense" className="text-base sm:text-lg font-black text-rose-300 dark:text-rose-400 tracking-tight tabular-nums leading-none">
-                  {formatCurrency(totalExpenses, settings.currency)}
-                </div>
-              </div>
-              <div className="font-sans">
-                <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL CASH</p>
-                <div id="timeframe-sum-cash" className="text-base sm:text-lg font-black text-blue-300 dark:text-blue-300/95 tracking-tight tabular-nums leading-none">
-                  {formatCurrency(totalCash, settings.currency)}
-                </div>
-              </div>
-            </div>
-          </div>
+           </div>
+           
+           <div className="text-center max-w-2xl mx-auto">
+              <h2 className="text-3xl sm:text-[32px] font-bold tracking-tight tabular-nums mb-0.5 sm:mb-1">
+                 {balance >= 0 ? '+' : ''}{formatCurrency(balance, settings.currency).replace(/\.\d+$/, '')}
+              </h2>
+              <p className="text-blue-100/90 font-medium text-xs sm:text-sm">Total Balance</p>
+           </div>
         </div>
 
+        {/* Overlapping Summary Cards */}
+        <div className="px-4 sm:px-6 -mt-12 sm:-mt-16 relative z-10 max-w-2xl mx-auto">
+           <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
+                    <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">Income</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                       <ArrowUpRight size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
+                    </div>
+                 </div>
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalIncome, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                    {monthTransactions.filter(t => t.type === 'income').length} Txns
+                 </p>
+              </div>
 
+              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
+                    <p className="text-[#386df6] font-bold text-[10px] sm:text-sm">Cash</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                       <CreditCard size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
+                    </div>
+                 </div>
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalCash, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                    {monthTransactions.filter(t => t.type === 'cash').length} Txns
+                 </p>
+              </div>
+              
+              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
+                    <p className="text-rose-500 font-bold text-[10px] sm:text-sm">Expenses</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                       <TrendingDown size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
+                    </div>
+                 </div>
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalExpenses, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                    {monthTransactions.filter(t => t.type === 'expense').length} Txns
+                 </p>
+              </div>
+           </div>
+        </div>
+
+        {/* Comparison Chart */}
+        <div className="px-4 sm:px-6 max-w-2xl mx-auto mt-4 sm:mt-6">
+           <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[0_5px_20px_-10px_rgba(0,0,0,0.05)] border border-slate-100">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight mb-3 sm:mb-4">Comparison Chart</h3>
+              <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-6">
+                 <span className="bg-[#10b981] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Income</span>
+                 <span className="bg-[#386df6] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Cash</span>
+                 <span className="bg-[#ef4444] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Expenses</span>
+              </div>
+              
+              <div className="h-[180px] sm:h-[200px] w-full relative">
+                 {isMounted && (
+                   <ResponsiveContainer width="100%" height="100%">
+                     <LineChart data={chartData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                       <XAxis 
+                         dataKey="name" 
+                         axisLine={false} 
+                         tickLine={false} 
+                         tick={{ fill: '#94a3b8', fontSize: 9, fontWeight: 500 }}
+                         dy={10}
+                         minTickGap={20}
+                         interval="preserveStartEnd"
+                       />
+                       <YAxis 
+                         axisLine={false} 
+                         tickLine={false} 
+                         tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 500 }}
+                         tickFormatter={(value) => value > 0 ? `${value / 1000}k` : '0'}
+                       />
+                       <Tooltip 
+                         contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', padding: '8px 12px' }}
+                         itemStyle={{ fontSize: '11px', fontWeight: 700 }}
+                         labelStyle={{ fontSize: '10px', color: '#64748b', marginBottom: '4px', fontWeight: 600 }}
+                         formatter={(value: number) => formatCurrency(value, settings.currency)}
+                       />
+                       <Line 
+                         type="natural" 
+                         dataKey="income" 
+                         stroke="#10b981" 
+                         strokeWidth={2.5}
+                         dot={false}
+                         activeDot={{ r: 5, strokeWidth: 2, fill: '#fff', stroke: '#10b981' }}
+                       />
+                       <Line 
+                         type="natural" 
+                         dataKey="cash" 
+                         stroke="#386df6" 
+                         strokeWidth={2.5}
+                         dot={false}
+                         activeDot={{ r: 5, strokeWidth: 2, fill: '#fff', stroke: '#386df6' }}
+                       />
+                       <Line 
+                         type="natural" 
+                         dataKey="expenses" 
+                         stroke="#ef4444" 
+                         strokeWidth={2.5}
+                         dot={false}
+                         activeDot={{ r: 5, strokeWidth: 2, fill: '#fff', stroke: '#ef4444' }}
+                       />
+                     </LineChart>
+                   </ResponsiveContainer>
+                 )}
+              </div>
+           </div>
+        </div>
       </div>
 
-      {/* COMPREHENSIVE CATEGORY REPORT CHART & ANALYSIS */}
-      <div className="w-full">
+      {/* COMPREHENSIVE CATEGORY REPORT CHART & ANALYSIS (HIDDEN) */}
+      <div className="w-full hidden">
         <section id="category-distribution-analysis" className="card-professional !p-4 md:!p-6 transition-shadow hover:shadow-md">
           <div className="flex flex-col md:flex-row md:items-center justify-between mb-5 gap-3 pb-4">
             <div className="flex items-center gap-2.5">

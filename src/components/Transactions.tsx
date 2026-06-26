@@ -23,7 +23,8 @@ import {
   Maximize2,
   Minimize2,
   LayoutList,
-  Grid
+  Grid,
+  CreditCard
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, generateId } from '../lib/utils';
@@ -323,48 +324,60 @@ export function Transactions() {
 
   return (
     <div className="space-y-4 md:space-y-6 pb-36 sm:pb-40 md:pb-12">
-      {/* Unified Financial Summary card (Matches Home component Financial Report layout beautifully!) */}
-      <div 
-        id="unified-financial-report-card" 
-        className="space-y-4"
-      >
-        {/* Full-width premium gradient Total Balance card exactly like Home's stat-savings card */}
-        <div 
-          id="stat-savings" 
-          className="card-professional flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 sm:p-6 hover:shadow-xl transition-all border border-primary/25 dark:border-blue-900/60 bg-gradient-to-r from-[#172554] via-[#1E3A8A] to-[#2962FF] text-white shadow-lg shadow-blue-500/5 dark:from-[#0D1535] dark:via-[#111A3E] dark:to-[#17224D]"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-white/10 border border-white/20 text-white shadow-inner shrink-0">
-              <ArrowUpRight className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.5} />
-            </div>
-            <div>
-              <p className="text-[10px] font-black text-blue-200/90 dark:text-blue-300/80 uppercase tracking-widest mb-1.5 leading-none">TOTAL Balance (Net Cash Flow)</p>
-              <h4 id="timeframe-sum-balance" className={cn("text-2xl sm:text-3xl font-black tracking-tight tabular-nums leading-none", netBalance >= 0 ? "text-emerald-300 dark:text-emerald-400" : "text-rose-300 dark:text-rose-400")}>
-                {formatCurrency(netBalance, settings.currency)}
-              </h4>
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-3 md:flex md:flex-wrap md:items-center gap-x-8 gap-y-4 w-full md:w-auto border-t md:border-t-0 md:border-l border-white/10 dark:border-surface-800/80 pt-4 md:pt-0 md:pl-6">
-            <div className="font-sans">
-              <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL INCOME</p>
-              <div id="timeframe-sum-income" className="text-base sm:text-lg font-black text-emerald-300 dark:text-emerald-400 tracking-tight tabular-nums leading-none">
-                {formatCurrency(totalIncome, settings.currency)}
+      {/* Structured Financial Summary Grids */}
+      <div id="financial-summary-layout" className="space-y-4">
+        {/* Blue Header Section */}
+        <div className="bg-[#386df6] -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8 px-4 sm:px-6 pt-6 sm:pt-10 pb-16 sm:pb-24 rounded-b-[32px] sm:rounded-b-[40px] text-white">
+           <div className="text-center max-w-2xl mx-auto mt-4 sm:mt-6">
+              <h2 className="text-3xl sm:text-[32px] font-bold tracking-tight tabular-nums mb-0.5 sm:mb-1">
+                 {netBalance >= 0 ? '+' : ''}{formatCurrency(netBalance, settings.currency).replace(/\.\d+$/, '')}
+              </h2>
+              <p className="text-blue-100/90 font-medium text-xs sm:text-sm">Total Balance</p>
+           </div>
+        </div>
+
+        {/* Overlapping Summary Cards */}
+        <div className="px-4 sm:px-6 -mt-12 sm:-mt-16 relative z-10 max-w-2xl mx-auto">
+           <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
+                    <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">Income</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                       <ArrowUpRight size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
+                    </div>
+                 </div>
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalIncome, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                    {timeframeTransactions.filter(t => t.type === 'income').length} Txns
+                 </p>
               </div>
-            </div>
-            <div className="font-sans">
-              <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL EXPENSE</p>
-              <div id="timeframe-sum-expense" className="text-base sm:text-lg font-black text-rose-300 dark:text-rose-400 tracking-tight tabular-nums leading-none">
-                {formatCurrency(totalExpense, settings.currency)}
+
+              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
+                    <p className="text-[#386df6] font-bold text-[10px] sm:text-sm">Cash</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                       <CreditCard size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
+                    </div>
+                 </div>
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalCash, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                    {timeframeTransactions.filter(t => t.type === 'cash').length} Txns
+                 </p>
               </div>
-            </div>
-            <div className="font-sans">
-              <p className="text-[10px] font-black text-blue-200/85 dark:text-blue-300/75 uppercase tracking-widest mb-2 leading-none">TOTAL CASH</p>
-              <div id="timeframe-sum-cash" className="text-base sm:text-lg font-black text-blue-300 dark:text-blue-300/95 tracking-tight tabular-nums leading-none">
-                {formatCurrency(totalCash, settings.currency)}
+              
+              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
+                    <p className="text-rose-500 font-bold text-[10px] sm:text-sm">Expenses</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                       <TrendingDown size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
+                    </div>
+                 </div>
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalExpense, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                    {timeframeTransactions.filter(t => t.type === 'expense').length} Txns
+                 </p>
               </div>
-            </div>
-          </div>
+           </div>
         </div>
       </div>
 

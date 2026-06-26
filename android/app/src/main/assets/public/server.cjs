@@ -39,7 +39,7 @@ var ai = new import_genai.GoogleGenAI({
     }
   }
 });
-var DEFAULT_MODEL = "gemini-3.5-flash";
+var DEFAULT_MODEL = "gemini-3.1-flash-lite";
 async function callGeminiWithRetry(fn, maxRetries = 3) {
   let lastError;
   for (let i = 0; i <= maxRetries; i++) {
@@ -54,7 +54,7 @@ async function callGeminiWithRetry(fn, maxRetries = 3) {
         await new Promise((resolve) => setTimeout(resolve, delay));
         continue;
       }
-      throw error;
+      throw new Error(error.message || "Failed to generate content");
     }
   }
   throw lastError;
@@ -112,7 +112,7 @@ app.post("/api/ai/categorize", async (req, res) => {
     const matched = categories.find((c) => c.toLowerCase() === suggestion.toLowerCase()) || categories.find((c) => suggestion.toLowerCase().includes(c.toLowerCase())) || suggestion;
     res.json({ category: matched });
   } catch (error) {
-    console.warn("AI Categorization failed, triggering reliable fallback key-merchant matching:", error);
+    console.warn("AI Categorization failed, triggering reliable fallback key-merchant matching:", error.message);
     const fallbackVal = fallbackCategorize(description, categories);
     res.json({ category: fallbackVal, isFallback: true });
   }
@@ -166,7 +166,7 @@ app.post("/api/ai/dashboard-analysis", async (req, res) => {
       });
     }
   } catch (error) {
-    console.warn("AI Consolidated Dashboard Analysis failed, generating fallback profiles:", error);
+    console.warn("AI Consolidated Dashboard Analysis failed, generating fallback profiles:", error.message);
     const rate = data.savingsRate || 0;
     const fallbackBrief = rate >= 20 ? `Positive cash flow sustained for ${month}. Savings rate at ${rate.toFixed(0)}% represents excellent progress towards your targets.` : `Surplus margin for ${month} is currently ${rate.toFixed(0)}%. Consider reviewing secondary outlays to optimize discretionary cashflow.`;
     const totalExp = data.expenses || 0;
@@ -202,7 +202,7 @@ app.post("/api/ai/brief-insight", async (req, res) => {
     }));
     res.json({ insight: response.text?.trim() });
   } catch (error) {
-    console.warn("AI Brief Insight failed, using fallback:", error);
+    console.warn("AI Brief Insight failed, using fallback:", error.message);
     const fallbackTxt = (data.savingsRate || 0) >= 20 ? `Positive cash flow sustained for ${month}. Savings rate at ${(data.savingsRate || 0).toFixed(0)}% represents excellent progress towards your targets.` : `Surplus margin for ${month} is currently ${(data.savingsRate || 0).toFixed(0)}%. Consider reviewing secondary outlays to optimize discretionary cashflow.`;
     res.json({ insight: fallbackTxt, isFallback: true });
   }
@@ -227,7 +227,7 @@ app.post("/api/ai/month-review", async (req, res) => {
     }));
     res.json({ review: response.text });
   } catch (error) {
-    console.warn("AI Month Review failed, generating mathematically descriptive fallback analysis:", error);
+    console.warn("AI Month Review failed, generating mathematically descriptive fallback analysis:", error.message);
     const totalExp = data.expenses || 0;
     const totalInc = data.income || 0;
     const netSavings = data.savings || 0;
@@ -297,7 +297,7 @@ app.post("/api/ai/forecast", async (req, res) => {
       throw new Error("Invalid format received");
     }
   } catch (error) {
-    console.warn("AI Forecast failed, creating structured numerical projection fallback:", error);
+    console.warn("AI Forecast failed, creating structured numerical projection fallback:", error.message);
     const txs = transactions || [];
     const expenseTxs = txs.filter((t) => t.type === "expense");
     const incomeTxs = txs.filter((t) => t.type === "income");
@@ -347,7 +347,7 @@ app.post("/api/ai/anomalies", async (req, res) => {
     }));
     res.json({ anomalies: response.text });
   } catch (error) {
-    console.warn("AI Anomalies failed, performing local safety scanning check:", error);
+    console.warn("AI Anomalies failed, performing local safety scanning check:", error.message);
     res.json({
       anomalies: "No operational anomalies identified (Local scanner analysis: Standard patterns detected throughout transaction sequence. System is running at highest efficiency.).",
       isFallback: true

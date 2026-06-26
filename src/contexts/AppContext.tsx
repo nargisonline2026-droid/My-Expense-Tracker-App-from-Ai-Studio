@@ -227,6 +227,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
 
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout;
+    if (notificationError && notificationTitle) {
+      const lt = notificationTitle.toLowerCase();
+      // Do not auto-hide sign-in or registration errors (to let users see the error, and optionally provide email to send magic link, or instructions for popup)
+      const isLoginRelated = lt.includes('sign-in') || lt.includes('registration') || lt.includes('reset');
+      
+      if (!isLoginRelated) {
+        timeoutId = setTimeout(() => {
+          clearNotification();
+        }, 5000);
+      }
+    }
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [notificationError, notificationTitle]);
+
   // Global Exception & Rejection Interceptor with Nice Toast Messages
   useEffect(() => {
     const handleGlobalError = (event: ErrorEvent) => {
@@ -537,10 +555,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     clearNotification();
     try {
       if (Capacitor.isNativePlatform()) {
-        showNotification(
-          "Android Sign-In Setup",
-          "Third-party popups are restricted in native builds. Please use 'Sign In with Email' for instant, zero-setup sign-in! To enable Google, configure your SHA1 Key (06:23:A8:04:8C:04:96:5E:5F:81:32:C7:87:BB:9E:64:CD:1A:B3:13) and Whitelist 'localhost' in your Firebase Console Authorized Domains."
-        );
+        const { signInWithRedirect } = await import('firebase/auth');
+        await signInWithRedirect(auth, googleProvider);
         return;
       }
       const result = await signInWithPopup(auth, googleProvider);
@@ -550,7 +566,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (error: any) {
       if (error.message && error.message.includes("operation-not-supported")) {
-        showNotification("Sign-In Info", "This sign-in method is not supported inside standard WebViews. Please use the secure 'Sign In with Email' login variant!");
+        const { signInWithRedirect } = await import('firebase/auth');
+        await signInWithRedirect(auth, googleProvider);
       } else {
         showNotification("Sign-In Error", error.message);
       }
@@ -568,10 +585,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     clearNotification();
     try {
       if (Capacitor.isNativePlatform()) {
-        showNotification(
-          "Android Drive Backup Setup",
-          "Google Drive connection is currently restricted in native builds. Please utilize localized or JSON recovery file exporting."
-        );
+        const { signInWithRedirect } = await import('firebase/auth');
+        await signInWithRedirect(auth, googleDriveProvider);
         return;
       }
       const result = await signInWithPopup(auth, googleDriveProvider);
@@ -584,7 +599,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (error: any) {
       if (error.message && error.message.includes("operation-not-supported")) {
-        showNotification("Drive Connection Info", "This operation is not supported inside standard WebViews.");
+        const { signInWithRedirect } = await import('firebase/auth');
+        await signInWithRedirect(auth, googleDriveProvider);
       } else {
         showNotification("Drive Connection Error", error.message);
       }
@@ -602,10 +618,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     clearNotification();
     try {
       if (Capacitor.isNativePlatform()) {
-        showNotification(
-          "Android Sign-In Setup",
-          "Third-party popups are restricted in native builds. Please use 'Sign In with Email' for instant, zero-setup sign-in!"
-        );
+        const { signInWithRedirect } = await import('firebase/auth');
+        await signInWithRedirect(auth, facebookProvider);
         return;
       }
       const result = await signInWithPopup(auth, facebookProvider);
@@ -615,7 +629,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (error: any) {
       if (error.message && error.message.includes("operation-not-supported")) {
-        showNotification("Sign-In Info", "This sign-in method is not supported inside standard WebViews. Please use the secure 'Sign In with Email' login variant!");
+        const { signInWithRedirect } = await import('firebase/auth');
+        await signInWithRedirect(auth, facebookProvider);
       } else {
         showNotification("Sign-In Error", error.message);
       }

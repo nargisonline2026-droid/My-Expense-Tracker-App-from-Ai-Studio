@@ -13,12 +13,9 @@ jobs:
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
-        with:
-          lfs: true 
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -31,47 +28,38 @@ jobs:
       - name: Build Web Project
         run: npm run build
 
-      - name: Set up JDK 21
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '21'
+          java-version: '17'
           distribution: 'temurin'
           cache: 'gradle'
 
       - name: Capacitor Sync
         run: npx cap sync android
 
-
-      - name: Regenerate Gradle Wrapper
+      - name: Get Signing Report (SHA-1 Fingerprint)
         run: |
           cd android
-          rm -rf gradle/wrapper/gradle-wrapper.jar
-          gradle wrapper --gradle-version 8.14.3
-
-      - name: Make Gradle Wrapper Executable
-        run: chmod +x ./android/gradlew
-
-      - name: Get Signing Report (SHA-1 Fingerprint)
-        working-directory: ./android
-        run: ./gradlew signingReport
+          ./gradlew signingReport
 
       - name: Build Debug APK
-        working-directory: ./android
-        env:
-          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
 
       - name: Build Release APK
-        working-directory: ./android
-        env:
-          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
 
       - name: Build Release Bundle (AAB)
-        working-directory: ./android
-        env:
-          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
-        run: ./gradlew bundleRelease --stacktrace
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4

@@ -33,30 +33,37 @@ export function Goals() {
   };
 
   return (
-    <div id="goals-view" className="space-y-4 md:space-y-6 pb-12">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 card-professional p-4 sm:p-6 md:p-8">
-        <div className="space-y-1">
-          <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">Target Projections</span>
-          <h2 className="text-3xl font-bold text-surface-900 tracking-tight mt-1.5">Strategic Goals</h2>
-          <p className="text-[11px] font-semibold text-surface-500 uppercase tracking-wider">Tracking progress toward defined financial objectives</p>
+    <div id="goals-view" className="pb-12 bg-surface-50 min-h-screen relative overflow-hidden -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
+      {/* Blue Header Section */}
+      <div className="bg-[#386df6] px-6 pt-12 pb-24 rounded-b-[40px] text-white">
+        <div className="flex items-center justify-between mb-2">
+           <button className="text-white hover:text-white/80 p-2 -ml-2 transition-colors">
+              <div className="w-5 h-5" />
+           </button>
+           <h2 className="text-xl font-bold tracking-wide">Goals</h2>
+           <button className="text-white hover:text-white/80 p-2 -mr-2 transition-colors">
+              <div className="w-5 h-5 rounded-md border-2 border-white flex items-center justify-center relative">
+                 <div className="absolute top-0 left-1 w-1 h-1 bg-white rounded-full -mt-1.5"></div>
+                 <div className="absolute top-0 right-1 w-1 h-1 bg-white rounded-full -mt-1.5"></div>
+              </div>
+           </button>
         </div>
       </div>
 
-      {/* Screen-specific FAB at standard android position */}
-      <button
-        id="fab-goals-trigger"
-        onClick={() => {
-          setEditingGoal(null);
-          setIsModalOpen(true);
-        }}
-        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
-        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
-        title="Add Savings Goal"
-      >
-        <Plus size={24} strokeWidth={3} />
-      </button>
+      {/* Overlapping Summary Card */}
+      <div className="px-6 -mt-16 relative z-10 max-w-2xl mx-auto">
+        <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex items-center justify-between">
+           <div>
+              <h3 className="font-bold text-slate-900 text-sm mb-1">Target Projections</h3>
+              <p className="text-[11px] font-medium text-slate-400">Tracking progress toward defined objectives</p>
+           </div>
+           <div className="flex items-center justify-center w-12 h-12 bg-blue-50 text-[#386df6] rounded-2xl font-black text-lg">
+              {goals.length}
+           </div>
+        </div>
+      </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-0 px-6 max-w-2xl mx-auto mt-4 pb-20">
         {goals.map((goal) => (
           <GoalCard 
             key={goal.id} 
@@ -88,6 +95,20 @@ export function Goals() {
           </div>
         )}
       </div>
+
+      {/* Screen-specific FAB at standard android position */}
+      <button
+        id="fab-goals-trigger"
+        onClick={() => {
+          setEditingGoal(null);
+          setIsModalOpen(true);
+        }}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-[#386df6] text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
+        style={{ boxShadow: `0 10px 25px -4px rgba(56, 109, 246, 0.4)` }}
+        title="Add Savings Goal"
+      >
+        <Plus size={24} strokeWidth={3} />
+      </button>
 
       {isModalOpen && (
         <GoalModal 
@@ -129,68 +150,51 @@ function GoalCard({ goal, currency, onContribute, onDelete, onEdit }: any) {
   const config = (goalTypeConfig as any)[goal.type] || goalTypeConfig.savings;
 
   return (
-    <motion.div 
-      whileHover={{ scale: 1.002, x: 2 }}
+    <div 
       onClick={onEdit}
-      className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100 cursor-pointer"
-      style={{ 
-        borderLeft: `3px solid ${
-          goal.type === 'savings' ? '#00C853' : goal.type === 'debt' ? '#FF5252' : '#eab308'
-        }` 
-      }}
+      className="bg-white p-4 transition-all group flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer border-b border-slate-50 last:border-0"
     >
-      {/* Left: emoji, title and deadline */}
-      <div className="flex items-center gap-2.5 w-full sm:w-auto pl-0.5">
-        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 shadow-sm", config.color)}>
-          {config.emoji}
-        </div>
-        <div className="min-w-0 flex-1 sm:flex-initial">
-          <h3 className="font-extrabold text-surface-900 dark:text-surface-900 text-[11px] sm:text-xs tracking-tight leading-none truncate">{goal.name}</h3>
-          <span className="text-[8px] font-black uppercase tracking-wider text-surface-500 dark:text-surface-400 mt-1 leading-none origin-left scale-90 inline-block">
-            {config.label} • Target {new Date(goal.deadline).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
-          </span>
-        </div>
-      </div>
+      <div className="flex items-start sm:items-center gap-4 w-full">
+         {/* Left: emoji */}
+         <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 shadow-sm mt-1 sm:mt-0", config.color)}>
+            {config.emoji}
+         </div>
 
-      {/* Center: Goals Progress block */}
-      <div className="flex-1 w-full sm:w-auto min-w-0 px-1 sm:px-6 flex flex-col gap-1.5 text-left mt-2 sm:mt-0">
-        <div className="flex justify-between items-baseline text-[9px] font-bold text-surface-500 dark:text-surface-400 uppercase tracking-wider leading-none">
-          <span>Progress ({percentage.toFixed(0)}%)</span>
-          <span className="tabular-nums text-surface-900 dark:text-surface-900 font-extrabold text-xs">
-            {formatCurrency(goal.current, currency)} / {formatCurrency(goal.target, currency)}
-          </span>
-        </div>
-        <div className="h-1 bg-surface-200/50 dark:bg-surface-200 rounded-full overflow-hidden">
-          <motion.div 
-            initial={{ width: 0 }}
-            animate={{ width: `${percentage}%` }}
-            className={cn("h-full rounded-full transition-all duration-300", 
-              goal.type === 'savings' ? "bg-success dark:bg-emerald-500" : 
-              goal.type === 'debt' ? "bg-danger dark:bg-rose-500" : "bg-warning dark:bg-amber-500"
-            )}
-          />
-        </div>
-        {remaining > 0 && (
-          <p className="text-[8px] font-black uppercase text-surface-400 dark:text-surface-500 leading-none mt-1">
-            {formatCurrency(remaining, currency)} remaining
-          </p>
-        )}
-      </div>
-
-      {/* Right: Quick actions (Contribute input, Delete action) */}
-      <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-surface-200/50 dark:border-surface-300/10 sm:border-t-0 shrink-0 mt-2 sm:mt-0">
-        <div className="flex items-center gap-2">
-          {!isContributing ? (
-            <button 
-              onClick={(e) => { e.stopPropagation(); setIsContributing(true); }}
-              className="py-1 px-2.5 bg-surface-200 hover:bg-surface-300 dark:bg-surface-800 dark:hover:bg-surface-700 border border-surface-300 dark:border-surface-700 text-surface-800 dark:text-surface-200 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-            >
-              Contribute
-            </button>
-          ) : (
-            <div className="flex items-center gap-1.5 animate-fadeIn" onClick={(e) => e.stopPropagation()}>
-              <input 
-                type="number"
+         {/* Center: Info & Progress */}
+         <div className="flex-1 min-w-0">
+            <h3 className="font-bold text-slate-900 text-[15px] tracking-tight leading-tight mb-1 truncate">{goal.name}</h3>
+            <div className="flex items-center justify-between mb-2">
+               <span className="text-[11px] font-medium text-slate-400">
+                  {formatCurrency(goal.current, currency)} from {formatCurrency(goal.target, currency)}
+               </span>
+               <span className="text-[11px] font-bold text-blue-600">{percentage.toFixed(0)}%</span>
+            </div>
+            
+            <div className="h-[3px] bg-slate-100 rounded-full overflow-hidden w-full max-w-[200px]">
+               <motion.div 
+                 initial={{ width: 0 }}
+                 animate={{ width: `${percentage}%` }}
+                 className={cn("h-full rounded-full transition-all duration-300", 
+                   goal.type === 'savings' ? "bg-emerald-500" : 
+                   goal.type === 'debt' ? "bg-rose-500" : "bg-amber-500"
+                 )}
+               />
+            </div>
+         </div>
+         
+         {/* Right: Quick actions (Contribute input, Delete action) */}
+         <div className="flex flex-col items-end shrink-0">
+            {!isContributing ? (
+              <button 
+                onClick={(e) => { e.stopPropagation(); setIsContributing(true); }}
+                className="py-1.5 px-3 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
+              >
+                + Add
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 animate-fadeIn" onClick={(e) => e.stopPropagation()}>
+                <input 
+                  type="number"
                 placeholder="Amt"
                 className="w-16 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-700 rounded px-1.5 py-0.5 text-[10px] font-bold text-surface-900 dark:text-white focus:outline-none"
                 value={contributionAmount}
@@ -224,7 +228,7 @@ function GoalCard({ goal, currency, onContribute, onDelete, onEdit }: any) {
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 

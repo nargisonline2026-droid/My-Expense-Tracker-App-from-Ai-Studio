@@ -87,97 +87,101 @@ export function Categories() {
   };
 
   return (
-    <div id="categories-screen" className="space-y-4 md:space-y-6 pb-12">
-      {/* Search & Scaffold Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 card-professional p-4 sm:p-6 md:p-8">
-        <div className="space-y-1.5">
-          <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full border border-primary/20">Operational Groups</span>
-          <h2 className="text-2xl md:text-3xl font-black text-surface-900 tracking-tight">Categories</h2>
-          <p className="text-[11px] font-semibold text-surface-500 uppercase tracking-wider">Configure categories, visual cues, and financial envelope bounds</p>
+    <div id="categories-screen" className="pb-12 bg-surface-50 min-h-screen relative overflow-hidden -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
+      {/* Blue Header Section */}
+      <div className="bg-[#386df6] px-6 pt-12 pb-24 rounded-b-[40px] text-white">
+        <div className="flex items-center justify-between mb-2">
+           <button className="text-white hover:text-white/80 p-2 -ml-2 transition-colors">
+              {/* Back button placeholder */}
+              <div className="w-5 h-5" />
+           </button>
+           <h2 className="text-xl font-bold tracking-wide">Categories</h2>
+           <button className="text-white hover:text-white/80 p-2 -mr-2 transition-colors">
+              <div className="w-5 h-5 rounded-md border-2 border-white flex items-center justify-center relative">
+                 <div className="absolute top-0 left-1 w-1 h-1 bg-white rounded-full -mt-1.5"></div>
+                 <div className="absolute top-0 right-1 w-1 h-1 bg-white rounded-full -mt-1.5"></div>
+              </div>
+           </button>
+        </div>
+      </div>
+
+      {/* Overlapping Summary Card */}
+      <div className="px-6 -mt-16 relative z-10 max-w-2xl mx-auto">
+        <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex items-center justify-between">
+           <div>
+              <h3 className="font-bold text-slate-900 text-sm mb-1">Operational Groups</h3>
+              <p className="text-[11px] font-medium text-slate-400">Configure visual cues and financial boundaries</p>
+           </div>
+           <div className="flex items-center justify-center w-12 h-12 bg-blue-50 text-[#386df6] rounded-2xl font-black text-lg">
+              {categories.length}
+           </div>
         </div>
       </div>
 
       {/* Minimized Category List (Highly Responsive) */}
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-0 px-6 max-w-2xl mx-auto mt-4 pb-20">
         {categories.map((cat) => (
-          <motion.div 
+          <div 
             key={cat.id} 
             onClick={() => handleOpenEdit(cat)}
-            whileHover={{ scale: 1.002, x: 2 }}
-            className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100 cursor-pointer"
-            style={{ borderLeft: `3px solid ${cat.color}` }}
+            className="bg-white p-4 transition-all group flex items-center justify-between gap-4 cursor-pointer border-b border-slate-50 last:border-0"
           >
             {/* Left: Icon & Title/Status Info */}
-            <div className="flex items-center gap-2.5 w-full sm:w-auto pl-0.5">
+            <div className="flex items-center gap-3 w-full">
               <div 
-                className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-white shadow-sm shrink-0 transition-transform hover:scale-105"
-                style={{ backgroundColor: cat.color }}
+                className="w-10 h-10 rounded-xl flex items-center justify-center font-bold shadow-sm shrink-0"
+                style={{ backgroundColor: `${cat.color}20`, color: cat.color }}
               >
                 {(() => {
                   const IconComp = IconMap[cat.icon || 'Tag'] || Tag;
-                  return <IconComp size={12} />;
+                  return <IconComp size={20} strokeWidth={2.5} />;
                 })()}
               </div>
-              <div className="min-w-0 flex-1 sm:flex-initial">
-                <h3 className="font-extrabold text-surface-900 dark:text-surface-900 text-[11px] sm:text-xs tracking-tight leading-none truncate">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-bold text-slate-900 text-[15px] tracking-tight leading-tight mb-1 truncate">
                   {cat.name}
                 </h3>
-                <span className={cn(
-                  "text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border inline-block mt-1 leading-none origin-left scale-90",
-                  cat.isEssential 
-                    ? "bg-surface-900 text-white border-surface-900 dark:bg-surface-800 dark:text-surface-100 dark:border-surface-700" 
-                    : "bg-surface-100 text-surface-500 border-surface-300 dark:bg-surface-800 dark:text-surface-200 dark:border-surface-700"
-                )}>
-                  {cat.isEssential ? 'Fixed' : 'Variable'}
-                </span>
-              </div>
-            </div>
-
-            {/* Center: Budget Limit progress display (visible on sm+) */}
-            <div className="hidden sm:flex flex-1 justify-center max-w-sm px-6">
-              <div className="w-full space-y-1.5 text-left">
-                <div className="flex justify-between items-baseline text-[9px] font-bold text-surface-500 dark:text-surface-400 uppercase tracking-wider leading-none">
-                  <span>Assigned Bounds</span>
-                  <span className="tabular-nums text-surface-900 dark:text-surface-900 font-extrabold text-xs">
-                    {formatCurrency(cat.budget, settings.currency)}
-                  </span>
-                </div>
-                <div className="h-1 bg-surface-200/50 dark:bg-surface-200 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ 
-                      backgroundColor: cat.color,
-                      width: `${cat.budget > 0 ? 100 : 0}%`
-                    }}
-                  />
+                <div className="flex items-center gap-2">
+                   <span className={cn(
+                     "text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded leading-none",
+                     cat.isEssential 
+                       ? "bg-slate-100 text-slate-600" 
+                       : "bg-blue-50 text-blue-500"
+                   )}>
+                     {cat.isEssential ? 'Fixed' : 'Variable'}
+                   </span>
+                   {cat.budget > 0 && (
+                      <span className="text-[10px] font-medium text-slate-400">
+                         Limit: {formatCurrency(cat.budget, settings.currency)}
+                      </span>
+                   )}
                 </div>
               </div>
             </div>
 
             {/* Right: Assigned budget description */}
-            <div className="flex flex-col items-start sm:items-end w-full sm:w-auto pt-2.5 sm:pt-0 border-t border-surface-200/50 dark:border-surface-300/10 sm:border-t-0 shrink-0 pr-2">
-              <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest mb-0.5 leading-none">Limit</p>
-              <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 mt-1 tabular-nums leading-none font-sans">
-                {formatCurrency(cat.budget, settings.currency)}
-              </p>
+            <div className="flex flex-col items-end text-right shrink-0">
+               <button className="text-slate-300 hover:text-slate-500 transition-colors p-2 -mr-2">
+                  <Edit2 size={16} />
+               </button>
             </div>
-          </motion.div>
+          </div>
         ))}
 
         {categories.length === 0 && (
-          <div className="col-span-full py-20 bg-surface-100 rounded-3xl border border-dashed border-surface-300 flex flex-col items-center gap-4 text-center card-professional">
-            <div className="w-16 h-16 bg-surface-200 rounded-2xl flex items-center justify-center text-surface-400">
-              <Tag size={32} />
+          <div className="col-span-full py-20 bg-slate-50 rounded-3xl border border-dashed border-slate-200 flex flex-col items-center gap-4 text-center mt-4">
+            <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center text-slate-300 shadow-sm">
+              <Tag size={24} />
             </div>
             <div>
-              <p className="font-bold text-surface-900 text-xl tracking-tight">No Categories Found</p>
-              <p className="text-sm text-surface-500 max-w-sm mx-auto mt-1 font-medium">Create custom categorization groups to structure your financial dashboard.</p>
+              <p className="font-bold text-slate-900 text-lg tracking-tight">No Categories Found</p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 font-medium">Create custom categorization groups to structure your financial dashboard.</p>
             </div>
             <button 
               onClick={handleOpenAdd}
-              className="btn-secondary"
+              className="bg-[#386df6] hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full text-xs transition-colors"
             >
-              Add Custom Category
+              Add Category
             </button>
           </div>
         )}
@@ -187,8 +191,8 @@ export function Categories() {
       <button
         id="fab-categories-trigger"
         onClick={handleOpenAdd}
-        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 hover:brightness-110"
-        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-[#386df6] text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 hover:brightness-110"
+        style={{ boxShadow: `0 10px 25px -4px rgba(56, 109, 246, 0.4)` }}
         title="Create Category"
       >
         <Plus size={24} strokeWidth={3} />

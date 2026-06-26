@@ -329,7 +329,7 @@ export default function App() {
                         PRO
                       </span>
                     </div>
-                    <p className="text-[10px] text-slate-400 font-medium truncate max-w-[250px]">{user?.email || "nargis.online2026@gmail.com"}</p>
+                    <p className="text-[10px] text-slate-400 font-medium truncate max-w-[250px]">{user?.email || "guest@offline.user"}</p>
                   </motion.div>
                 )}
               </div>
@@ -672,15 +672,18 @@ export default function App() {
       {notificationError && (
         <div id="auth-error-overlay" className="fixed inset-0 z-[150] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <motion.div 
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-surface-100 p-8 rounded-2xl max-w-md w-full shadow-2xl border border-surface-300"
+            initial={{ scale: 0.9, opacity: 0, y: 20 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            className="bg-gradient-to-b from-slate-800 to-slate-900 border-2 border-slate-700 border-b-[8px] border-b-slate-950 p-8 rounded-3xl max-w-md w-full shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8),0_0_20px_rgba(124,77,255,0.15)] relative overflow-hidden"
           >
-            <div className="w-12 h-12 bg-danger/10 rounded-xl flex items-center justify-center text-danger mb-4">
-              <Loader2 size={24} strokeWidth={2} className="animate-pulse" />
+            {/* Glowing top line */}
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-emerald-500 via-[#7C4DFF] to-[#7C4DFF] opacity-80" />
+
+            <div className="w-14 h-14 bg-slate-800 border border-white/10 rounded-2xl flex items-center justify-center text-emerald-400 mb-5 shadow-inner">
+              <Loader2 size={26} strokeWidth={2.5} className="animate-spin text-[#7C4DFF]" />
             </div>
-            <h3 className="text-xl font-bold text-surface-900 mb-2">{notificationTitle || "Alert"}</h3>
-            <p className="text-sm text-surface-600 mb-6 leading-relaxed">
+            <h3 className="text-xl font-black text-white tracking-tight mb-2">{notificationTitle || "Alert"}</h3>
+            <p className="text-sm text-slate-400 mb-6 leading-relaxed font-medium">
               {notificationError}
             </p>
 
@@ -688,11 +691,11 @@ export default function App() {
             {(notificationTitle === "Sign-In Error" || notificationError.includes('403')) && 
               !notificationError.toLowerCase().includes('popup') && 
               !notificationError.toLowerCase().includes('google') && (
-              <form onSubmit={handleEmailSignIn} className="space-y-3 mb-6">
+              <form onSubmit={handleEmailSignIn} className="space-y-4 mb-6">
                 <input 
                   type="email"
                   placeholder="Enter your email"
-                  className="input-standard w-full"
+                  className="w-full h-12 bg-slate-950/50 border border-slate-700/50 rounded-xl px-4 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#7C4DFF] focus:ring-1 focus:ring-[#7C4DFF] transition-all shadow-inner"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   required
@@ -700,7 +703,7 @@ export default function App() {
                 <button 
                   type="submit"
                   disabled={isSubmittingEmail}
-                  className="btn-secondary w-full py-2.5 text-xs font-bold uppercase tracking-widest"
+                  className="w-full h-12 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-extrabold text-[11px] uppercase tracking-widest rounded-xl shadow-[0_5px_0_#0f172a] hover:shadow-[0_4px_0_#0f172a] hover:translate-y-[1px] active:shadow-[0_0px_0_#0f172a] active:translate-y-[5px] transition-all flex items-center justify-center gap-3 cursor-pointer"
                 >
                   {isSubmittingEmail ? <Loader2 size={16} className="animate-spin mx-auto" /> : "Send Magic Link"}
                 </button>
@@ -709,29 +712,29 @@ export default function App() {
 
             {/* Support Google Account Selector / Popup Blocked Troubleshooting without requiring manual email typing */}
             {(notificationError.toLowerCase().includes('popup') || notificationError.toLowerCase().includes('google')) && (
-              <div className="mb-6 p-5 rounded-2xl bg-primary/5 border border-primary/10 text-left space-y-3.5">
-                <p className="text-[11px] font-black text-primary uppercase tracking-widest leading-none">Account Chooser / Popup Support</p>
-                <p className="text-xs text-surface-600 leading-relaxed font-semibold">
+              <div className="mb-6 p-5 rounded-2xl bg-slate-950/40 border border-white/5 text-left space-y-3.5">
+                <p className="text-[11px] font-black text-[#7C4DFF] uppercase tracking-widest leading-none">Account Chooser / Popup Support</p>
+                <p className="text-xs text-slate-400 leading-relaxed font-semibold">
                   Authentication popups can be restricted inside embedded standard sandboxed frames. Please choose an option below to complete your Google account selection:
                 </p>
                 <div className="space-y-2 pl-0.5">
-                  <p className="text-[11px] text-surface-600 font-semibold flex items-start gap-2">
-                    <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[9px] shrink-0 mt-0.5">1</span>
+                  <p className="text-[11px] text-slate-300 font-semibold flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-[#7C4DFF]/20 text-[#7C4DFF] flex items-center justify-center font-bold text-[9px] shrink-0 mt-0.5">1</span>
                     <span>Allow popups for this site in your browser's address bar settings.</span>
                   </p>
-                  <p className="text-[11px] text-surface-600 font-semibold flex items-start gap-2">
-                    <span className="w-4 h-4 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-[9px] shrink-0 mt-0.5">2</span>
+                  <p className="text-[11px] text-slate-300 font-semibold flex items-start gap-2">
+                    <span className="w-4 h-4 rounded-full bg-[#7C4DFF]/20 text-[#7C4DFF] flex items-center justify-center font-bold text-[9px] shrink-0 mt-0.5">2</span>
                     <span><strong>Recommended:</strong> Open this application in a full direct chrome tab where account selectors run natively.</span>
                   </p>
                 </div>
                 
-                <div className="flex flex-col gap-2 pt-1.5">
+                <div className="flex flex-col gap-3 pt-3">
                   <button 
                     type="button"
                     onClick={() => {
                       window.open(window.location.href, '_blank');
                     }}
-                    className="w-full py-3 px-4 bg-primary hover:bg-primary/95 text-white rounded-xl text-[10px] font-black uppercase tracking-widest text-center cursor-pointer transition-all shadow-sm flex items-center justify-center gap-1.5"
+                    className="w-full h-12 bg-white hover:bg-slate-50 text-slate-900 font-extrabold text-[11px] uppercase tracking-widest rounded-xl shadow-[0_5px_0_#94a3b8] hover:shadow-[0_4px_0_#94a3b8] hover:translate-y-[1px] active:shadow-[0_0px_0_#94a3b8] active:translate-y-[5px] transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     🚀 Open App in New Tab
                   </button>
@@ -741,7 +744,7 @@ export default function App() {
                       clearNotification();
                       await signIn();
                     }}
-                    className="w-full py-3 px-4 bg-white hover:bg-surface-50 text-surface-700 border border-surface-250 rounded-xl text-[10px] font-black uppercase tracking-widest text-center cursor-pointer transition-all"
+                    className="w-full h-12 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-extrabold text-[11px] uppercase tracking-widest rounded-xl shadow-[0_5px_0_#0f172a] hover:shadow-[0_4px_0_#0f172a] hover:translate-y-[1px] active:shadow-[0_0px_0_#0f172a] active:translate-y-[5px] transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     🔄 Retry Google Selection
                   </button>
@@ -752,9 +755,9 @@ export default function App() {
             <button 
               id="close-auth-error"
               onClick={clearNotification}
-              className="btn-primary w-full"
+              className="w-full h-12 bg-gradient-to-r from-[#7C4DFF] to-indigo-600 hover:from-indigo-600 hover:to-[#7C4DFF] text-white rounded-xl flex items-center justify-center gap-2 shadow-[0_5px_0_#4c1d95] hover:shadow-[0_4px_0_#4c1d95] hover:translate-y-[1px] active:shadow-[0_0px_0_#4c1d95] active:translate-y-[5px] transition-all cursor-pointer font-black text-xs uppercase tracking-widest mt-2"
             >
-              Acknowledge
+              OK
             </button>
           </motion.div>
         </div>
@@ -970,14 +973,14 @@ export default function App() {
              {!user && isLocalMode && (
                <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-surface-200 border border-surface-300 shadow-sm hover:shadow-md transition-shadow group cursor-pointer animate-fade-in" onClick={() => setActiveTab('settings')}>
                  <div className="text-right hidden md:block">
-                   <p id="greeting-label" className="text-[9px] font-black text-amber-600 uppercase tracking-widest leading-none mb-0.5 font-bold">Local Mode</p>
+                   <p id="greeting-label" className="text-[9px] font-black text-amber-600 uppercase tracking-widest leading-none mb-0.5 font-bold">Guest Mode</p>
                    <p id="user-display-name" className="text-xs font-black text-surface-500 leading-none truncate max-w-[100px]">
-                     Device Memory
+                     Guest User
                    </p>
                  </div>
                  <div className="relative">
                    <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                     LM
+                     GU
                    </div>
                    <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-amber-500 border-2 border-white rounded-full shadow-sm animate-pulse" />
                  </div>
@@ -1270,7 +1273,7 @@ export default function App() {
                     Switch Account?
                   </h3>
                   <p className="text-xs text-surface-500 dark:text-surface-400 leading-relaxed">
-                    You will be signed out from your current profile ({user?.email || "nargis.online2026@gmail.com"}) and returned to the profile selector to sign in with a different account.
+                    You will be signed out from your current profile ({user?.email || "guest@offline.user"}) and returned to the profile selector to sign in with a different account.
                   </p>
                 </div>
 

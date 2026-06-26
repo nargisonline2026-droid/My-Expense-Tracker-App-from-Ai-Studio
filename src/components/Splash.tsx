@@ -73,7 +73,7 @@ export function Splash({ showBypass, onSkipLocal }: SplashProps) {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="w-24 h-24 bg-gradient-to-br from-slate-900 to-slate-950 border border-white/15 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex items-center justify-center relative group overflow-hidden"
           >
-            <img src="/icons/icon-192.webp" alt="MyExpense Icon" className="w-24 h-24 object-cover" />
+            <Sparkles className="w-12 h-12 text-[#a855f7]" />
             <motion.div 
               animate={{ rotate: 360 }}
               transition={{ duration: 12, repeat: Infinity, ease: "linear" }}

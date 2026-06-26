@@ -53,62 +53,59 @@ export function Budgets() {
   const overallProgress = overallBudget > 0 ? (overallSpent / overallBudget) * 100 : 0;
 
   return (
-    <div id="budgets-view" className="space-y-4 md:space-y-6 pb-12">
-      {/* Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 card-professional">
-        <div className="space-y-4 flex-1">
-          <div className="space-y-1">
-            <h2 className="text-3xl font-bold text-surface-900 tracking-tight">Financial Budgets</h2>
-          </div>
-          <div className="flex items-center gap-4">
-             <div className={cn(
-               "px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border",
-               overallProgress > 100 ? "bg-danger/10 text-danger border-danger/20" : "bg-success/10 text-success border-success/20"
-             )}>
-                {overallProgress > 100 ? 'Limit Exceeded' : 'Under Control'}
-             </div>
-             <p className="text-[11px] font-bold text-surface-500 uppercase tracking-wider">
-               Total Burn: <span className="text-surface-900">{formatCurrency(overallSpent, settings.currency)}</span> <span className="text-surface-300 mx-1">/</span> {formatCurrency(overallBudget, settings.currency)}
-             </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <button 
-            onClick={() => setShowAll(!showAll)}
-            className={cn(
-              "px-4 py-2 rounded-xl border transition-all flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider",
-              showAll ? "bg-surface-900 text-surface-50 border-surface-900" : "bg-surface-100 text-surface-600 border-surface-300 hover:bg-surface-200"
-            )}
-          >
-            <Filter size={14} />
-            {showAll ? 'Active Constraints' : 'Full Architecture'}
-          </button>
-
-          <div className="flex p-1 bg-surface-200 rounded-xl border border-surface-300">
-            <button 
-              onClick={() => setViewMode('monthly')}
-              className={cn(
-                "px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all",
-                viewMode === 'monthly' ? "bg-surface-100 text-surface-900 shadow-sm" : "text-surface-500 hover:text-surface-900"
-              )}
-            >
-              Monthly
-            </button>
-            <button 
-              onClick={() => setViewMode('annual')}
-              className={cn(
-                "px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all",
-                viewMode === 'annual' ? "bg-surface-100 text-surface-900 shadow-sm" : "text-surface-500 hover:text-surface-900"
-              )}
-            >
-              Annual
-            </button>
-          </div>
+    <div id="budgets-view" className="pb-12 bg-surface-50 min-h-screen relative overflow-hidden -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
+      {/* Blue Header Section */}
+      <div className="bg-[#386df6] px-6 pt-12 pb-24 rounded-b-[40px] text-white">
+        <div className="flex items-center justify-between mb-2">
+           <button className="text-white hover:text-white/80 p-2 -ml-2 transition-colors">
+              <ChevronDown size={24} className="rotate-90" />
+           </button>
+           <h2 className="text-xl font-bold tracking-wide">Budgets</h2>
+           <button className="text-white hover:text-white/80 p-2 -mr-2 transition-colors">
+              <div className="w-5 h-5 rounded-md border-2 border-white flex items-center justify-center relative">
+                 <div className="absolute top-0 left-1 w-1 h-1 bg-white rounded-full -mt-1.5"></div>
+                 <div className="absolute top-0 right-1 w-1 h-1 bg-white rounded-full -mt-1.5"></div>
+              </div>
+           </button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5 w-full">
+      {/* Overlapping Summary Card */}
+      <div className="px-6 -mt-16 relative z-10 max-w-2xl mx-auto">
+        <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100">
+           <div className="flex items-center justify-between mb-6">
+              <h3 className="font-bold text-slate-900 text-sm">Budgets Summary</h3>
+              <div className="flex bg-slate-50 border border-slate-100 rounded-full px-3 py-1.5 text-[10px] font-bold text-slate-500 items-center gap-1.5">
+                 <span>{viewMode === 'monthly' ? new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : currentYearStr}</span>
+                 <ChevronDown size={12} className="text-slate-400" />
+              </div>
+           </div>
+
+           <div className="flex items-center gap-5">
+              {/* Circular Chart Placeholder */}
+              <div className="w-16 h-16 rounded-full border-4 border-slate-100 flex items-center justify-center relative shrink-0">
+                 <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 36 36">
+                    <circle strokeWidth="4" r="16" cx="18" cy="18" fill="transparent" className="stroke-slate-100" />
+                    <circle strokeWidth="4" strokeDasharray={`${Math.min(overallProgress, 100)}, 100`} strokeLinecap="round" r="16" cx="18" cy="18" fill="transparent" className="stroke-[#386df6]" />
+                 </svg>
+                 <span className="text-[11px] font-bold text-[#386df6]">{overallProgress.toFixed(0)}%</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                 <p className="text-xs font-bold text-slate-900 mb-0.5">My Budget</p>
+                 <p className="text-[10px] font-medium text-slate-400 tabular-nums">
+                    {formatCurrency(overallSpent, settings.currency)} from {formatCurrency(overallBudget, settings.currency)}
+                 </p>
+              </div>
+              <div className="text-right shrink-0">
+                 <p className="text-sm font-black text-[#10b981] tabular-nums">
+                    {formatCurrency(Math.max(0, overallBudget - overallSpent), settings.currency)}
+                 </p>
+              </div>
+           </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-0 px-6 max-w-2xl mx-auto mt-4 pb-20">
         {budgetData.length === 0 ? (
           <div className="py-20 text-center space-y-4 bg-surface-200 dark:bg-surface-800/35 rounded-3xl border border-dashed border-surface-300 dark:border-surface-750">
              <div className="w-16 h-16 bg-surface-100 dark:bg-surface-850 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
@@ -129,112 +126,52 @@ export function Budgets() {
                 setTargetBudgetVal(cat.budget.toString());
                 setIsModalOpen(true);
               }}
-              className="card-professional p-2.5 px-3.5 hover:shadow-md transition-all group flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl border border-surface-200 dark:border-surface-300 bg-white dark:bg-surface-100 cursor-pointer" 
-              style={{ borderLeft: `3px solid ${cat.color}` }}
+              className="bg-white p-4 transition-all group flex items-start justify-between gap-4 cursor-pointer" 
             >
-              {/* Left: Indicator Category name and Essentiality badge */}
-              <div className="flex items-center gap-2.5 shrink-0 min-w-0">
-                <div 
-                  className="w-7 h-7 rounded-lg text-white flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105" 
-                  style={{ backgroundColor: cat.color }}
-                >
-                  <TrendingUp size={13} />
-                </div>
-                <div className="space-y-0.5 truncate max-w-[100px] xs:max-w-[120px] sm:max-w-xs">
-                  <h3 className="font-extrabold text-surface-900 dark:text-surface-900 text-[11px] sm:text-xs tracking-tight leading-none truncate">
-                    {cat.name}
-                  </h3>
-                  <span className={cn(
-                    "text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded border inline-block leading-none scale-90 origin-left",
-                    cat.isEssential 
-                      ? "bg-surface-900 text-surface-50 border-surface-900 dark:bg-surface-800 dark:text-surface-100 dark:border-surface-700" 
-                      : "bg-surface-100 dark:bg-surface-200 text-surface-500 dark:text-surface-600 border-surface-300 dark:border-surface-300"
-                  )}>
-                    {cat.isEssential ? 'Fixed' : 'Variable'}
-                  </span>
-                </div>
+              {/* Left: Indicator Category Icon */}
+              <div 
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm mt-1" 
+                style={{ backgroundColor: `${cat.color}20`, color: cat.color }}
+              >
+                <TrendingUp size={20} strokeWidth={2.5} />
               </div>
 
-              {/* Center: Progress & Spent Indicators (hidden on mobile, shown on tablet/desktop) */}
-              <div className="flex-1 min-w-0 mx-2 hidden sm:flex flex-col gap-1.5">
-                <div className="flex justify-between items-baseline">
-                  <span className="text-surface-500 dark:text-surface-400 font-bold text-[9px] uppercase tracking-wider leading-none">
-                    Spent: <span className="text-surface-900 dark:text-surface-900 font-extrabold">{formatCurrency(cat.spent, settings.currency)}</span>
-                  </span>
-                  <span className={cn(
-                    "font-black text-[9px] tabular-nums leading-none",
-                    cat.progress >= 90 ? "text-rose-600 dark:text-rose-400" : cat.progress >= 70 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
-                  )}>
-                    {cat.progress.toFixed(0)}%
-                  </span>
-                </div>
-                <div className="h-1.5 bg-surface-200/50 dark:bg-surface-200 rounded-full overflow-hidden relative">
+              {/* Center: Info & Progress */}
+              <div className="flex-1 min-w-0">
+                <h3 className="font-bold text-slate-900 text-[15px] tracking-tight leading-tight">
+                  {cat.name}
+                </h3>
+                <p className="text-[11px] font-medium text-slate-400 mb-2">
+                  {formatCurrency(cat.spent, settings.currency)} from {formatCurrency(cat.budget, settings.currency)}
+                </p>
+                <div className="h-[3px] bg-slate-100 rounded-full overflow-hidden w-full max-w-[200px]">
                   <motion.div 
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(cat.progress, 100)}%` }}
                     transition={{ duration: 0.8, ease: "easeOut" }}
-                    className={cn(
-                      "h-full rounded-full transition-all duration-300 bg-gradient-to-r", 
-                      cat.progress >= 90 ? "from-rose-500 to-rose-600" : 
-                      cat.progress >= 70 ? "from-amber-400 to-amber-500" : 
-                      "from-emerald-400 to-emerald-500"
-                    )}
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{ backgroundColor: cat.color }}
                   />
                 </div>
               </div>
 
-              {/* Mobile visual simplified budget progress bar (only displays on smaller screens under sm) */}
-              <div className="sm:hidden flex flex-col items-end justify-center shrink-0 min-w-[55px]">
-                <span className={cn(
-                  "font-black text-[9px] tabular-nums px-1.5 py-0.5 rounded border leading-none",
-                  cat.progress >= 90 
-                    ? "bg-rose-500/10 text-rose-600 border-rose-500/20 dark:text-rose-400 dark:border-rose-500/10" 
-                    : cat.progress >= 70 
-                      ? "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:text-amber-400 dark:border-amber-500/10" 
-                      : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/10"
-                )}>
-                  {cat.progress.toFixed(0)}%
-                </span>
-                <span className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase mt-0.5 tracking-wider">
-                  Spent
-                </span>
-              </div>
-
-              {/* Right Side: Budget Allowance, edit triggers, over/available tags */}
-              <div className="flex items-center gap-2.5 shrink-0 text-right">
-                <div>
-                  <div className="text-right flex flex-col items-end">
-                    <p className="text-[8px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest mb-0.5">
-                      Budget
-                    </p>
-                    <p className="text-xs sm:text-[13px] font-black text-surface-900 dark:text-surface-900 tabular-nums tracking-tight">
-                      {formatCurrency(cat.budget, settings.currency)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Over / Available indicators for larger viewports */}
-                <div className="hidden md:block pl-3 border-l border-surface-200/50 dark:border-surface-300 min-w-[125px] text-left">
-                  {cat.spent > cat.budget && cat.budget > 0 ? (
-                    <div className="flex items-center gap-1.5 text-danger font-black">
-                       <X size={10} strokeWidth={3} />
-                       <div className="space-y-0.5">
-                         <p className="text-[8px] uppercase tracking-wider text-surface-400 dark:text-surface-500">Over Budget</p>
-                         <p className="text-[10px] tabular-nums text-danger/90 dark:text-danger/80 whitespace-nowrap">{formatCurrency(cat.spent - cat.budget, settings.currency)}</p>
-                       </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-success font-black">
-                       <Check size={10} strokeWidth={3} />
-                       <div className="space-y-0.5">
-                         <p className="text-[8px] uppercase tracking-wider text-surface-400 dark:text-surface-500">Available</p>
-                         <p className="text-[10px] tabular-nums text-success/90 dark:text-success/80 whitespace-nowrap">
-                           {cat.budget > 0 ? formatCurrency(cat.budget - cat.spent, settings.currency) : 'Unlimited'}
-                         </p>
-                       </div>
-                    </div>
-                  )}
-                </div>
+              {/* Right Side: Remaining */}
+              <div className="flex flex-col items-end text-right shrink-0">
+                {cat.budget > 0 && cat.spent > cat.budget ? (
+                  <>
+                     <p className="text-[13px] font-bold text-rose-500 tabular-nums">
+                        -{formatCurrency(cat.spent - cat.budget, settings.currency)}
+                     </p>
+                     <p className="text-[10px] font-medium text-slate-400">Over</p>
+                  </>
+                ) : (
+                  <>
+                     <p className="text-[13px] font-bold text-[#10b981] tabular-nums">
+                        {cat.budget > 0 ? formatCurrency(cat.budget - cat.spent, settings.currency) : 'Unset'}
+                     </p>
+                     <p className="text-[10px] font-medium text-slate-400">Remaining</p>
+                  </>
+                )}
               </div>
             </div>
           ))
@@ -251,8 +188,8 @@ export function Budgets() {
           }
           setIsModalOpen(true);
         }}
-        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
-        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-[#386df6] text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
+        style={{ boxShadow: `0 10px 25px -4px rgba(56, 109, 246, 0.4)` }}
         title="Set Budget Envelopes"
       >
         <Plus size={24} strokeWidth={3} />
