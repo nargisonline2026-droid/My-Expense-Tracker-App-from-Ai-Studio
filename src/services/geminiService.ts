@@ -31,6 +31,30 @@ export async function getCategorizationSuggestion(description: string, categorie
   }
 }
 
+export async function parseTransactionDetails(notes: string, categories: Category[]) {
+  if (!notes || !notes.trim()) return null;
+  
+  try {
+    const response = await fetch("/api/ai/parse-transaction", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes, categories: categories.map(c => c.name) }),
+    });
+    
+    if (!response.ok) {
+      throw new Error("Failed to parse transaction");
+    }
+    
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+    
+    return data;
+  } catch (error) {
+    console.error("AI parsing failed:", error);
+    throw error;
+  }
+}
+
 export interface DashboardAnalysis {
   review: string;
   anomalies: string | null;

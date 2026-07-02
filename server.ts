@@ -11,15 +11,22 @@ const PORT = 3000;
 
 app.use(express.json());
 
-// Initialize Gemini API
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || "",
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    }
+// Lazy initialization for Gemini API
+let aiClient: GoogleGenAI | null = null;
+
+function getAiClient(): GoogleGenAI {
+  if (!aiClient) {
+    aiClient = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY || "dummy-key-to-prevent-crash",
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        }
+      }
+    });
   }
-});
+  return aiClient;
+}
 
 /**
  * Model Selection: 
@@ -110,6 +117,44 @@ function fallbackCategorize(description: string, categories: string[]): string {
 }
 
 // API Routes
+app.post("/api/ai/parse-transaction", async (req, res) => {
+  const { notes, categories } = req.body;
+  try {
+    const prompt = `
+      Extract transaction details from the following note: "${notes}".
+      Available categories: ${categories.join(', ')}.
+      Return a JSON object with the following fields:
+      - amount (number)
+      - category (string, must be one of the available categories if possible)
+      - type (string, either "expense" or "income")
+      Only return the JSON object.
+    `;
+    
+    const response = await callGeminiWithRetry(() => getAiClient().models.generateContent({
+      model: DEFAULT_MODEL,
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+      }
+    }));
+    
+    const text = response.text;
+    if (!text) {
+      throw new Error("Empty response from AI model");
+    }
+    
+    try {
+      const parsed = JSON.parse(text);
+      res.json(parsed);
+    } catch (parseError) {
+      throw new Error("Invalid format received");
+    }
+  } catch (error: any) {
+    console.warn("AI parsing failed:", error.message);
+    res.json({ error: error.message });
+  }
+});
+
 app.post("/api/ai/categorize", async (req, res) => {
   const { description, categories } = req.body;
   try {
@@ -117,7 +162,7 @@ app.post("/api/ai/categorize", async (req, res) => {
       Available categories: ${categories.join(', ')}. 
       Return only the category name.`;
     
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
+    const response = await callGeminiWithRetry(() => getAiClient().models.generateContent({
       model: DEFAULT_MODEL,
       contents: prompt,
     }));
@@ -160,7 +205,7 @@ app.post("/api/ai/dashboard-analysis", async (req, res) => {
       Only return valid JSON inside your response, without syntax styling or markdown fence blocks.
     `;
 
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
+    const response = await callGeminiWithRetry(() => getAiClient().models.generateContent({
       model: DEFAULT_MODEL,
       contents: prompt,
       config: {
@@ -225,7 +270,7 @@ app.post("/api/ai/brief-insight", async (req, res) => {
       Focus on the most important pattern in the data (e.g. savings performance, spending spikes, or positive progress). Be direct, actionable, and inspiring. No headers, no intro-phrases—just the insight itself.
     `;
 
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
+    const response = await callGeminiWithRetry(() => getAiClient().models.generateContent({
       model: DEFAULT_MODEL,
       contents: prompt,
     }));
@@ -255,7 +300,7 @@ app.post("/api/ai/month-review", async (req, res) => {
       4. An "Anomaly detection" note if any category looks unusually high compared to typical budgets.
     `;
 
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
+    const response = await callGeminiWithRetry(() => getAiClient().models.generateContent({
       model: DEFAULT_MODEL,
       contents: prompt,
     }));
@@ -319,7 +364,7 @@ app.post("/api/ai/forecast", async (req, res) => {
       Only return the JSON.
     `;
 
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
+    const response = await callGeminiWithRetry(() => getAiClient().models.generateContent({
       model: DEFAULT_MODEL,
       contents: prompt,
       config: {
@@ -393,7 +438,7 @@ app.post("/api/ai/forecast", async (req, res) => {
 app.post("/api/ai/anomalies", async (req, res) => {
   const { summary } = req.body;
   try {
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
+    const response = await callGeminiWithRetry(() => getAiClient().models.generateContent({
       model: DEFAULT_MODEL,
       contents: `Analyze these recent transactions for any anomalies or unusual spending patterns (unusually high, duplicate entries, etc.):
       ${summary}

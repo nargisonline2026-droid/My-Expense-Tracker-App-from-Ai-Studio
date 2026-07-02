@@ -346,17 +346,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const root = window.document.documentElement;
     
     const applyTheme = (t: string) => {
-      root.classList.remove('light', 'dark');
-      root.classList.add(t);
+      root.classList.remove('dark');
+      root.classList.add('light');
       
       // Update meta theme-color for mobile browsers
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute('content', t === 'dark' ? '#0f172a' : '#f8fafc');
+        meta.setAttribute('content', '#f8fafc');
       }
     };
 
-    applyTheme(theme);
+    applyTheme('light');
   }, [state.settings.theme]);
 
   // Auth Listener
@@ -401,6 +401,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const profile = await FirebaseService.getUserProfile(u.uid);
 
       if (profile) {
+        const welcomeCurrency = window.localStorage.getItem('welcome_currency');
+        const finalCurrency = welcomeCurrency || profile.currency || currentCurrency;
+        
+        // If we used the welcome currency, clean it up from localStorage
+        if (welcomeCurrency) {
+          window.localStorage.removeItem('welcome_currency');
+        }
+
         const updatedProfile = {
           ...profile,
           lastActiveAt: new Date().toISOString()
@@ -411,12 +419,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ...s.settings, 
             ...updatedProfile,
             firebaseSyncDisabled: false,
-            currency: profile.currency || currentCurrency
+            currency: finalCurrency
           } as any,
           tags: profile.tags || s.tags || []
         }));
         
-        const cleanProfile = getCleanUserProfile({ ...state.settings, ...updatedProfile, firebaseSyncDisabled: false, currency: profile.currency || currentCurrency }, u.email || '', state.tags || [], u.displayName);
+        const cleanProfile = getCleanUserProfile({ ...state.settings, ...updatedProfile, firebaseSyncDisabled: false, currency: finalCurrency }, u.email || '', state.tags || [], u.displayName);
         FirebaseService.saveUserProfile(u.uid, cleanProfile).catch(e => console.warn("Failed silent lastActiveAt update:", e));
       } else {
         // If we got null, it might be a new user OR we are offline and it's not in cache.
@@ -623,10 +631,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       const result = await signInWithPopup(auth, facebookProvider);
-      const credential = FacebookAuthProvider.credentialFromResult(result);
-      if (credential?.accessToken) {
-        setAccessToken(credential.accessToken);
-      }
+      // Facebook access token is not used for Google Drive, so we don't set the local accessToken state here
     } catch (error: any) {
       if (error.message && error.message.includes("operation-not-supported")) {
         const { signInWithRedirect } = await import('firebase/auth');
@@ -1049,6 +1054,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setAllState = (newState: AppState) => {
     setState(newState);
+    if (user && !newState.settings.firebaseSyncDisabled) {
+      pushLocalDataToFirebase(user.uid, newState).catch(err => {
+        console.warn("Background Sync: bulk state push failed during setAllState", err);
+      });
+    }
   };
 
   const setLastUsedCurrency = (currency: string) => {

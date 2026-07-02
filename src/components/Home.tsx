@@ -10,7 +10,8 @@ import {
   Sparkles,
   X,
   Wallet,
-  CreditCard
+  CreditCard,
+  Plus
 } from 'lucide-react';
 import { 
   Tooltip, 
@@ -27,15 +28,22 @@ import {
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
+import { TransactionModal } from './TransactionModal';
+import { Transaction } from '../types';
 
 export function Home() {
   const { transactions, categories, settings } = useApp();
   const [isMounted, setIsMounted] = useState(false);
   
   // Default select current month for report view
-  const currentMonthStr = new Date().toISOString().slice(0, 7);
+  const currentMonthStr = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  })();
   const [selectedMonth, setSelectedMonth] = useState(currentMonthStr);
-  const [filterType, setFilterType] = useState<'month' | 'range' | 'all'>('month');
+  const currentYearStr = new Date().getFullYear().toString();
+  const [selectedYear, setSelectedYear] = useState(currentYearStr);
+  const [filterType, setFilterType] = useState<'year' | 'month' | 'range' | 'all'>('year');
   
   // Custom Date Range State
   const [startDateStr, setStartDateStr] = useState<string>(() => {
@@ -43,7 +51,8 @@ export function Home() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
   });
   const [endDateStr, setEndDateStr] = useState<string>(() => {
-    return new Date().toISOString().slice(0, 10);
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   });
   
   // Custom Month Picker Calendar Dropdown State
@@ -53,6 +62,15 @@ export function Home() {
   // Calendar Year & Month navigation state in the picker
   const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear());
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth());
+
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | undefined>(undefined);
+
+  const handleOpenModal = (t?: Transaction) => {
+    setSelectedTransaction(t);
+    setIsModalOpen(true);
+  };
 
   useEffect(() => {
     setIsMounted(true);
@@ -68,12 +86,14 @@ export function Home() {
 
   const monthTransactions = filterType === 'all'
     ? transactions
-    : filterType === 'month'
-      ? transactions.filter(t => t.date.startsWith(selectedMonth))
-      : transactions.filter(t => {
-          const tDate = t.date.slice(0, 10); // YYYY-MM-DD
-          return tDate >= startDateStr && tDate <= endDateStr;
-        });
+    : filterType === 'year'
+      ? transactions.filter(t => t.date.startsWith(selectedYear))
+      : filterType === 'month'
+        ? transactions.filter(t => t.date.startsWith(selectedMonth))
+        : transactions.filter(t => {
+            const tDate = t.date.slice(0, 10); // YYYY-MM-DD
+            return tDate >= startDateStr && tDate <= endDateStr;
+          });
   
   const totalIncome = monthTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
   const totalExpenses = monthTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
@@ -116,6 +136,15 @@ export function Home() {
 
     incomeTrend = calculateTrend(totalIncome, lastMonthIncome);
     expenseTrend = calculateTrend(totalExpenses, lastMonthExpenses);
+  } else if (filterType === 'year') {
+    const lastYearStr = (parseInt(selectedYear) - 1).toString();
+    const lastYearTransactions = transactions.filter(t => t.date.startsWith(lastYearStr));
+    
+    const lastYearIncome = lastYearTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+    const lastYearExpenses = lastYearTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+
+    incomeTrend = calculateTrend(totalIncome, lastYearIncome);
+    expenseTrend = calculateTrend(totalExpenses, lastYearExpenses);
   } else if (filterType === 'range') {
     const startObj = new Date(startDateStr);
     const endObj = new Date(endDateStr);
@@ -152,11 +181,28 @@ export function Home() {
         const dateObj = new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1);
         return {
           name: dateObj.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
+          fullDateStr: month,
           income: inc,
           expenses: exp,
           cash: csh
         };
       }).reverse(); // chronological order
+    } else if (filterType === 'year') {
+      return Array.from({ length: 12 }).map((_, i) => {
+        const monthStr = `${selectedYear}-${String(i + 1).padStart(2, '0')}`;
+        const txs = monthTransactions.filter(t => t.date.startsWith(monthStr));
+        const inc = txs.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+        const exp = txs.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+        const csh = txs.filter(t => t.type === 'cash').reduce((sum, t) => sum + t.amount, 0);
+        const dateObj = new Date(parseInt(selectedYear), i, 1);
+        return {
+          name: dateObj.toLocaleDateString(undefined, { month: 'short' }),
+          fullDateStr: monthStr,
+          income: inc,
+          expenses: exp,
+          cash: csh
+        };
+      });
     } else if (filterType === 'month') {
       const days = new Date(parseInt(selectedMonth.split('-')[0]), parseInt(selectedMonth.split('-')[1]), 0).getDate();
       return Array.from({ length: days }).map((_, i) => {
@@ -237,10 +283,12 @@ export function Home() {
   // Quick navigation: handle next/previous transitions
   const handlePrevMonth = () => {
     if (filterType === 'all') {
-      setFilterType('month');
-      const latestMonth = availableMonths[0] || currentMonthStr;
-      setSelectedMonth(latestMonth);
-      setCalendarYear(parseInt(latestMonth.split('-')[0], 10));
+      setFilterType('year');
+      setSelectedYear(currentYearStr);
+      return;
+    }
+    if (filterType === 'year') {
+      setSelectedYear((parseInt(selectedYear) - 1).toString());
       return;
     }
     if (filterType === 'month') {
@@ -272,6 +320,10 @@ export function Home() {
 
   const handleNextMonth = () => {
     if (filterType === 'all') return;
+    if (filterType === 'year') {
+      setSelectedYear((parseInt(selectedYear) + 1).toString());
+      return;
+    }
     if (filterType === 'month') {
       const [year, month] = selectedMonth.split('-').map(Number);
       let targetMonth = month + 1;
@@ -302,6 +354,7 @@ export function Home() {
   // Helper to format the displayed period label
   const formatMonthLabel = () => {
     if (filterType === 'all') return 'All Time';
+    if (filterType === 'year') return selectedYear;
     if (filterType === 'month') {
       const [y, m] = selectedMonth.split('-');
       const dateObj = new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1);
@@ -345,7 +398,7 @@ export function Home() {
          
          {/* Beautiful highly-visible prominent Interactive calendar controller */}
          <div className="relative flex flex-wrap items-center gap-2 sm:gap-3" ref={calendarRef}>
-           <span className="text-[10px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase hidden md:inline-block">
+           <span className="text-[10px] font-black tracking-widest text-[#a855f7] dark:text-blue-400 uppercase hidden md:inline-block">
              Reporting Period:
            </span>
            <div className="flex items-center bg-surface-100 dark:bg-surface-900 border-2 border-primary/20 dark:border-primary/30 p-1 rounded-2xl shadow-md transition-all hover:border-primary/45">
@@ -368,7 +421,7 @@ export function Home() {
                    setCalendarMonth(sDate.getMonth());
                  }
                }}
-               className="flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-black tracking-wide transition-all bg-[#2962FF] text-white shadow-md hover:bg-[#1952e6] active:scale-95"
+               className="flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-black tracking-wide transition-all bg-[#a855f7] text-white shadow-md hover:bg-[#9333ea] active:scale-95"
              >
                <Calendar size={15} className="text-white animate-pulse" />
                <span>{formatMonthLabel()}</span>
@@ -418,15 +471,27 @@ export function Home() {
                  <div className="flex bg-surface-100 dark:bg-surface-800/60 p-1 rounded-xl mb-3 text-[11px] font-bold gap-1 border border-surface-200/40 dark:border-surface-700/30">
                    <button
                      type="button"
+                     onClick={() => setFilterType('year')}
+                     className={cn(
+                       "flex-1 py-1.5 rounded-xl transition-all text-center",
+                       filterType === 'year'
+                         ? "bg-white dark:bg-surface-900 text-[#a855f7] dark:text-blue-400 shadow-sm font-black"
+                         : "text-surface-500 hover:text-surface-800 dark:hover:text-surface-205"
+                     )}
+                   >
+                     Yearly
+                   </button>
+                   <button
+                     type="button"
                      onClick={() => setFilterType('month')}
                      className={cn(
                        "flex-1 py-1.5 rounded-xl transition-all text-center",
                        filterType === 'month'
-                         ? "bg-white dark:bg-surface-900 text-[#2962FF] dark:text-blue-400 shadow-sm font-black"
+                         ? "bg-white dark:bg-surface-900 text-[#a855f7] dark:text-blue-400 shadow-sm font-black"
                          : "text-surface-500 hover:text-surface-800 dark:hover:text-surface-205"
                      )}
                    >
-                     Monthly Filter
+                     Monthly
                    </button>
                    <button
                      type="button"
@@ -434,15 +499,70 @@ export function Home() {
                      className={cn(
                        "flex-1 py-1.5 rounded-xl transition-all text-center",
                        filterType === 'range'
-                         ? "bg-white dark:bg-surface-900 text-[#2962FF] dark:text-blue-400 shadow-sm font-black"
+                         ? "bg-white dark:bg-surface-900 text-[#a855f7] dark:text-blue-400 shadow-sm font-black"
                          : "text-surface-500 hover:text-surface-800 dark:hover:text-surface-205"
                      )}
                    >
-                     Date Selector
+                     Custom
                    </button>
                  </div>
 
-                 {filterType === 'month' ? (
+                 {filterType === 'year' ? (
+                   <>
+                     {/* Yearly view selector */}
+                     <div className="flex items-center justify-between mb-3 border-b border-surface-150 dark:border-surface-805 pb-3 animate-fadeIn">
+                       <button 
+                         onClick={() => setSelectedYear((parseInt(selectedYear) - 1).toString())}
+                         className="p-1 hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-600 hover:text-surface-950 rounded-md transition-colors"
+                       >
+                         <ChevronLeft size={16} />
+                       </button>
+                       <span className="text-sm font-black text-surface-900 dark:text-white tracking-wider font-sans">
+                         {selectedYear}
+                       </span>
+                       <button 
+                         onClick={() => setSelectedYear((parseInt(selectedYear) + 1).toString())}
+                         className="p-1 hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-600 hover:text-surface-950 rounded-md transition-colors"
+                       >
+                         <ChevronRight size={16} />
+                       </button>
+                     </div>
+                     <div className="grid grid-cols-3 gap-2 animate-fadeIn">
+                        {monthsList.map((m) => {
+                          const monthStr = `${selectedYear}-${m.value}`;
+                          const txInMonth = transactions.filter(t => t.date.startsWith(monthStr));
+                          const expenseSum = txInMonth.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                          const hasData = txInMonth.length > 0;
+                          return (
+                            <button
+                              key={m.value}
+                              onClick={() => {
+                                setSelectedMonth(monthStr);
+                                setFilterType('month');
+                                setCalendarYear(parseInt(selectedYear, 10));
+                                setIsCalendarOpen(false);
+                              }}
+                              className={cn(
+                                "flex flex-col items-center justify-between py-2 px-1.5 rounded-xl border text-center transition-all relative group/month",
+                                hasData
+                                  ? "bg-surface-50 dark:bg-surface-800 border-surface-200 dark:border-surface-700 text-surface-900 hover:bg-surface-100 hover:border-surface-300"
+                                  : "bg-surface-50/40 dark:bg-surface-850/40 border-transparent text-surface-400 hover:bg-surface-100"
+                              )}
+                            >
+                              <span className="text-[11px] font-extrabold tracking-wide">{m.name}</span>
+                              {hasData ? (
+                                <span className="text-[8px] font-mono mt-1 font-semibold text-danger">
+                                  -{formatCurrency(expenseSum, settings.currency).split('.')[0]}
+                                </span>
+                              ) : (
+                                <span className="text-[7px] text-surface-400 dark:text-surface-500 mt-1 font-bold">no rx</span>
+                              )}
+                            </button>
+                          );
+                        })}
+                     </div>
+                   </>
+                 ) : filterType === 'month' ? (
                    <>
                      {/* Monthly view Year selector */}
                      <div className="flex items-center justify-between mb-3 border-b border-surface-150 dark:border-surface-805 pb-3 animate-fadeIn">
@@ -468,7 +588,7 @@ export function Home() {
                        {monthsList.map((m) => {
                          const monthKey = `${calendarYear}-${m.value}`;
                          const isSelected = selectedMonth === monthKey;
-                         const isCurrentMonth = new Date().toISOString().startsWith(monthKey);
+                         const isCurrentMonth = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === monthKey; })();
                          const txInMonth = transactions.filter(t => t.date.startsWith(monthKey));
                          const hasData = txInMonth.length > 0;
                          const expenseSum = txInMonth.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
@@ -483,9 +603,9 @@ export function Home() {
                              className={cn(
                                "flex flex-col items-center justify-between py-2 px-1.5 rounded-xl border text-center transition-all relative group/month",
                                isSelected 
-                                 ? "bg-[#2962FF] border-[#2962FF] text-white shadow-md shadow-primary/10"
+                                 ? "bg-[#a855f7] border-[#a855f7] text-white shadow-md shadow-primary/10"
                                  : isCurrentMonth
-                                   ? "bg-primary/5 dark:bg-primary/15 border-primary/20 text-[#2962FF] hover:bg-primary/10"
+                                   ? "bg-primary/5 dark:bg-primary/15 border-primary/20 text-[#a855f7] hover:bg-primary/10"
                                    : hasData
                                      ? "bg-surface-50 dark:bg-surface-800 border-surface-200 dark:border-surface-700 text-surface-900 hover:bg-surface-100 hover:border-surface-300"
                                      : "bg-surface-50/40 dark:bg-surface-850/40 border-transparent text-surface-400 hover:bg-surface-100"
@@ -503,7 +623,7 @@ export function Home() {
                                <span className="text-[7px] text-surface-400 dark:text-surface-500 mt-1 font-bold">no rx</span>
                              )}
                              {hasData && !isSelected && (
-                               <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#2962FF]" />
+                               <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#a855f7]" />
                              )}
                            </button>
                          );
@@ -555,7 +675,7 @@ export function Home() {
                          const isStart = dStr === startDateStr;
                          const isEnd = dStr === endDateStr;
                          const isInRange = dStr >= startDateStr && dStr <= endDateStr;
-                         const isToday = new Date().toISOString().slice(0, 10) === dStr;
+                         const isToday = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` === dStr; })();
 
                          return (
                            <button
@@ -577,15 +697,15 @@ export function Home() {
                              className={cn(
                                "h-7 w-7 text-[10.5px] font-extrabold rounded-lg flex items-center justify-center transition-all relative",
                                isStart || isEnd
-                                 ? "bg-[#2962FF] text-white shadow-sm z-10 font-black scale-105"
+                                 ? "bg-[#a855f7] text-white shadow-sm z-10 font-black scale-105"
                                  : isInRange
-                                   ? "bg-primary/10 text-[#2962FF] dark:bg-primary/20 hover:bg-primary/15 font-black"
+                                   ? "bg-primary/10 text-[#a855f7] dark:bg-primary/20 hover:bg-primary/15 font-black"
                                    : "text-surface-700 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800"
                              )}
                            >
                              <span>{dayNum}</span>
                              {isToday && !isStart && !isEnd && (
-                               <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#2962FF]" />
+                               <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#a855f7]" />
                              )}
                            </button>
                          );
@@ -595,7 +715,7 @@ export function Home() {
                      {/* Explicit Current Date Selection range stats */}
                      <div className="text-[10px] text-surface-500 font-extrabold text-center pt-1 italic font-mono flex flex-col gap-0.5 justify-center">
                        <span>Range selection:</span>
-                       <span className="text-[#2962FF] dark:text-blue-400 font-black not-italic block">
+                       <span className="text-[#a855f7] dark:text-blue-400 font-black not-italic block">
                          {new Date(startDateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} 
                          {startDateStr !== endDateStr && ` — ${new Date(endDateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
                        </span>
@@ -621,11 +741,13 @@ export function Home() {
                    </button>
                    <button
                      onClick={() => {
-                       if (filterType === 'month') {
+                       if (filterType === 'year') {
+                         setSelectedYear(currentYearStr);
+                       } else if (filterType === 'month') {
                          setSelectedMonth(currentMonthStr);
                          setCalendarYear(new Date().getFullYear());
                        } else {
-                         const todayStr = new Date().toISOString().slice(0, 10);
+                         const todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
                          const firstDayOfCurrentMonth = `${currentMonthStr}-01`;
                          setStartDateStr(firstDayOfCurrentMonth);
                          setEndDateStr(todayStr);
@@ -634,9 +756,9 @@ export function Home() {
                        }
                        setIsCalendarOpen(false);
                      }}
-                     className="py-1.5 px-2 rounded-xl text-[10px] font-black uppercase tracking-wider text-center bg-primary/15 hover:bg-primary/20 text-[#2962FF] border-transparent transition-all"
+                     className="py-1.5 px-2 rounded-xl text-[10px] font-black uppercase tracking-wider text-center bg-primary/15 hover:bg-primary/20 text-[#a855f7] border-transparent transition-all"
                    >
-                     Current Month
+                     {filterType === 'year' ? 'Current Year' : 'Current Month'}
                    </button>
                  </div>
 
@@ -644,7 +766,7 @@ export function Home() {
                  <button
                    type="button"
                    onClick={() => setIsCalendarOpen(false)}
-                   className="w-full mt-2.5 py-1.5 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest bg-[#2962FF] hover:bg-[#1952e6] text-white transition-all shadow-md active:scale-95 text-center flex items-center justify-center gap-1.5"
+                   className="w-full mt-2.5 py-1.5 px-4 rounded-xl text-[10px] font-black uppercase tracking-widest bg-[#a855f7] hover:bg-[#9333ea] text-white transition-all shadow-md active:scale-95 text-center flex items-center justify-center gap-1.5"
                    title="Apply Selection and Close"
                  >
                    <X size={13} className="text-white shrink-0" strokeWidth={3} />
@@ -687,41 +809,41 @@ export function Home() {
         {/* Overlapping Summary Cards */}
         <div className="px-4 sm:px-6 -mt-12 sm:-mt-16 relative z-10 max-w-2xl mx-auto">
            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+              <div className="bg-surface-100 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-surface-200 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">Income</p>
-                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
                        <ArrowUpRight size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
                  </div>
-                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalIncome, settings.currency).replace(/\.\d+$/, '')}</h3>
-                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 tracking-tight truncate">{formatCurrency(totalIncome, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-400 mt-0.5 sm:mt-2">
                     {monthTransactions.filter(t => t.type === 'income').length} Txns
                  </p>
               </div>
 
-              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+              <div className="bg-surface-100 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-surface-200 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-[#386df6] font-bold text-[10px] sm:text-sm">Cash</p>
-                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-50 dark:bg-blue-950/20 text-blue-500 flex items-center justify-center shrink-0 hidden sm:flex">
                        <CreditCard size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
                  </div>
-                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalCash, settings.currency).replace(/\.\d+$/, '')}</h3>
-                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 tracking-tight truncate">{formatCurrency(totalCash, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-400 mt-0.5 sm:mt-2">
                     {monthTransactions.filter(t => t.type === 'cash').length} Txns
                  </p>
               </div>
               
-              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+              <div className="bg-surface-100 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-surface-200 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-rose-500 font-bold text-[10px] sm:text-sm">Expenses</p>
-                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 dark:bg-rose-950/20 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">
                        <TrendingDown size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
                  </div>
-                 <h3 className="text-[13px] sm:text-2xl font-bold text-slate-900 tracking-tight truncate">{formatCurrency(totalExpenses, settings.currency).replace(/\.\d+$/, '')}</h3>
-                 <p className="text-[9px] sm:text-[10px] font-medium text-slate-400 mt-0.5 sm:mt-2">
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 tracking-tight truncate">{formatCurrency(totalExpenses, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-400 mt-0.5 sm:mt-2">
                     {monthTransactions.filter(t => t.type === 'expense').length} Txns
                  </p>
               </div>
@@ -730,8 +852,8 @@ export function Home() {
 
         {/* Comparison Chart */}
         <div className="px-4 sm:px-6 max-w-2xl mx-auto mt-4 sm:mt-6">
-           <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[0_5px_20px_-10px_rgba(0,0,0,0.05)] border border-slate-100">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight mb-3 sm:mb-4">Comparison Chart</h3>
+           <div className="bg-surface-100 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[0_5px_20px_-10px_rgba(0,0,0,0.05)] border border-surface-200">
+              <h3 className="text-base sm:text-lg font-bold text-surface-900 tracking-tight mb-3 sm:mb-4">Comparison Chart</h3>
               <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-6">
                  <span className="bg-[#10b981] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Income</span>
                  <span className="bg-[#386df6] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Cash</span>
@@ -741,7 +863,21 @@ export function Home() {
               <div className="h-[180px] sm:h-[200px] w-full relative">
                  {isMounted && (
                    <ResponsiveContainer width="100%" height="100%">
-                     <LineChart data={chartData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+                     <LineChart 
+                       data={chartData} 
+                       margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
+                       onClick={(e: any) => {
+                         if ((filterType === 'year' || filterType === 'all') && e && e.activePayload && e.activePayload.length > 0) {
+                           const payload = e.activePayload[0].payload;
+                           if (payload && payload.fullDateStr) {
+                             setSelectedMonth(payload.fullDateStr);
+                             setFilterType('month');
+                             setCalendarYear(parseInt(payload.fullDateStr.split('-')[0], 10));
+                           }
+                         }
+                       }}
+                       style={{ cursor: (filterType === 'year' || filterType === 'all') ? 'pointer' : 'default' }}
+                     >
                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                        <XAxis 
                          dataKey="name" 
@@ -890,6 +1026,18 @@ export function Home() {
           </div>
         </section>
       </div>
+
+      <AnimatePresence>
+        {isModalOpen && (
+          <TransactionModal 
+            onClose={() => {
+              setIsModalOpen(false);
+              setSelectedTransaction(undefined);
+            }} 
+            transaction={selectedTransaction}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

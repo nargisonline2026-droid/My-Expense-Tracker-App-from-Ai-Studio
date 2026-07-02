@@ -6,32 +6,48 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(amount: number, currencyCode: string = 'USD') {
-  const formatted = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currencyCode,
-    currencyDisplay: 'narrowSymbol'
-  }).format(amount);
+  try {
+    const formatted = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currencyCode,
+      currencyDisplay: 'narrowSymbol'
+    }).format(amount);
 
-  const symbol = getCurrencySymbol(currencyCode);
-  if (symbol) {
-    if (formatted.startsWith(symbol)) {
-      return symbol + ' ' + formatted.substring(symbol.length);
+    const symbol = getCurrencySymbol(currencyCode);
+    if (symbol && symbol !== currencyCode) {
+      if (formatted.startsWith(symbol)) {
+        return symbol + ' ' + formatted.substring(symbol.length);
+      }
+      if (formatted.startsWith('-' + symbol)) {
+        return '-' + symbol + ' ' + formatted.substring(symbol.length + 1);
+      }
     }
-    if (formatted.startsWith('-' + symbol)) {
-      return '-' + symbol + ' ' + formatted.substring(symbol.length + 1);
-    }
+    return formatted;
+  } catch (e) {
+    // Graceful fallback for unsupported or invalid currency codes (e.g. crypto ALGO)
+    const numberFormatted = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(Math.abs(amount));
+    
+    const symbol = getCurrencySymbol(currencyCode);
+    return amount < 0 ? `-${symbol} ${numberFormatted}` : `${symbol} ${numberFormatted}`;
   }
-  return formatted;
 }
 
 export function getCurrencySymbol(currencyCode: string = 'USD') {
-  return (0).toLocaleString('en-US', {
-    style: 'currency',
-    currency: currencyCode,
-    currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).replace(/\d/g, '').trim();
+  try {
+    return (0).toLocaleString('en-US', {
+      style: 'currency',
+      currency: currencyCode,
+      currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).replace(/\d/g, '').trim();
+  } catch (e) {
+    // Return the code itself as a fallback symbol if the code is invalid/unsupported
+    return currencyCode;
+  }
 }
 
 export function generateId() {

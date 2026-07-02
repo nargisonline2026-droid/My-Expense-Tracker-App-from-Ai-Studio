@@ -4,11 +4,14 @@ import { formatCurrency, cn } from '../lib/utils';
 import { motion } from 'motion/react';
 import { Target, Calendar, Plus, MoreHorizontal, TrendingUp, Wallet, Landmark, GraduationCap, Home, Car, CreditCard, Receipt, Briefcase, PlusCircle, Trash2, Pencil } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { ConfirmModal } from './ConfirmModal';
 
 export function Goals() {
   const { goals, settings, addGoal, updateGoal, deleteGoal } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<any | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [goalToDelete, setGoalToDelete] = useState<string | null>(null);
 
   const handleUpdateProgress = (id: string, amount: number) => {
     const goal = goals.find(g => g.id === id);
@@ -70,7 +73,10 @@ export function Goals() {
             goal={goal} 
             currency={settings.currency} 
             onContribute={(amt: number) => handleUpdateProgress(goal.id, amt)}
-            onDelete={() => deleteGoal(goal.id)}
+            onDelete={() => {
+              setGoalToDelete(goal.id);
+              setIsDeleteModalOpen(true);
+            }}
             onEdit={() => {
               setEditingGoal(goal);
               setIsModalOpen(true);
@@ -125,12 +131,29 @@ export function Goals() {
             }
           }}
           onDelete={editingGoal ? () => {
-            deleteGoal(editingGoal.id);
-            setIsModalOpen(false);
-            setEditingGoal(null);
+            setGoalToDelete(editingGoal.id);
+            setIsDeleteModalOpen(true);
           } : undefined}
         />
       )}
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Goal"
+        message="Are you sure you want to delete this goal milestone? This action cannot be undone."
+        onConfirm={() => {
+          if (goalToDelete) {
+            deleteGoal(goalToDelete);
+            setIsModalOpen(false);
+            setEditingGoal(null);
+          }
+          setIsDeleteModalOpen(false);
+          setGoalToDelete(null);
+        }}
+        onCancel={() => {
+          setIsDeleteModalOpen(false);
+          setGoalToDelete(null);
+        }}
+      />
     </div>
   );
 }

@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
-import { formatCurrency, cn } from '../lib/utils';
+import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
 import { motion } from 'motion/react';
 import { Repeat, Calendar, Trash2, AlertCircle, Clock, X, Plus, ChevronDown, Pencil } from 'lucide-react';
+import { ConfirmModal } from './ConfirmModal';
 
 export function Recurring() {
   const { recurring, settings, addRecurring, updateRecurring, deleteRecurring } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<string | null>(null);
 
   return (
     <div id="recurring-view" className="pb-12 bg-surface-50 min-h-screen relative overflow-hidden -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8">
@@ -102,12 +105,27 @@ export function Recurring() {
             }
           }}
           onDelete={editingItem ? () => {
-            deleteRecurring(editingItem.id);
-            setIsModalOpen(false);
-            setEditingItem(null);
+            setItemToDelete(editingItem.id);
+            setIsDeleteModalOpen(true);
           } : undefined}
         />
       )}
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Subscription"
+        message="Are you sure you want to delete this subscription? This action cannot be undone."
+        onConfirm={() => {
+          if (itemToDelete) {
+            deleteRecurring(itemToDelete);
+            setIsModalOpen(false);
+            setEditingItem(null);
+          }
+        }}
+        onCancel={() => {
+          setIsDeleteModalOpen(false);
+          setItemToDelete(null);
+        }}
+      />
     </div>
   );
 }
@@ -232,7 +250,7 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Amount</label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-bold">$</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-bold">{getCurrencySymbol(settings.currency)}</span>
                 <input 
                   required
                   type="number"

@@ -39,6 +39,7 @@ import autoTable from 'jspdf-autotable';
 import { Percent } from 'lucide-react';
 
 import { TransactionModal } from './TransactionModal';
+import { ConfirmModal } from './ConfirmModal';
 
 export function Transactions() {
   const { transactions, categories, settings, addTransaction, updateTransaction, deleteTransaction, bulkDeleteTransactions, bulkUpdateTransactions, tags: globalTags } = useApp();
@@ -61,11 +62,12 @@ export function Transactions() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkMoveOpen, setIsBulkMoveOpen] = useState(false);
   const [isCompactView, setIsCompactView] = useState(true);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   
   const filteredTransactions = transactions.filter(t => {
-    const matchesSearch = t.notes.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                         t.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (t.tags || []).some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesSearch = (t.notes || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
+                         (t.category || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (t.tags || []).some(tag => (tag || '').toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesType = filterType === 'all' || t.type === filterType;
     const matchesCategory = filterCategory === 'all' || t.category === filterCategory;
     
@@ -192,10 +194,12 @@ export function Transactions() {
   };
 
   const handleBulkDelete = () => {
-    if (window.confirm(`Are you sure you want to delete ${selectedIds.length} transactions?`)) {
-      bulkDeleteTransactions(selectedIds);
-      setSelectedIds([]);
-    }
+    setIsDeleteModalOpen(true);
+  };
+
+  const confirmBulkDelete = () => {
+    bulkDeleteTransactions(selectedIds);
+    setSelectedIds([]);
   };
 
   const handleBulkCategorize = (categoryName: string) => {
@@ -311,8 +315,8 @@ export function Transactions() {
       t.category,
       t.notes,
       t.type,
-      formatCurrency(t.amount, t.currency || settings.currency),
-      t.taxAmount ? formatCurrency(t.taxAmount, t.currency || settings.currency) : '-'
+      formatCurrency(t.amount, settings.currency),
+      t.taxAmount ? formatCurrency(t.taxAmount, settings.currency) : '-'
     ]);
     autoTable(doc, {
       head: [['Date', 'Category', 'Notes', 'Type', 'Amount', 'Tax']],
@@ -389,8 +393,8 @@ export function Transactions() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-primary transition-colors" size={18} />
               <input 
                 type="text" 
-                placeholder="Search transactions..." 
-                className="input-standard pl-12 h-11"
+                placeholder="  Search transactions..." 
+                className="w-full bg-white dark:bg-surface-900 border-2 border-surface-300 dark:border-surface-600 rounded-xl pl-12 pr-4 h-11 text-sm font-medium focus:ring-2 focus:ring-primary focus:border-primary outline-none text-surface-900 dark:text-white transition-all placeholder:text-surface-400"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -398,17 +402,17 @@ export function Transactions() {
           </div>
           
           <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0 scrollbar-hide">
-            <button onClick={handleExportCSV} className="btn-secondary whitespace-nowrap !px-3" title="Export CSV">
-              <Download size={16} />
-              <span className="text-[10px] uppercase font-bold">CSV</span>
+            <button onClick={handleExportCSV} className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800 dark:hover:bg-emerald-900/50 rounded-lg transition-colors whitespace-nowrap shadow-sm" title="Export CSV">
+              <Download size={14} />
+              <span className="text-[10px] uppercase font-bold tracking-wider">CSV</span>
             </button>
-            <button onClick={handleExportPDF} className="btn-secondary whitespace-nowrap !px-3" title="Export PDF">
-              <FileDown size={16} />
-              <span className="text-[10px] uppercase font-bold">PDF</span>
+            <button onClick={handleExportPDF} className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800 dark:hover:bg-rose-900/50 rounded-lg transition-colors whitespace-nowrap shadow-sm" title="Export PDF">
+              <FileDown size={14} />
+              <span className="text-[10px] uppercase font-bold tracking-wider">PDF</span>
             </button>
-            <label className="btn-secondary whitespace-nowrap !px-3 cursor-pointer" title="Import CSV">
-              <Upload size={16} />
-              <span className="text-[10px] uppercase font-bold">Import</span>
+            <label className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 dark:hover:bg-blue-900/50 rounded-lg transition-colors whitespace-nowrap shadow-sm cursor-pointer" title="Import CSV">
+              <Upload size={14} />
+              <span className="text-[10px] uppercase font-bold tracking-wider">Import</span>
               <input type="file" accept=".csv" className="hidden" onChange={handleImportCSV} />
             </label>
           </div>
@@ -489,8 +493,8 @@ export function Transactions() {
                   className={cn(
                     "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 select-none whitespace-nowrap shrink-0",
                     filterType === 'all' 
-                      ? "bg-white dark:bg-surface-800 text-blue-605 dark:text-blue-400 shadow-sm border border-surface-200/40 dark:border-surface-700 font-black" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-surface-800 dark:hover:text-surface-200 hover:bg-surface-150/30 dark:hover:bg-surface-800/20"
+                      ? "bg-slate-800 dark:bg-slate-700 text-white shadow-sm font-black" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-surface-800 dark:hover:text-surface-200 hover:bg-surface-200/50 dark:hover:bg-surface-800/50"
                   )}
                 >
                   All Types
@@ -498,57 +502,57 @@ export function Transactions() {
                  <button 
                   onClick={() => setFilterType('income')} 
                   className={cn(
-                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
+                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 select-none whitespace-nowrap shrink-0",
                     filterType === 'income' 
-                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/5"
+                      ? "bg-emerald-600 text-white font-black shadow-sm" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
                   )}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", filterType === 'income' ? "bg-white" : "bg-emerald-500")} />
                   Income
                 </button>
                 <button 
                   onClick={() => setFilterType('expense')} 
                   className={cn(
-                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
+                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 select-none whitespace-nowrap shrink-0",
                     filterType === 'expense' 
-                      ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/5"
+                      ? "bg-rose-600 text-white font-black shadow-sm" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20"
                   )}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", filterType === 'expense' ? "bg-white" : "bg-rose-500")} />
                   Expense
                 </button>
                 <button 
                   onClick={() => setFilterType('cash')} 
                   className={cn(
-                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1 select-none whitespace-nowrap shrink-0",
+                    "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 select-none whitespace-nowrap shrink-0",
                     filterType === 'cash' 
-                      ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-500/5"
+                      ? "bg-blue-600 text-white font-black shadow-sm" 
+                      : "text-surface-500 dark:text-surface-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20"
                   )}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", filterType === 'cash' ? "bg-white" : "bg-blue-500")} />
                   Cash
                 </button>
               </div>
 
               {/* standard/minimize view button together with Month/Year selectors on its right side in a single row with 3 columns */}
-              <div id="density-and-date-filters" className="grid grid-cols-3 gap-1 w-full lg:w-[420px] shrink-0 font-sans">
-                {/* View Density Toggle Button - styled visually with solid professional #1e85f7 color */}
+              <div id="density-and-date-filters" className="grid grid-cols-3 gap-1.5 w-full lg:w-[420px] shrink-0 font-sans">
+                {/* View Density Toggle Button */}
                 <button 
                   onClick={() => setIsCompactView(!isCompactView)}
-                  className="w-full flex items-center justify-center gap-0.5 sm:gap-1 px-1.5 xs:px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#1e85f7]/30 bg-[#1e85f7] hover:bg-[#156ecf] text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider transition-all select-none whitespace-nowrap active:scale-95 shadow-sm cursor-pointer"
-                  title={isCompactView ? "Show Normal Cards" : "Minimize view to optimize space"}
+                  className="w-full flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 xs:px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider transition-all select-none whitespace-nowrap active:scale-95 shadow-sm cursor-pointer border border-slate-700"
+                  title={isCompactView ? "Switch to Grid View" : "Switch to List View"}
                 >
-                  {isCompactView ? <Maximize2 size={10} strokeWidth={2.5} className="text-white" /> : <Minimize2 size={10} strokeWidth={2.5} className="text-white" />}
-                  <span>{isCompactView ? "Standard" : "Minimize"}</span>
+                  {isCompactView ? <LayoutList size={10} strokeWidth={2.5} className="text-white" /> : <Grid size={10} strokeWidth={2.5} className="text-white" />}
+                  <span>{isCompactView ? "List" : "Grid"}</span>
                 </button>
  
                 {/* Month Dropdown Select Input Column */}
                 <div className="relative w-full">
                   <select 
-                    className="w-full bg-[#3b7067] hover:bg-[#305c54] border border-[#3b7067]/30 text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider rounded-lg px-1.5 xs:px-2 py-1.5 outline-none focus:ring-1 focus:ring-[#3b7067]/25 appearance-none pr-5 cursor-pointer shadow-sm text-center"
+                    className="w-full bg-slate-800 hover:bg-slate-900 border border-slate-700 text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider rounded-lg px-1.5 xs:px-2 py-1.5 outline-none focus:ring-1 focus:ring-slate-500 appearance-none pr-5 cursor-pointer shadow-sm text-center"
                     value={filterMonthOnly}
                     onChange={(e) => setFilterMonthOnly(e.target.value)}
                   >
@@ -573,13 +577,13 @@ export function Transactions() {
                       ))
                     )}
                   </select>
-                  <ChevronDown className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 text-white pointer-events-none" size={10} strokeWidth={2.5} />
+                  <ChevronDown className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none" size={10} strokeWidth={2.5} />
                 </div>
  
                 {/* Year Dropdown Select Input Column */}
                 <div className="relative w-full">
                   <select 
-                    className="w-full bg-[#3b7067] hover:bg-[#305c54] border border-[#3b7067]/30 text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider rounded-lg px-1.5 xs:px-2 py-1.5 outline-none focus:ring-1 focus:ring-[#3b7067]/25 appearance-none pr-5 cursor-pointer shadow-sm text-center"
+                    className="w-full bg-slate-800 hover:bg-slate-900 border border-slate-700 text-white text-[9px] xs:text-[10px] font-black uppercase tracking-wider rounded-lg px-1.5 xs:px-2 py-1.5 outline-none focus:ring-1 focus:ring-slate-500 appearance-none pr-5 cursor-pointer shadow-sm text-center"
                     value={filterYear}
                     onChange={(e) => {
                       setFilterYear(e.target.value);
@@ -594,7 +598,7 @@ export function Transactions() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 text-white pointer-events-none" size={10} strokeWidth={2.5} />
+                  <ChevronDown className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none" size={10} strokeWidth={2.5} />
                 </div>
               </div>
             </div>
@@ -603,98 +607,38 @@ export function Transactions() {
       </div>
 
       {/* Transaction List */}
-      <div className={cn("space-y-4", isCompactView ? "space-y-2" : "space-y-4")}>
-        {/* Desktop View */}
-        <div className="hidden md:block card-professional !p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-surface-50 dark:bg-surface-950/20 border-b border-surface-200 dark:border-surface-850">
-                  <th className={cn("px-6 w-10", isCompactView ? "py-2" : "py-3")}>
-                    <button 
-                      onClick={handleSelectAll}
-                      className={cn(
-                        "p-1.5 rounded transition-all",
-                        selectedIds.length === filteredTransactions.length && filteredTransactions.length > 0
-                          ? "text-primary bg-primary/10"
-                          : "text-surface-300 hover:text-black"
-                      )}
-                    >
-                      {selectedIds.length === filteredTransactions.length && filteredTransactions.length > 0 
-                        ? <CheckSquare size={16} strokeWidth={2.5} /> 
-                        : <Square size={16} strokeWidth={2} />
-                      }
-                    </button>
-                  </th>
-                  <th className={cn("px-3 text-[10px] font-bold text-surface-500 uppercase tracking-widest", isCompactView ? "py-2" : "py-3")}>Date</th>
-                  <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest", isCompactView ? "py-2" : "py-3")}>Category</th>
-                  <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest", isCompactView ? "py-2" : "py-3")}>Notes</th>
-                  <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest", isCompactView ? "py-2" : "py-3")}>Author</th>
-                  <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Amount</th>
-                  <th className={cn("px-6 text-[10px] font-bold text-surface-500 uppercase tracking-widest text-right", isCompactView ? "py-2" : "py-3")}>Tax</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-100 dark:divide-surface-800">
-                {filteredTransactions.map((t) => (
-                  <TransactionRow 
-                    key={t.id} 
-                    transaction={t} 
-                    settings={settings}
-                    categories={categories}
-                    isSelected={selectedIds.includes(t.id)}
-                    onSelect={() => handleToggleSelect(t.id)}
-                    onEdit={() => handleOpenModal(t)}
-                    onDelete={() => deleteTransaction(t.id)}
-                    isCompact={isCompactView}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Mobile View */}
-        <div className={cn("md:hidden", isCompactView ? "space-y-2" : "space-y-3")}>
-          {filteredTransactions.map((t) => (
-            <TransactionCard
-              key={t.id}
-              transaction={t}
-              settings={settings}
-              categories={categories}
-              isSelected={selectedIds.includes(t.id)}
-              onSelect={() => handleToggleSelect(t.id)}
-              onEdit={() => handleOpenModal(t)}
-              onDelete={() => deleteTransaction(t.id)}
-              isCompact={isCompactView}
-            />
-          ))}
-        </div>
+      <div className={cn(
+        "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-5",
+        isCompactView && "md:grid-cols-1 lg:grid-cols-1 gap-2"
+      )}>
+        {filteredTransactions.map((t) => (
+          <TransactionCard
+            key={t.id}
+            transaction={t}
+            settings={settings}
+            categories={categories}
+            isSelected={selectedIds.includes(t.id)}
+            onSelect={() => handleToggleSelect(t.id)}
+            onEdit={() => handleOpenModal(t)}
+            onDelete={() => deleteTransaction(t.id)}
+            isCompact={isCompactView}
+          />
+        ))}
 
         {filteredTransactions.length === 0 && (
-          <div className="card-professional py-20 text-center border-dashed">
+          <div className="col-span-full card-professional py-20 text-center border-dashed border-2 border-surface-200 dark:border-surface-800 bg-surface-50/50 dark:bg-surface-900/50">
              <div className="flex flex-col items-center gap-4">
-                <div className="w-16 h-16 bg-surface-50 rounded-full flex items-center justify-center">
-                   <ReceiptText size={32} className="text-surface-200" strokeWidth={1} />
+                <div className="w-16 h-16 bg-white dark:bg-surface-800 rounded-2xl flex items-center justify-center shadow-sm">
+                   <ReceiptText size={32} className="text-surface-400 dark:text-surface-500" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <p className="font-bold text-surface-900 text-lg tracking-tight">No Transactions Found</p>
-                  <p className="text-sm text-surface-500 mt-1 max-w-sm mx-auto leading-relaxed">Adjust your filters or add a new record to get started.</p>
+                  <p className="font-bold text-surface-900 dark:text-surface-50 text-lg tracking-tight">No Transactions Found</p>
+                  <p className="text-sm text-surface-500 dark:text-surface-400 mt-1 max-w-sm mx-auto leading-relaxed">Adjust your filters or add a new record to get started.</p>
                 </div>
              </div>
           </div>
         )}
       </div>
-
-      {/* Screen-specific FAB at standard android position */}
-      <button
-        id="fab-transactions-trigger"
-        onClick={() => handleOpenModal()}
-        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 bg-primary text-white h-14 w-14 rounded-full flex items-center justify-center shadow-lg active:scale-95 hover:scale-105 transition-all outline-none border border-white/20 select-none hover:brightness-110"
-        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
-        title="Add Transaction"
-      >
-        <Plus size={24} strokeWidth={3} />
-      </button>
 
       <AnimatePresence>
         {isModalOpen && (
@@ -704,6 +648,13 @@ export function Transactions() {
           />
         )}
       </AnimatePresence>
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Transactions"
+        message={`Are you sure you want to delete ${selectedIds.length} selected transaction${selectedIds.length !== 1 ? 's' : ''}? This action cannot be undone.`}
+        onConfirm={confirmBulkDelete}
+        onCancel={() => setIsDeleteModalOpen(false)}
+      />
     </div>
   );
 }
@@ -718,63 +669,64 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
       <div 
         onClick={onEdit}
         className={cn(
-        "card-professional p-2.5 px-3 hover:shadow-md transition-all border border-surface-200 dark:border-surface-800/80 bg-white dark:bg-surface-900 flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl cursor-pointer",
-        isSelected ? "border-primary ring-1 ring-primary/20 bg-primary/[0.02]" : ""
+        "group p-3 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 flex items-center justify-between gap-3 shadow-sm rounded-2xl cursor-pointer relative overflow-hidden",
+        isSelected ? "border-primary/50 dark:border-primary/50 ring-1 ring-primary/20 bg-primary/5 dark:bg-primary/10" : ""
       )}>
-        {/* Left: Checkbox & Small Indicator icon */}
-        <div className="flex items-center gap-2 shrink-0">
+        {isSelected && (
+          <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />
+        )}
+        
+        {/* Left: Indicator icon */}
+        <div className="flex items-center gap-3 shrink-0">
           <button 
             onClick={(e) => { e.stopPropagation(); onSelect(e); }}
             className={cn(
-              "p-0.5 rounded text-surface-300 hover:text-black transition-all",
-              isSelected && "text-primary bg-primary/10"
+              "p-1 rounded-md text-surface-400 hover:text-surface-900 dark:hover:text-surface-100 transition-colors z-10",
+              isSelected && "text-primary"
             )}
           >
-            {isSelected ? <CheckSquare size={15} strokeWidth={2.5} /> : <Square size={15} />}
+            {isSelected ? <CheckSquare size={18} strokeWidth={2.5} /> : <Square size={18} />}
           </button>
           
           <div 
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 shadow-sm transition-transform hover:scale-105" 
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm" 
             style={{ backgroundColor: category?.color || '#94a3b8' }}
           >
-            <ReceiptText size={13} />
+            <ReceiptText size={18} strokeWidth={2} />
           </div>
         </div>
 
         {/* Center Name/Date and truncated description */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="font-bold text-surface-900 leading-none text-[11px]">{t.category}</span>
-            <span className="text-[9px] font-bold text-surface-400 tabular-nums leading-none">
+        <div className="min-w-0 flex-1 flex flex-col justify-center">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-bold text-surface-900 dark:text-surface-50 leading-none text-sm">{t.category}</span>
+            <span className="text-[10px] font-semibold text-surface-400 dark:text-surface-500 tabular-nums leading-none bg-surface-100 dark:bg-surface-800 px-1.5 py-0.5 rounded">
               {new Date(t.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}
             </span>
           </div>
-          <p className="text-[10px] text-surface-500 truncate mt-1 leading-none max-w-[190px]">
+          <p className="text-xs text-surface-500 dark:text-surface-400 truncate mt-1.5 leading-none">
             {t.notes || <span className="opacity-40 italic">No description</span>}
           </p>
         </div>
 
         {/* Right Info: Amount & Author and Quick actions */}
-        <div className="flex items-center gap-2 shrink-0 text-right">
-          <div>
-            <p className={cn(
-              "text-xs font-black tabular-nums tracking-tight leading-none",
-              t.type === 'income' ? 'text-success' : t.type === 'cash' ? 'text-blue-500 dark:text-blue-400' : 'text-surface-900 dark:text-surface-150'
-            )}>
-              {t.type === 'income' || t.type === 'cash' ? '+' : '-'}{formatCurrency(t.amount, t.currency || settings.currency)}
-            </p>
-            <div className="flex items-center justify-end gap-1 mt-0.5 leading-none">
-              <div 
-                className="w-3 h-3 rounded-full flex items-center justify-center text-[6px] font-black text-white shadow-sm shrink-0 uppercase" 
-                style={{ backgroundColor: member?.color || '#3b82f6' }}
-                title={member?.name}
-              >
-                {member?.name ? member.name[0] : 'S'}
-              </div>
-              <span className="text-[8px] font-bold text-surface-400 uppercase tracking-tight leading-none">{member?.name?.split(' ')[0]}</span>
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <p className={cn(
+            "text-sm font-bold tabular-nums tracking-tight leading-none",
+            t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : t.type === 'cash' ? 'text-blue-600 dark:text-blue-400' : 'text-surface-900 dark:text-surface-50'
+          )}>
+            {t.type === 'income' || t.type === 'cash' ? '+' : '-'}{formatCurrency(t.amount, settings.currency)}
+          </p>
+          <div className="flex items-center gap-1.5 mt-1 opacity-80 group-hover:opacity-100 transition-opacity">
+            <div 
+              className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-bold text-white shadow-sm shrink-0 uppercase" 
+              style={{ backgroundColor: member?.color || '#3b82f6' }}
+              title={member?.name}
+            >
+              {member?.name ? member.name[0] : 'S'}
             </div>
+            <span className="text-[9px] font-bold text-surface-500 dark:text-surface-400 uppercase tracking-wider">{member?.name?.split(' ')[0]}</span>
           </div>
-
         </div>
       </div>
     );
@@ -784,23 +736,26 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
     <div 
       onClick={onEdit}
       className={cn(
-      "card-professional p-2.5 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl cursor-pointer",
-      isSelected ? "border-primary ring-1 ring-primary/20 bg-primary/[0.01]" : ""
+      "group p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 shadow-sm rounded-3xl cursor-pointer relative overflow-hidden",
+      isSelected ? "border-primary/50 dark:border-primary/50 ring-1 ring-primary/20 bg-primary/5 dark:bg-primary/10" : ""
     )}>
-       <div className="flex items-start justify-between gap-2.5 mb-1.5">
-          <div className="flex items-center gap-2">
-             <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-sm shrink-0" style={{ backgroundColor: category?.color || '#94a3b8' }}>
-                <ReceiptText size={15} />
+       {isSelected && (
+         <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-primary" />
+       )}
+       <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="flex items-center gap-3">
+             <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0" style={{ backgroundColor: category?.color || '#94a3b8' }}>
+                <ReceiptText size={22} strokeWidth={2} />
              </div>
              <div>
-                <h4 className="font-bold text-surface-900 text-[11px] leading-tight">{t.category}</h4>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <p className="text-[9px] font-semibold text-surface-500">
-                    {new Date(t.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}
-                  </p>
+                <h4 className="font-bold text-surface-900 dark:text-surface-50 text-sm leading-tight">{t.category}</h4>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <span className="text-xs font-semibold text-surface-500 dark:text-surface-400 bg-surface-100 dark:bg-surface-800/50 px-2 py-0.5 rounded-md">
+                    {new Date(t.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </span>
                   {taxRate && (
-                    <span className="inline-flex items-center gap-1 px-1 py-0.5 bg-primary/5 text-primary text-[7px] font-black uppercase rounded border border-primary/10">
-                      <Percent size={7} /> {taxRate.name}
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-[10px] font-bold uppercase rounded-md border border-blue-200 dark:border-blue-800/30">
+                      <Percent size={10} strokeWidth={3} /> {taxRate.name}
                     </span>
                   )}
                 </div>
@@ -808,40 +763,40 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
           </div>
           <div className="text-right">
              <p className={cn(
-                "text-sm font-black tabular-nums tracking-tight leading-none",
-                t.type === 'income' ? 'text-success' : t.type === 'cash' ? 'text-blue-500 dark:text-blue-400' : 'text-surface-900 dark:text-surface-150'
+                "text-lg font-black tabular-nums tracking-tight leading-none",
+                t.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : t.type === 'cash' ? 'text-blue-600 dark:text-blue-400' : 'text-surface-900 dark:text-surface-50'
               )}>
-               {t.type === 'income' || t.type === 'cash' ? '+' : '-'}{formatCurrency(t.amount, t.currency || settings.currency)}
+               {t.type === 'income' || t.type === 'cash' ? '+' : '-'}{formatCurrency(t.amount, settings.currency)}
              </p>
              {t.taxAmount > 0 && (
-                <p className="text-[8px] font-bold text-surface-400 tabular-nums mt-0.5 leading-none">
-                  Inc. {formatCurrency(t.taxAmount, t.currency || settings.currency)} tax
+                <p className="text-[10px] font-bold text-surface-400 dark:text-surface-500 tabular-nums mt-1.5 leading-none">
+                  Inc. {formatCurrency(t.taxAmount, settings.currency)} tax
                 </p>
              )}
-              <div className="flex items-center justify-end gap-1 mt-0.5 leading-none">
-                 <div className="w-3 h-3 rounded flex items-center justify-center text-[6px] font-black text-white shadow-sm shrink-0" style={{ backgroundColor: member?.color || '#3b82f6' }}>
+              <div className="flex items-center justify-end gap-1.5 mt-2 opacity-80 group-hover:opacity-100 transition-opacity">
+                 <div className="w-5 h-5 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shadow-sm shrink-0 uppercase" style={{ backgroundColor: member?.color || '#3b82f6' }}>
                    {member?.name[0]}
                  </div>
-                 <span className="text-[8px] font-bold text-surface-405 uppercase tracking-tight leading-none">{member?.name?.split(' ')[0]}</span>
+                 <span className="text-[10px] font-bold text-surface-500 dark:text-surface-400 uppercase tracking-wider">{member?.name?.split(' ')[0]}</span>
               </div>
           </div>
        </div>
 
-      <div className="bg-surface-50 dark:bg-surface-950/20 p-2 rounded-lg mb-1.5 border border-surface-100 dark:border-surface-850">
-        <p className="text-[10px] text-surface-605 font-medium leading-relaxed">
+      <div className="bg-surface-50 dark:bg-surface-950/40 p-3 rounded-xl mb-3 border border-surface-100 dark:border-surface-800">
+        <p className="text-xs text-surface-600 dark:text-surface-300 font-medium leading-relaxed">
           {t.notes || <span className="opacity-40 italic font-normal">No description</span>}
         </p>
       </div>
 
-       <div className="flex items-center justify-between pt-1.5 border-t border-surface-100 dark:border-surface-850">
+       <div className="flex items-center justify-between pt-3 border-t border-surface-100 dark:border-surface-800">
           <button 
             onClick={(e) => { e.stopPropagation(); onSelect(e); }}
             className={cn(
-              "flex items-center gap-1 text-[9px] font-black uppercase tracking-wider transition-all",
-              isSelected ? "text-primary" : "text-surface-400"
+              "flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest transition-all px-2 py-1 -ml-2 rounded-lg",
+              isSelected ? "text-primary hover:bg-primary/10" : "text-surface-400 hover:text-surface-700 dark:hover:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800"
             )}
           >
-            {isSelected ? <CheckSquare size={13} /> : <Square size={13} />}
+            {isSelected ? <CheckSquare size={16} strokeWidth={2.5} /> : <Square size={16} />}
             {isSelected ? 'Selected' : 'Select'}
           </button>
        </div>
@@ -849,74 +804,4 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
   );
 }
 
-function TransactionRow({ transaction: t, settings, categories, isSelected, onSelect, onEdit, onDelete, isCompact }: any) {
-  const category = categories.find((c: any) => c.name === t.category);
-  const member = settings.members.find((m: any) => m.id === t.memberId);
 
-  return (
-    <tr 
-      onClick={onEdit}
-      className={cn(
-      "hover:bg-surface-50 dark:hover:bg-surface-900/40 transition-all group cursor-pointer",
-      isSelected && "bg-primary/[0.04] dark:bg-primary/[0.02]",
-      isCompact ? "border-b border-surface-150/60 dark:border-surface-800" : "border-b border-surface-200/80 dark:border-surface-850"
-    )}>
-      <td className={cn("px-5", isCompact ? "py-1" : "py-1.5")}>
-        <button 
-          onClick={(e) => { e.stopPropagation(); onSelect(e); }}
-          className={cn(
-            "p-1 rounded transition-all",
-            isSelected ? "text-primary bg-primary/10" : "text-surface-200 hover:text-black dark:text-surface-700 dark:hover:text-surface-350"
-          )}
-        >
-          {isSelected ? <CheckSquare size={isCompact ? 14 : 16} strokeWidth={2.5} /> : <Square size={isCompact ? 14 : 16} strokeWidth={2} />}
-        </button>
-      </td>
-      <td className={cn("px-3 whitespace-nowrap font-bold text-surface-606", isCompact ? "py-1 text-[10px]" : "py-1.5 text-xs")}>
-        {new Date(t.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
-      </td>
-      <td className={cn("px-5 whitespace-nowrap", isCompact ? "py-1" : "py-1.5")}>
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full shadow-sm shrink-0" style={{ backgroundColor: category?.color || '#94a3b8' }} />
-          <span className={cn("font-black text-surface-900 tracking-tight", isCompact ? "text-[10px]" : "text-xs")}>{t.category}</span>
-        </div>
-      </td>
-      <td className={cn("px-5", isCompact ? "py-1" : "py-1.5")}>
-        <p className={cn("truncate leading-normal", isCompact ? "text-[10px] text-surface-500 max-w-[200px]" : "text-[12px] text-surface-605 max-w-[280px] font-medium")}>{t.notes || <span className="opacity-40 italic">-</span>}</p>
-      </td>
-      <td className={cn("px-5 whitespace-nowrap", isCompact ? "py-1" : "py-1.5")}>
-        <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-black text-white uppercase shadow-sm shrink-0" style={{ backgroundColor: member?.color || '#3b82f6' }}>
-            {member?.name[0]}
-          </div>
-          <span className="text-[10px] font-bold text-surface-500 uppercase tracking-tight">{member?.name?.split(' ')[0]}</span>
-        </div>
-      </td>
-      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-1.5")}>
-        <span className={cn(
-          "font-black tabular-nums tracking-tight",
-          isCompact ? "text-[11px]" : "text-xs",
-          t.type === 'income' ? 'text-success' : t.type === 'cash' ? 'text-blue-500 dark:text-blue-400' : 'text-surface-900 dark:text-surface-150'
-        )}>
-          {t.type === 'income' || t.type === 'cash' ? '+' : '-'}{formatCurrency(t.amount, t.currency || settings.currency)}
-        </span>
-      </td>
-      <td className={cn("px-5 whitespace-nowrap text-right", isCompact ? "py-1" : "py-1.5")}>
-        {t.taxAmount > 0 ? (
-          <div className="flex flex-col items-end leading-none">
-             <span className={cn("font-bold text-surface-900 tabular-nums", isCompact ? "text-[10px]" : "text-xs")}>
-               {formatCurrency(t.taxAmount, t.currency || settings.currency)}
-             </span>
-             {t.taxRateId && (
-               <span className="text-[7px] font-black text-surface-400 uppercase tracking-widest mt-0.5">
-                 {settings.taxRates?.find((r: any) => r.id === t.taxRateId)?.name}
-               </span>
-             )}
-          </div>
-        ) : (
-          <span className="text-[10px] text-surface-300 font-medium">-</span>
-        )}
-      </td>
-    </tr>
-  );
-}

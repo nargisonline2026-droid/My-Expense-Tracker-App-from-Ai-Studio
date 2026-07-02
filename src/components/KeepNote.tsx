@@ -36,6 +36,7 @@ import { db, auth } from '../lib/firebase';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, deleteField } from 'firebase/firestore';
 import { cn } from '../lib/utils';
 import { useApp } from '../contexts/AppContext';
+import { ConfirmModal } from './ConfirmModal';
 
 // Redefining error handling locally to comply with the Firebase skill guidelines
 enum OperationType {
@@ -273,6 +274,10 @@ export function KeepNote() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createModalType, setCreateModalType] = useState<'text' | 'checklist' | 'image'>('text');
 
+  // Delete modal state
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<{ id: string, type: 'note' | 'label' } | null>(null);
+
   // Floating Action Button States
   const [isFabOpen, setIsFabOpen] = useState(false);
 
@@ -501,6 +506,11 @@ export function KeepNote() {
     }
   };
 
+  const triggerDeleteCustomLabel = (labelName: string) => {
+    setItemToDelete({ id: labelName, type: 'label' });
+    setIsDeleteModalOpen(true);
+  };
+
   const handleDeleteCustomLabel = async (labelName: string) => {
     const updated = labelDefs.filter(l => l.name !== labelName);
     
@@ -725,6 +735,13 @@ export function KeepNote() {
     }
   };
 
+  // Trigger Delete Note (opens modal)
+  const triggerDeleteNote = (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setItemToDelete({ id, type: 'note' });
+    setIsDeleteModalOpen(true);
+  };
+
   // Hard Delete Note
   const handleDeleteNote = async (id: string, e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -880,10 +897,10 @@ export function KeepNote() {
   // Filters and queries
   const filteredNotes = notes.filter(note => {
     const matchesSearch = !searchQuery.trim() || 
-      note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      note.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      note.labels.some(l => l.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      note.todos.some(t => t.text.toLowerCase().includes(searchQuery.toLowerCase()));
+      (note.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (note.content || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (note.labels || []).some(l => (l || '').toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (note.todos || []).some(t => (t.text || '').toLowerCase().includes(searchQuery.toLowerCase()));
 
     if (selectedFilterLabel === 'Archived') {
       return matchesSearch && note.archived;
@@ -1523,7 +1540,7 @@ export function KeepNote() {
                       note={note} 
                       viewMode={viewMode}
                       onEdit={setEditingNote} 
-                      onDelete={handleDeleteNote}
+                      onDelete={triggerDeleteNote}
                       onTogglePin={updateExistingNote}
                       onToggleArchive={(noteToToggle, e) => {
                         e.stopPropagation();
@@ -1578,7 +1595,7 @@ export function KeepNote() {
                       note={note} 
                       viewMode={viewMode}
                       onEdit={setEditingNote} 
-                      onDelete={handleDeleteNote}
+                      onDelete={triggerDeleteNote}
                       onTogglePin={updateExistingNote}
                       onToggleArchive={(noteToToggle, e) => {
                         e.stopPropagation();
@@ -1716,7 +1733,7 @@ export function KeepNote() {
                     </button>
                     <button 
                       type="button"
-                      onClick={() => { handleDeleteNote(editingNote.id); setEditingNote(null); }}
+                      onClick={() => { triggerDeleteNote(editingNote.id); setEditingNote(null); }}
                       className="p-1.5 text-surface-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-md transition-colors"
                       title="Delete note"
                     >
@@ -2070,7 +2087,7 @@ export function KeepNote() {
                           
                           <button
                             type="button"
-                            onClick={() => handleDeleteCustomLabel(lbl.name)}
+                      onClick={() => triggerDeleteCustomLabel(lbl.name)}
                             className="p-1 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 hover:text-red-600 transition-colors cursor-pointer"
                             title={`Delete "${lbl.name}"`}
                           >
@@ -2536,6 +2553,26 @@ export function KeepNote() {
         </div>
       </div>
 
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title={itemToDelete?.type === 'label' ? 'Delete Label' : 'Delete Note'}
+        message={itemToDelete?.type === 'label' 
+          ? `Are you sure you want to delete the label "${itemToDelete.id}"? This action cannot be undone.` 
+          : 'Are you sure you want to delete this note? This action cannot be undone.'}
+        onConfirm={() => {
+          if (itemToDelete?.type === 'label') {
+            handleDeleteCustomLabel(itemToDelete.id);
+          } else if (itemToDelete?.type === 'note') {
+            handleDeleteNote(itemToDelete.id);
+          }
+          setIsDeleteModalOpen(false);
+          setItemToDelete(null);
+        }}
+        onCancel={() => {
+          setIsDeleteModalOpen(false);
+          setItemToDelete(null);
+        }}
+      />
     </div>
   );
 }

@@ -83,7 +83,8 @@ export default function App() {
     if (!settings?.budgetAlertsEnabled) return;
     if (!categories || !transactions) return;
 
-    const currentMonthStr = new Date().toISOString().slice(0, 7);
+    const d = new Date();
+    const currentMonthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     const notifiedKey = `notified_categories_${currentMonthStr}`;
     let alertedCategories: string[] = [];
     
@@ -270,7 +271,7 @@ export default function App() {
               animate={{ x: 0, width: isNavigationDrawerCollapsed ? 68 : 280 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="fixed top-0 bottom-0 left-0 bg-white dark:bg-slate-900 z-[190] shadow-2xl flex flex-col overflow-hidden border-r border-slate-200 dark:border-slate-800 font-sans w-[85vw] sm:w-[280px]"
+              className="fixed top-0 bottom-0 left-0 bg-surface-100 z-[190] shadow-2xl flex flex-col overflow-hidden border-r border-surface-200 font-sans w-[85vw] sm:w-[280px]"
             >
               {/* Premium Dashboard Profile Header */}
               <div className={cn(
@@ -339,14 +340,14 @@ export default function App() {
                 {/* 1. Core Section */}
                 <div className="space-y-0.5 animate-fadeIn">
                   {!isNavigationDrawerCollapsed && (
-                    <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Core Features</p>
+                    <p className="text-[9px] font-black tracking-widest text-[#a855f7] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Core Features</p>
                   )}
                   {[
                     { id: 'dashboard', name: 'Home', icon: LayoutDashboard },
                     { id: 'transactions', name: 'Transactions', icon: ReceiptText },
                   ].map((item) => {
                     const isActive = activeTab === item.id;
-                    const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#2962FF]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
+                    const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#a855f7]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
                     return (
                       <motion.button
                         key={item.id}
@@ -359,7 +360,7 @@ export default function App() {
                         className={cn(
                           "relative w-full flex items-center rounded-lg group font-bold text-[13px] cursor-pointer select-none transition-all duration-200",
                           isNavigationDrawerCollapsed ? "justify-center p-2" : "gap-3 px-3 py-1.5",
-                          isActive ? "text-white" : cn("text-slate-700 dark:text-slate-300", colorSet.hover)
+                          isActive ? "text-white" : cn("text-surface-800 font-bold", colorSet.hover)
                         )}
                         title={isNavigationDrawerCollapsed ? item.name : undefined}
                       >
@@ -391,7 +392,7 @@ export default function App() {
                 {/* 2. Utilities Section */}
                 <div className="space-y-0.5 animate-fadeIn">
                   {!isNavigationDrawerCollapsed && (
-                    <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Financial Utilities</p>
+                    <p className="text-[9px] font-black tracking-widest text-[#a855f7] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Financial Utilities</p>
                   )}
                   {[
                     { id: 'currency-converter', name: 'Currency Rate', icon: DollarSign },
@@ -399,7 +400,7 @@ export default function App() {
                     { id: 'tax-calculation', name: 'Tax Calculation', icon: Calculator },
                   ].map((item) => {
                     const isActive = activeTab === item.id;
-                    const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#2962FF]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
+                    const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#a855f7]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
                     return (
                       <motion.button
                         key={item.id}
@@ -412,7 +413,7 @@ export default function App() {
                         className={cn(
                           "relative w-full flex items-center rounded-lg group font-bold text-[13px] cursor-pointer select-none transition-all duration-200",
                           isNavigationDrawerCollapsed ? "justify-center p-2" : "gap-3 px-3 py-1.5",
-                          isActive ? "text-white" : cn("text-slate-700 dark:text-slate-300", colorSet.hover)
+                          isActive ? "text-white" : cn("text-surface-800 font-bold", colorSet.hover)
                         )}
                         title={isNavigationDrawerCollapsed ? item.name : undefined}
                       >
@@ -444,7 +445,7 @@ export default function App() {
                 {/* 3. Planning Section */}
                 <div className="space-y-0.5 animate-fadeIn">
                   {!isNavigationDrawerCollapsed && (
-                    <p className="text-[9px] font-black tracking-widest text-[#2962FF] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Planning & Budgeting</p>
+                    <p className="text-[9px] font-black tracking-widest text-[#a855f7] dark:text-blue-400 uppercase opacity-90 px-3 mb-1">Planning & Budgeting</p>
                   )}
                   {[
                     { id: 'keep-notes', name: 'Keep Note', icon: StickyNote },
@@ -454,7 +455,7 @@ export default function App() {
                     { id: 'recurring', name: 'Subscription', icon: Repeat },
                   ].map((item) => {
                     const isActive = activeTab === item.id;
-                    const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#2962FF]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
+                    const colorSet = itemColors[item.id] || { icon: 'text-indigo-500', bg: 'bg-[#a855f7]', hover: 'hover:bg-slate-100 dark:hover:bg-slate-800/60' };
                     return (
                       <motion.button
                         key={item.id}
@@ -467,7 +468,7 @@ export default function App() {
                         className={cn(
                           "relative w-full flex items-center rounded-lg group font-bold text-[13px] cursor-pointer select-none transition-all duration-200",
                           isNavigationDrawerCollapsed ? "justify-center p-2" : "gap-3 px-3 py-1.5",
-                          isActive ? "text-white" : cn("text-slate-700 dark:text-slate-300", colorSet.hover)
+                          isActive ? "text-white" : cn("text-surface-800 font-bold", colorSet.hover)
                         )}
                         title={isNavigationDrawerCollapsed ? item.name : undefined}
                       >
@@ -511,7 +512,7 @@ export default function App() {
                     className={cn(
                       "relative w-full flex items-center rounded-lg group font-bold text-[13px] cursor-pointer select-none transition-all duration-250",
                       isNavigationDrawerCollapsed ? "justify-center p-2" : "gap-3 px-3 py-1.5",
-                      activeTab === 'settings' ? "text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60"
+                      activeTab === 'settings' ? "text-white" : "text-surface-800 font-bold hover:bg-slate-100 dark:hover:bg-slate-800/60"
                     )}
                     title={isNavigationDrawerCollapsed ? "Settings" : undefined}
                   >
@@ -531,7 +532,7 @@ export default function App() {
                       )}
                     />
                     {!isNavigationDrawerCollapsed && (
-                      <span className="relative z-10 font-semibold text-slate-700 dark:text-slate-300">Settings</span>
+                      <span className="relative z-10 font-semibold text-surface-800">Settings</span>
                     )}
                   </motion.button>
 
@@ -546,7 +547,7 @@ export default function App() {
                       className={cn(
                         "relative w-full flex items-center rounded-lg group font-bold text-[13px] cursor-pointer select-none transition-all duration-250",
                         isNavigationDrawerCollapsed ? "justify-center p-2" : "gap-3 px-3 py-1.5",
-                        activeTab === 'admin' ? "text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800/40"
+                        activeTab === 'admin' ? "text-white" : "text-surface-800 font-bold hover:bg-slate-200 dark:hover:bg-slate-800/40"
                       )}
                       title={isNavigationDrawerCollapsed ? "Admin Panel" : undefined}
                     >
@@ -566,7 +567,7 @@ export default function App() {
                         )}
                       />
                       {!isNavigationDrawerCollapsed && (
-                        <span className="relative z-10 font-semibold text-slate-700 dark:text-slate-300">Admin Panel</span>
+                        <span className="relative z-10 font-semibold text-surface-800">Admin Panel</span>
                       )}
                     </motion.button>
                   )}
@@ -579,19 +580,6 @@ export default function App() {
               )}>
                 {isNavigationDrawerCollapsed ? (
                   <div className="flex flex-col items-center gap-1.5 pb-0.5">
-                    <button
-                      onClick={() => {
-                        updateSettings({ theme: settings?.theme === 'dark' ? 'light' : 'dark' });
-                      }}
-                      className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-955/25 text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 border border-slate-200 dark:border-slate-800/40 transition-all cursor-pointer flex items-center justify-center shrink-0"
-                      title={settings?.theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}
-                    >
-                      {settings?.theme === 'dark' ? (
-                        <Sun size={13} strokeWidth={2} className="shrink-0 text-amber-500" />
-                      ) : (
-                        <Moon size={13} strokeWidth={2} className="shrink-0 text-blue-500" />
-                      )}
-                    </button>
                     <button
                       onClick={() => {
                         setIsNavigationDrawerOpen(false);
@@ -617,24 +605,10 @@ export default function App() {
                   <div className="flex flex-col gap-1 w-full pb-0.5">
                     <button
                       onClick={() => {
-                        updateSettings({ theme: settings?.theme === 'dark' ? 'light' : 'dark' });
-                      }}
-                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-amber-50 dark:hover:bg-amber-900/25 text-slate-700 hover:text-amber-600 dark:text-slate-300 dark:hover:text-amber-400 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
-                      title={settings?.theme === 'dark' ? "Switch to Light Mode" : "Switch to Dark Mode"}
-                    >
-                      {settings?.theme === 'dark' ? (
-                        <Sun size={13} strokeWidth={2} className="shrink-0 text-amber-500 group-hover:scale-110 transition-transform duration-300" />
-                      ) : (
-                        <Moon size={13} strokeWidth={2} className="shrink-0 text-blue-500 group-hover:scale-110 transition-transform duration-300" />
-                      )}
-                      <span>{settings?.theme === 'dark' ? "Light Mode" : "Dark Mode"}</span>
-                    </button>
-                    <button
-                      onClick={() => {
                         setIsNavigationDrawerOpen(false);
                         setIsSwitchAccountModalOpen(true);
                       }}
-                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-[#20293a] text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
+                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-[#20293a] text-surface-800 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
                       title="Switch Account"
                     >
                       <RefreshCw size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-transform duration-500 group-hover:rotate-180" />
@@ -645,7 +619,7 @@ export default function App() {
                         setIsNavigationDrawerOpen(false);
                         setIsExitModalOpen(true);
                       }}
-                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-rose-50 dark:hover:bg-[#3b1c1c] text-slate-700 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-450 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
+                      className="w-full flex items-center justify-start gap-2 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 hover:bg-rose-50 dark:hover:bg-[#3b1c1c] text-surface-800 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-450 border border-slate-200 dark:border-slate-800/40 transition-all font-semibold text-[11px] cursor-pointer group tracking-tight"
                       title="Logout Session"
                     >
                       <LogOut size={13} strokeWidth={2} className="shrink-0 text-slate-400 group-hover:text-rose-500 dark:group-hover:text-rose-400" />
@@ -688,9 +662,9 @@ export default function App() {
             </p>
 
             {/* Offer magic link only if it is a standard non-Google sign-in error or 403, and does not relate to popups */}
-            {(notificationTitle === "Sign-In Error" || notificationError.includes('403')) && 
-              !notificationError.toLowerCase().includes('popup') && 
-              !notificationError.toLowerCase().includes('google') && (
+            {(notificationTitle === "Sign-In Error" || (notificationError && notificationError.includes('403'))) && 
+              !(notificationError || '').toLowerCase().includes('popup') && 
+              !(notificationError || '').toLowerCase().includes('google') && (
               <form onSubmit={handleEmailSignIn} className="space-y-4 mb-6">
                 <input 
                   type="email"
@@ -711,7 +685,7 @@ export default function App() {
             )}
 
             {/* Support Google Account Selector / Popup Blocked Troubleshooting without requiring manual email typing */}
-            {(notificationError.toLowerCase().includes('popup') || notificationError.toLowerCase().includes('google')) && (
+            {((notificationError || '').toLowerCase().includes('popup') || (notificationError || '').toLowerCase().includes('google')) && (
               <div className="mb-6 p-5 rounded-2xl bg-slate-950/40 border border-white/5 text-left space-y-3.5">
                 <p className="text-[11px] font-black text-[#7C4DFF] uppercase tracking-widest leading-none">Account Chooser / Popup Support</p>
                 <p className="text-xs text-slate-400 leading-relaxed font-semibold">
@@ -813,7 +787,7 @@ export default function App() {
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative font-medium text-sm",
                 activeTab === item.id 
                   ? "bg-primary/5 text-primary" 
-                  : "text-surface-500 hover:bg-surface-200 hover:text-surface-900"
+                  : "text-surface-700 font-bold hover:bg-surface-200 hover:text-surface-900"
               )}
             >
               <item.icon 
@@ -821,7 +795,7 @@ export default function App() {
                 strokeWidth={activeTab === item.id ? 2.5 : 2} 
                 className={cn(
                   "shrink-0 transition-colors", 
-                  activeTab === item.id ? "text-primary" : "text-surface-400 group-hover:text-surface-900"
+                  activeTab === item.id ? "text-primary" : "text-surface-600 group-hover:text-surface-900"
                 )} 
               />
               {isSidebarOpen && (
@@ -932,7 +906,7 @@ export default function App() {
             <button 
               id="header-drawer-toggle"
               onClick={() => setIsNavigationDrawerOpen(true)}
-              className="p-2 hover:bg-surface-250 text-[#2962FF] hover:text-[#7C4DFF] active:scale-95 rounded-xl transition-all flex items-center justify-center cursor-pointer"
+              className="p-2 hover:bg-surface-250 text-[#a855f7] hover:text-[#7C4DFF] active:scale-95 rounded-xl transition-all flex items-center justify-center cursor-pointer"
               title="Open Navigation Menu"
             >
               <Menu size={24} strokeWidth={2.5} />
@@ -988,19 +962,19 @@ export default function App() {
              )}
 
              <div className="flex items-center gap-2">
-
-               <button 
-                 id="new-entry-button"
-                 style={{ display: 'none' }}
-                 className="flex h-10 w-10 items-center justify-center bg-primary text-surface-50 rounded-xl hover:bg-primary/90 active:scale-95 transition-all shadow-sm"
-                 title="Add Record"
-                 onClick={() => {
-                   setPrefilledData(null);
-                   setIsGlobalModalOpen(true);
-                 }}
-               >
-                 <Plus size={22} strokeWidth={3} />
-               </button>
+               {(activeTab === 'dashboard' || activeTab === 'transactions') && (
+                 <button 
+                   id="new-entry-button"
+                   className="hidden md:flex h-10 w-10 items-center justify-center bg-blue-600 text-white rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-sm"
+                   title="Add Record"
+                   onClick={() => {
+                     setPrefilledData(null);
+                     setIsGlobalModalOpen(true);
+                   }}
+                 >
+                   <Plus size={22} strokeWidth={3} />
+                 </button>
+               )}
              </div>
           </div>
         </header>
@@ -1139,11 +1113,46 @@ export default function App() {
           <motion.div 
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="flex items-center gap-1 overflow-x-auto scrollbar-none bg-surface-900 text-surface-50 p-1.5 rounded-2xl border border-surface-700 shadow-2xl pointer-events-auto snap-x"
+            className="flex items-center justify-between w-full bg-surface-100 dark:bg-surface-200 text-surface-900 p-1.5 rounded-3xl border border-surface-300 shadow-2xl pointer-events-auto relative"
           >
             {[
               { id: 'dashboard', icon: LayoutDashboard, label: 'Home' },
-              { id: 'transactions', icon: ReceiptText, label: 'Transactions' },
+              { id: 'transactions', icon: ReceiptText, label: 'Txns' },
+            ].map(item => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  setActiveTab(item.id as Tab);
+                }}
+                className={cn(
+                  "flex flex-col items-center justify-center py-2 px-1 flex-1 rounded-xl transition-all relative overflow-hidden",
+                  activeTab === item.id ? "text-primary dark:text-blue-400 bg-primary/10 dark:bg-blue-500/15 font-black" : "text-surface-700 active:text-surface-950 font-bold"
+                )}
+              >
+                <item.icon size={18} strokeWidth={activeTab === item.id ? 2.5 : 2} />
+                <span className="text-[9px] font-black uppercase tracking-wider mt-1">{item.label}</span>
+                {activeTab === item.id && (
+                   <motion.div layoutId="mobile-active-dot" className="absolute top-1 right-1/4 w-1.5 h-1.5 bg-primary dark:bg-blue-400 rounded-full shadow-[0_0_8px_#a855f7]" />
+                )}
+              </button>
+            ))}
+
+            {/* Central Action Button (Spacer + Absolute FAB) */}
+            <div className="flex justify-center flex-shrink-0 w-14 sm:w-16">
+              {(activeTab === 'dashboard' || activeTab === 'transactions') && (
+                <button
+                  onClick={() => {
+                    setPrefilledData(null);
+                    setIsGlobalModalOpen(true);
+                  }}
+                  className="absolute left-1/2 -translate-x-1/2 -top-6 flex flex-col items-center justify-center bg-blue-600 text-white rounded-full w-[3.25rem] h-[3.25rem] sm:w-14 sm:h-14 shadow-[0_8px_20px_-4px_rgba(37,99,235,0.6)] active:scale-95 transition-all border-[4px] border-surface-100 dark:border-surface-200 hover:bg-blue-500 z-50"
+                >
+                  <Plus size={24} strokeWidth={3} />
+                </button>
+              )}
+            </div>
+
+            {[
               { id: 'loan-manager', icon: Users, label: 'Loan' },
               { id: 'settings', icon: SettingsIcon, label: 'Menu' }
             ].map(item => (
@@ -1153,14 +1162,14 @@ export default function App() {
                   setActiveTab(item.id as Tab);
                 }}
                 className={cn(
-                  "flex flex-col items-center justify-center py-2 px-3 rounded-xl transition-all relative overflow-hidden flex-shrink-0 snap-center min-w-[68px]",
-                  activeTab === item.id ? "text-emerald-400 bg-emerald-500/15 font-black" : "text-surface-400 active:text-surface-50"
+                  "flex flex-col items-center justify-center py-2 px-1 flex-1 rounded-xl transition-all relative overflow-hidden",
+                  activeTab === item.id ? "text-primary dark:text-blue-400 bg-primary/10 dark:bg-blue-500/15 font-black" : "text-surface-700 active:text-surface-950 font-bold"
                 )}
               >
                 <item.icon size={18} strokeWidth={activeTab === item.id ? 2.5 : 2} />
-                <span className="text-[8px] font-black uppercase tracking-wider mt-1">{item.label}</span>
+                <span className="text-[9px] font-black uppercase tracking-wider mt-1">{item.label}</span>
                 {activeTab === item.id && (
-                   <motion.div layoutId="mobile-active-dot" className="absolute top-1 right-2 w-1.5 h-1.5 bg-emerald-400 rounded-full shadow-[0_0_8px_#00C853]" />
+                   <motion.div layoutId="mobile-active-dot" className="absolute top-1 right-1/4 w-1.5 h-1.5 bg-primary dark:bg-blue-400 rounded-full shadow-[0_0_8px_#a855f7]" />
                 )}
               </button>
             ))}
@@ -1264,8 +1273,8 @@ export default function App() {
                 transition={{ type: "spring", duration: 0.5, bounce: 0.2 }}
                 className="relative bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-3xl p-6 md:p-8 shadow-2xl max-w-sm w-full z-10 space-y-6 text-center animate-fade-in"
               >
-                <div className="w-16 h-16 bg-[#2962FF]/10 rounded-2xl flex items-center justify-center mx-auto border border-[#2962FF]/25">
-                  <RefreshCw size={28} className="text-[#2962FF] hover:rotate-180 transition-transform duration-500" />
+                <div className="w-16 h-16 bg-[#a855f7]/10 rounded-2xl flex items-center justify-center mx-auto border border-[#a855f7]/25">
+                  <RefreshCw size={28} className="text-[#a855f7] hover:rotate-180 transition-transform duration-500" />
                 </div>
 
                 <div className="space-y-2">
@@ -1285,7 +1294,7 @@ export default function App() {
                       enableLocalMode(false);
                       await logout();
                     }}
-                    className="w-full py-3.5 bg-[#2962FF] text-[#F2F4F7] font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-[#2962FF]/15 hover:bg-[#2962FF]/90 active:scale-95 transition-all cursor-pointer"
+                    className="w-full py-3.5 bg-[#a855f7] text-[#F2F4F7] font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-[#a855f7]/15 hover:bg-[#a855f7]/90 active:scale-95 transition-all cursor-pointer"
                   >
                     Confirm & Switch
                   </button>

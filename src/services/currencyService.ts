@@ -1,22 +1,40 @@
 import { ExchangeRate } from "../types";
 
-const API_URL = "https://open.er-api.com/v6/latest/USD";
+const PRIMARY_API = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json";
+const FALLBACK_API = "https://open.er-api.com/v6/latest/USD";
 
 export const CurrencyService = {
   async fetchRates(): Promise<ExchangeRate[]> {
     try {
-      const response = await fetch(API_URL);
-      const data = await response.json();
-      
-      if (data.result === "success") {
-        const lastUpdated = new Date().toISOString();
-        return Object.entries(data.rates).map(([code, rate]) => ({
-          code,
-          rate: rate as number,
-          lastUpdated
-        }));
+      try {
+        const response = await fetch(PRIMARY_API);
+        if (!response.ok) throw new Error("Primary API failed");
+        const data = await response.json();
+        
+        if (data && data.usd) {
+          const lastUpdated = new Date().toISOString();
+          const rates = Object.entries(data.usd).map(([code, rate]) => ({
+            code: code.toUpperCase(),
+            rate: rate as number,
+            lastUpdated
+          }));
+          return rates;
+        }
+      } catch (primaryError) {
+        console.warn("Primary API failed, trying fallback...", primaryError);
+        const response = await fetch(FALLBACK_API);
+        const data = await response.json();
+        
+        if (data.result === "success") {
+          const lastUpdated = new Date().toISOString();
+          return Object.entries(data.rates).map(([code, rate]) => ({
+            code,
+            rate: rate as number,
+            lastUpdated
+          }));
+        }
       }
-      throw new Error("Failed to fetch rates");
+      throw new Error("Failed to fetch rates from all sources");
     } catch (error) {
       console.error("Currency fetch error:", error);
       throw error;

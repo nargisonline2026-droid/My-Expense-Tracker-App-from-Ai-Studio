@@ -8,8 +8,9 @@ service cloud.firestore {
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
     function isAdmin() {
       return isSignedIn() && 
-             (request.auth.token.email.toLowerCase() == 'nargis.online2026@gmail.com' || 
-              request.auth.token.email.toLowerCase() == 'learningbd07@gmail.com');
+             ('email' in request.auth.token) &&
+             (request.auth.token.email.matches('(?i)^nargis\\.online2026@gmail\\.com$') || 
+              request.auth.token.email.matches('(?i)^learningbd07@gmail\\.com$'));
     }
     function incoming() { return request.resource.data; }
     function existing() { return resource.data; }
@@ -83,8 +84,7 @@ service cloud.firestore {
 
     function isValidRepayment(data, database, userId) {
       return data.keys().hasAll(['loanId', 'amount', 'date']) &&
-             data.loanId is string && data.amount is number && data.date is string &&
-             exists(/databases/$(database)/documents/users/$(userId)/loans/$(data.loanId));
+             data.loanId is string && data.amount is number && data.date is string;
     }
 
     function isValidCategory(data) {

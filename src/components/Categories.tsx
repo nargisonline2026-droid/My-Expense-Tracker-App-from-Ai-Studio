@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
+import { ConfirmModal } from './ConfirmModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Tag, Plus, Edit2, Trash2, X, Check, Eye,
@@ -24,16 +25,17 @@ export function Categories() {
   const { categories, settings, addCategory, updateCategory, deleteCategory } = useApp();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  
   // Form State for Adding / Editing Group
   const [catName, setCatName] = useState('');
   const [catBudget, setCatBudget] = useState('0');
-  const [catColor, setCatColor] = useState('#2962FF');
+  const [catColor, setCatColor] = useState('#a855f7');
   const [catIcon, setCatIcon] = useState('Tag');
   const [catIsEssential, setCatIsEssential] = useState(false);
 
   const PRESET_COLORS = [
-    '#2962FF', // Trust Blue
+    '#a855f7', // Purple
     '#00C853', // Mint Green
     '#FF5252', // Coral Red
     '#FFD600', // Neon Yellow
@@ -48,9 +50,9 @@ export function Categories() {
 
   const handleOpenAdd = () => {
     setEditingCategory(null);
-    setCatName('');
+    setCatName('Others');
     setCatBudget('0');
-    setCatColor('#2962FF');
+    setCatColor('#a855f7');
     setCatIcon('Tag');
     setCatIsEssential(false);
     setIsAddModalOpen(true);
@@ -60,7 +62,7 @@ export function Categories() {
     setEditingCategory(cat);
     setCatName(cat.name);
     setCatBudget(cat.budget.toString());
-    setCatColor(cat.color || '#2962FF');
+    setCatColor(cat.color || '#a855f7');
     setCatIcon(cat.icon || 'Tag');
     setCatIsEssential(cat.isEssential || false);
     setIsAddModalOpen(true);
@@ -109,7 +111,7 @@ export function Categories() {
       <div className="px-6 -mt-16 relative z-10 max-w-2xl mx-auto">
         <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex items-center justify-between">
            <div>
-              <h3 className="font-bold text-slate-900 text-sm mb-1">Operational Groups</h3>
+              <h3 className="font-bold text-slate-900 text-sm mb-1">Category List</h3>
               <p className="text-[11px] font-medium text-slate-400">Configure visual cues and financial boundaries</p>
            </div>
            <div className="flex items-center justify-center w-12 h-12 bg-blue-50 text-[#386df6] rounded-2xl font-black text-lg">
@@ -177,12 +179,32 @@ export function Categories() {
               <p className="font-bold text-slate-900 text-lg tracking-tight">No Categories Found</p>
               <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 font-medium">Create custom categorization groups to structure your financial dashboard.</p>
             </div>
-            <button 
-              onClick={handleOpenAdd}
-              className="bg-[#386df6] hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full text-xs transition-colors"
-            >
-              Add Category
-            </button>
+            <div className="flex items-center justify-center gap-3">
+              <button 
+                onClick={handleOpenAdd}
+                className="bg-[#386df6] hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-full text-xs transition-colors"
+              >
+                Add Category
+              </button>
+              <button 
+                onClick={() => {
+                  import('../constants').then(({ DEFAULT_CATEGORIES }) => {
+                    DEFAULT_CATEGORIES.forEach(cat => {
+                      addCategory({
+                        name: cat.name,
+                        icon: cat.icon,
+                        budget: cat.budget,
+                        color: cat.color,
+                        isEssential: cat.isEssential
+                      });
+                    });
+                  });
+                }}
+                className="bg-surface-200 hover:bg-surface-300 dark:bg-surface-700 dark:hover:bg-surface-600 text-surface-900 dark:text-white font-bold py-2 px-6 rounded-full text-xs transition-colors"
+              >
+                Load Defaults
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -307,6 +329,23 @@ export function Categories() {
                         required
                       />
                     </div>
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {['Housing', 'Groceries', 'Utilities', 'Transportation', 'Healthcare', 'Dining Out', 'Entertainment', 'Shopping', 'Travel', 'Others'].map(popName => (
+                        <button
+                          key={popName}
+                          type="button"
+                          onClick={() => setCatName(popName)}
+                          className={cn(
+                            "px-2 py-1 text-[10px] font-bold rounded-lg transition-colors border",
+                            catName === popName 
+                              ? "bg-primary text-white border-primary" 
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700"
+                          )}
+                        >
+                          {popName}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Field: Limit bounds (only show if not Income or not restricted) */}
@@ -428,13 +467,7 @@ export function Categories() {
                         {editingCategory.name !== 'Income' ? (
                           <button 
                             type="button" 
-                            onClick={() => {
-                              if (confirm(`Are you sure you want to delete the "${editingCategory.name}" category? All existing items mapped to it will be preserved but lose their category bond.`)) {
-                                deleteCategory(editingCategory.id);
-                                setIsAddModalOpen(false);
-                                setEditingCategory(null);
-                              }
-                            }}
+                            onClick={() => setIsDeleteModalOpen(true)}
                             className="w-full sm:w-auto px-4 py-3 text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/15 border border-rose-150 dark:border-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-xl cursor-pointer transition-all active:scale-95 leading-none h-[42px] flex items-center justify-center shrink-0 order-last sm:order-first"
                           >
                             Delete Category
@@ -485,6 +518,19 @@ export function Categories() {
           </div>
         )}
       </AnimatePresence>
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Category"
+        message={`Are you sure you want to delete the "${editingCategory?.name}" category? All existing items mapped to it will be preserved but lose their category bond.`}
+        onConfirm={() => {
+          if (editingCategory) {
+            deleteCategory(editingCategory.id);
+            setIsAddModalOpen(false);
+            setEditingCategory(null);
+          }
+        }}
+        onCancel={() => setIsDeleteModalOpen(false)}
+      />
     </div>
   );
 }

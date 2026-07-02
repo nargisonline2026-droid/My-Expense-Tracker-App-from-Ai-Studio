@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   ShieldCheck,
   Mail,
@@ -71,12 +71,18 @@ export function Login() {
   );
   const [currencySearch, setCurrencySearch] = useState("");
 
+  useEffect(() => {
+    if (settings.currency) {
+      setSelectedCurrency(settings.currency);
+    }
+  }, [settings.currency]);
+
   const allCurrencies = useMemo(() => {
     return Object.values(CURRENCY_DATA)
       .filter(
         (curr) =>
-          curr.name.toLowerCase().includes(currencySearch.toLowerCase()) ||
-          curr.code.toLowerCase().includes(currencySearch.toLowerCase())
+          (curr.name || '').toLowerCase().includes(currencySearch.toLowerCase()) ||
+          (curr.code || '').toLowerCase().includes(currencySearch.toLowerCase())
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [currencySearch]);
@@ -84,6 +90,7 @@ export function Login() {
   const handleCurrencySelect = (code: string) => {
     setSelectedCurrency(code);
     updateSettings({ currency: code });
+    window.localStorage.setItem('welcome_currency', code);
     setIsCurrencyOpen(false);
   };
 
@@ -220,12 +227,12 @@ export function Login() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, scale: 0.98, y: -20 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="w-full max-w-[360px] h-[700px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl overflow-hidden relative flex flex-col"
+          className="w-full max-w-[360px] md:max-w-[420px] lg:max-w-[480px] min-h-[550px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl overflow-hidden relative flex flex-col items-center justify-center m-auto"
         >
           {/* Top Half Purple */}
-          <div className="flex-1 bg-[#a855f7] relative flex items-center justify-center overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-[45%] bg-[#a855f7] rounded-b-[40px] flex items-center justify-center overflow-hidden z-0">
             {/* Abstract card illustration */}
-            <div className="relative w-48 h-32 bg-white/20 backdrop-blur-md rounded-2xl border border-white/30 shadow-xl flex items-center justify-center -rotate-6 z-10">
+            <div className="relative w-40 h-28 md:w-48 md:h-32 bg-white/20 backdrop-blur-md rounded-2xl border border-white/30 shadow-xl flex items-center justify-center -rotate-6 z-10">
               <div className="absolute top-4 left-4 w-8 h-5 bg-white/30 rounded-md" />
               <div className="absolute bottom-4 right-4 w-12 h-3 bg-white/30 rounded-full" />
               <div className="absolute bottom-4 right-20 w-6 h-3 bg-white/40 rounded-full" />
@@ -242,31 +249,31 @@ export function Login() {
           </div>
 
           {/* Bottom Half White */}
-          <div className="h-[300px] bg-white px-6 py-8 flex flex-col items-center justify-center gap-6 text-center rounded-t-[30px] -mt-[24px] mb-0 relative z-20 shadow-[0_-10px_20px_-5px_rgba(0,0,0,0.1)]">
-            <div>
-              <h2 className="text-[22px] font-bold text-slate-900 mb-3 leading-tight tracking-tight">
-                Deal with your money,
-                <br />
-                Manage your life
-              </h2>
-              <p className="text-[11px] text-slate-400 px-4 leading-relaxed font-medium">
-                The more your cash works for you to save life, the less you need
-                to work for cash
-              </p>
-            </div>
+          <div className="flex-1 w-full bg-transparent px-6 py-10 flex flex-col items-center justify-end md:justify-center gap-7 text-center rounded-t-[40px] mt-[30%] md:mt-[35%] relative z-20">
+            <div className="bg-white/90 backdrop-blur-sm rounded-[30px] p-6 shadow-xl w-full flex flex-col items-center justify-center gap-6 border border-white/50">
+              <div>
+                <h2 className="text-[20px] md:text-[24px] font-bold text-slate-900 mb-3 leading-tight tracking-tight">
+                  Master Your Wealth,
+                  <br />
+                  Shape Your Future
+                </h2>
+                <p className="text-[12px] md:text-[14px] text-slate-500 px-4 leading-relaxed font-semibold">
+                  Take absolute control of your finances and build the lifestyle you've always envisioned.
+                </p>
+              </div>
 
-            {/* Minimal Currency Selector */}
-            <div className="w-[80%] max-w-[240px] relative mx-auto">
+              {/* Minimal Currency Selector - matches screenshot */}
+              <div className="w-full max-w-[280px] relative mx-auto">
               <button
                 type="button"
                 onClick={() => setIsCurrencyOpen(!isCurrencyOpen)}
-                className="w-full bg-[#f4f4f5] rounded-xl px-4 py-2.5 flex items-center justify-center gap-3 text-slate-900 font-bold text-[11px] hover:bg-[#e4e4e7] transition-all tracking-wider"
+                className="w-full bg-[#f3f4f6] hover:bg-[#e5e7eb] rounded-2xl px-5 py-3.5 flex items-center justify-between text-slate-900 font-bold text-[13px] transition-all border border-slate-200"
               >
-                <span>
-                  {CURRENCY_DATA[selectedCurrency]?.symbol}{" "}
-                  {CURRENCY_DATA[selectedCurrency]?.name}
-                </span>
-                <ChevronDown size={14} className="text-slate-400" />
+                <div className="flex items-center justify-center gap-2 mx-auto">
+                  <span className="text-slate-900 font-extrabold">{CURRENCY_DATA[selectedCurrency]?.symbol || '$'}</span>
+                  <span className="text-slate-900 font-extrabold">{CURRENCY_DATA[selectedCurrency]?.name || 'US Dollar'}</span>
+                </div>
+                <ChevronDown size={14} className="text-slate-400 shrink-0 ml-1" />
               </button>
               <AnimatePresence>
                 {isCurrencyOpen && (
@@ -282,23 +289,23 @@ export function Login() {
                       initial={{ opacity: 0, y: 5 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 5 }}
-                      className="absolute bottom-full mb-2 left-0 right-0 bg-white border border-slate-100 shadow-xl rounded-xl p-2 z-40 text-center"
+                      className="absolute bottom-full mb-2 left-0 right-0 bg-white border border-slate-200 shadow-xl rounded-2xl p-2 z-40 text-center"
                     >
                       <input
                         type="text"
-                        placeholder="Search..."
+                        placeholder="Search currency..."
                         value={currencySearch}
                         onChange={(e) => setCurrencySearch(e.target.value)}
-                        className="w-full bg-slate-50 text-xs px-3 py-2 rounded-lg mb-2 outline-none focus:ring-1 focus:ring-[#a855f7] text-center"
+                        className="w-full bg-slate-50 text-xs px-3 py-2 rounded-lg mb-2 outline-none border border-slate-300 focus:border-[#a855f7] focus:ring-1 focus:ring-[#a855f7] text-center font-bold text-slate-700 placeholder:text-slate-400"
                       />
-                      <div className="max-h-36 overflow-y-auto custom-scrollbar flex flex-col gap-1">
+                      <div className="max-h-40 overflow-y-auto custom-scrollbar flex flex-col gap-1">
                         {allCurrencies.map((curr) => (
                           <button
                             key={curr.code}
                             onClick={() => handleCurrencySelect(curr.code)}
-                            className="flex items-center justify-center gap-2 text-center px-3 py-2 hover:bg-[#f4f4f5] rounded-lg text-xs font-bold text-slate-700"
+                            className="flex items-center justify-center gap-2 text-center px-3 py-2.5 hover:bg-[#f4f4f5] rounded-xl text-xs font-bold text-slate-700 transition-colors"
                           >
-                            <span className="text-sm">{curr.symbol}</span>{" "}
+                            <span className="text-sm font-black">{curr.symbol}</span>{" "}
                             <span>{curr.name}</span>
                           </button>
                         ))}
@@ -310,11 +317,16 @@ export function Login() {
             </div>
 
             <button
-              onClick={() => setShowWelcome(false)}
-              className="w-[80%] max-w-[240px] bg-[#a855f7] text-white rounded-full py-3.5 font-bold text-[15px] hover:bg-[#9333ea] transition-all shadow-[0_8px_20px_-6px_rgba(168,85,247,0.5)] active:scale-95"
+              onClick={() => {
+                window.localStorage.setItem('welcome_currency', selectedCurrency);
+                updateSettings({ currency: selectedCurrency });
+                setShowWelcome(false);
+              }}
+              className="w-full max-w-[280px] bg-[#a855f7] text-white rounded-full py-4 font-extrabold text-[15px] hover:bg-[#9333ea] transition-all shadow-[0_8px_20px_-6px_rgba(168,85,247,0.45)] active:scale-95"
             >
               Let's Start
             </button>
+            </div>
           </div>
         </motion.div>
       ) : (
@@ -322,7 +334,7 @@ export function Login() {
           key="login-view"
           initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="w-full max-w-[360px] h-[700px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl overflow-y-auto custom-scrollbar relative flex flex-col p-8"
+          className="w-full max-w-[360px] md:max-w-[420px] lg:max-w-[480px] min-h-[550px] max-h-[90vh] bg-white rounded-[40px] shadow-2xl overflow-y-auto custom-scrollbar relative flex flex-col p-8 m-auto"
         >
           <div className="flex-1 flex flex-col">
             <h2 className="text-3xl font-bold text-slate-900 mb-1 tracking-tight">

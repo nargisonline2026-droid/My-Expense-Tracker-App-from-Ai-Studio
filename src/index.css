@@ -4,7 +4,7 @@
 @theme {
   --font-sans: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
   
-  --color-primary: #2962FF;    /* Trust Blue */
+  --color-primary: #a855f7;    /* Purple */
   --color-success: #00C853;    /* Mint Green */
   --color-danger: #FF5252;     /* Coral Red */
   --color-warning: #FF5252;
@@ -23,7 +23,7 @@
 
 @layer base {
   :root.dark {
-    --color-primary: #2962FF;
+    --color-primary: #a855f7;
     --color-surface-50: #1B1E22;
     --color-surface-100: #1B1E22;
     --color-surface-200: #121417;
@@ -41,7 +41,7 @@
 }
 
 body {
-  @apply bg-surface-50 text-surface-900 text-[15px] md:text-base antialiased font-sans transition-colors duration-300;
+  @apply bg-surface-50 text-surface-900 text-[15px] md:text-base antialiased font-sans transition-colors duration-300 overflow-x-hidden;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
@@ -81,23 +81,23 @@ body {
 }
 
 .btn-primary {
-  background-color: #2962FF;
+  background-color: #a855f7;
   color: #FFFFFF;
   font-weight: 700;
   border-radius: 9999px;
-  box-shadow: 4px 4px 12px rgba(41, 98, 255, 0.35), -4px -4px 12px rgba(255, 255, 255, 0.7);
+  box-shadow: 4px 4px 12px rgba(168, 85, 247, 0.35), -4px -4px 12px rgba(255, 255, 255, 0.7);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   @apply active:scale-[0.98] flex items-center justify-center gap-2 text-sm tracking-wide;
 }
 
 .btn-primary:hover {
   filter: brightness(1.1);
-  box-shadow: 6px 6px 16px rgba(41, 98, 255, 0.45), -6px -6px 16px rgba(255, 255, 255, 0.82);
+  box-shadow: 6px 6px 16px rgba(168, 85, 247, 0.45), -6px -6px 16px rgba(255, 255, 255, 0.82);
 }
 
 .btn-secondary {
   background-color: var(--color-surface-50);
-  color: #2962FF;
+  color: #a855f7;
   font-weight: 700;
   border-radius: 9999px;
   box-shadow: 4px 4px 8px #E2E8F0, -4px -4px 8px #FFFFFF;

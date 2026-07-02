@@ -36,6 +36,7 @@ import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } from '../constants';
 import { Transaction, Loan, Goal, RecurringTransaction, TaxReminder, AppState } from '../types';
+import { ConfirmModal } from './ConfirmModal';
 
 export function AdminPanel() {
   const { 
@@ -76,6 +77,9 @@ export function AdminPanel() {
   const [profiles, setProfiles] = useState<any[]>([]);
   const [profilesLoading, setProfilesLoading] = useState(false);
   const [profilesError, setProfilesError] = useState<string | null>(null);
+  
+  const [isClearTransactionsModalOpen, setIsClearTransactionsModalOpen] = useState(false);
+  const [isHardResetModalOpen, setIsHardResetModalOpen] = useState(false);
   
   const [userSearchText, setUserSearchText] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'admin' | 'user'>('all');
@@ -494,37 +498,41 @@ export function AdminPanel() {
 
   // Pure state flush
   const handleClearTransactionsOnly = () => {
-    if (window.confirm('Are you absolutely certain you want to clear ALL transactions? This will preserve your budgets, members, loans, and goals settings.')) {
-      setAllState({
-        transactions: [],
-        categories: categories,
-        loans: loans,
-        loanRepayments: [],
-        goals: goals,
-        recurring: recurring,
-        netWorthSnapshots: [],
-        taxReminders: taxReminders,
-        exchangeRates: [],
-        settings: {
-          currency: 'USD',
-          theme: 'light',
-          members: DEFAULT_MEMBERS,
-          taxRates: [],
-        },
-        tags: []
-      });
-      addToast('Transactions ledger flushed successfully.', 'warning', 3000, 'State Cleaned');
-    }
+    setIsClearTransactionsModalOpen(true);
+  };
+
+  const confirmClearTransactions = () => {
+    setAllState({
+      transactions: [],
+      categories: categories,
+      loans: loans,
+      loanRepayments: [],
+      goals: goals,
+      recurring: recurring,
+      netWorthSnapshots: [],
+      taxReminders: taxReminders,
+      exchangeRates: [],
+      settings: {
+        currency: 'USD',
+        theme: 'light',
+        members: DEFAULT_MEMBERS,
+        taxRates: [],
+      },
+      tags: []
+    });
+    addToast('Transactions ledger flushed successfully.', 'warning', 3000, 'State Cleaned');
   };
 
   const handleHardResetState = () => {
-    if (window.confirm('CRITICAL ACTION: Wiping entire local database storage representation. This action cannot be undone and resets the application to a blank state. Proceed?')) {
-      localStorage.removeItem('myexpense_data');
-      addToast('Hard Reset Activated. Reinitializing default configuration...', 'error', 2500, 'Hard Storage Purged');
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
-    }
+    setIsHardResetModalOpen(true);
+  };
+  
+  const confirmHardResetState = () => {
+    localStorage.removeItem('myexpense_data');
+    addToast('Hard Reset Activated. Reinitializing default configuration...', 'error', 2500, 'Hard Storage Purged');
+    setTimeout(() => {
+      window.location.reload();
+    }, 1500);
   };
 
   const handleSimulateQuotaExceeded = () => {
@@ -2020,6 +2028,22 @@ fun SmartAdBanner(
         <Shield size={16} />
         <span className="text-[10px] font-bold uppercase tracking-widest font-sans">SYSTEM DESTRUCTIVE BYPASS INTERACTION LAYER</span>
       </div>
+
+      <ConfirmModal
+        isOpen={isClearTransactionsModalOpen}
+        title="Clear All Transactions"
+        message="Are you absolutely certain you want to clear ALL transactions? This will preserve your budgets, members, loans, and goals settings."
+        onConfirm={confirmClearTransactions}
+        onCancel={() => setIsClearTransactionsModalOpen(false)}
+      />
+
+      <ConfirmModal
+        isOpen={isHardResetModalOpen}
+        title="Hard Reset Factory Database"
+        message="CRITICAL ACTION: Wiping entire local database storage representation. This action cannot be undone and resets the application to a blank state. Proceed?"
+        onConfirm={confirmHardResetState}
+        onCancel={() => setIsHardResetModalOpen(false)}
+      />
     </div>
   );
 }

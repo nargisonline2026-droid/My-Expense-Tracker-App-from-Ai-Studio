@@ -24,11 +24,18 @@ import {
   ChevronDown, 
   RefreshCw, 
   Sparkles,
-  UserCheck
+  UserCheck,
+  History,
+  RotateCcw,
+  Check,
+  Save,
+  Calendar
 } from 'lucide-react';
 import { StorageService } from '../services/storageService';
 import { HouseholdMember } from '../types';
 import { CURRENCY_DATA } from '../lib/currencies';
+import { ConfirmModal } from './ConfirmModal';
+import { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } from '../constants';
 
 export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const { 
@@ -65,6 +72,362 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const [isAddingMember, setIsAddingMember] = useState(false);
   const [memberForm, setMemberForm] = useState<Omit<HouseholdMember, 'id'>>({ name: '', color: '#2563eb' });
   const [isBackingUpFirestore, setIsBackingUpFirestore] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [memberToDelete, setMemberToDelete] = useState<HouseholdMember | null>(null);
+  const [isCurrencyDropdownOpen, setIsCurrencyDropdownOpen] = useState(false);
+  const [currencySearchQuery, setCurrencySearchQuery] = useState('');
+
+  // Full Restore Point states
+  const [customPoints, setCustomPoints] = useState<any[]>(() => {
+    try {
+      const stored = localStorage.getItem('myexpense_restore_points');
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [newPointName, setNewPointName] = useState('');
+  const [newPointDesc, setNewPointDesc] = useState('');
+
+  const generateJune2026Data = () => {
+    const memberId = 'm1'; // Self
+    
+    const juneTransactions = [
+      {
+        id: 'j1',
+        date: '2026-06-01',
+        amount: 3500.00,
+        category: 'Income',
+        memberId,
+        notes: 'Direct deposit monthly salary payment',
+        type: 'income' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Monthly']
+      },
+      {
+        id: 'j2',
+        date: '2026-06-01',
+        amount: 1200.00,
+        category: 'Housing',
+        memberId,
+        notes: 'Monthly apartment rent payment',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Monthly']
+      },
+      {
+        id: 'j3',
+        date: '2026-06-03',
+        amount: 145.20,
+        category: 'Groceries',
+        memberId,
+        notes: 'Weekly organic groceries supply from supermarket',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j4',
+        date: '2026-06-05',
+        amount: 92.50,
+        category: 'Utilities',
+        memberId,
+        notes: 'Water, waste, and electricity utility bills',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Monthly']
+      },
+      {
+        id: 'j5',
+        date: '2026-06-08',
+        amount: 8.50,
+        category: 'Groceries',
+        memberId,
+        notes: 'Premium dark roast whole bean coffee bag',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j6',
+        date: '2026-06-10',
+        amount: 54.99,
+        category: 'Utilities',
+        memberId,
+        notes: 'High-speed fiber gigabit internet subscription',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Monthly']
+      },
+      {
+        id: 'j7',
+        date: '2026-06-12',
+        amount: 85.00,
+        category: 'Dining Out',
+        memberId,
+        notes: 'Fuji Sushi dinner night with coworkers',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j8',
+        date: '2026-06-15',
+        amount: 1250.00,
+        category: 'Income',
+        memberId,
+        notes: 'Freelance web application milestone payment',
+        type: 'income' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Business']
+      },
+      {
+        id: 'j9',
+        date: '2026-06-16',
+        amount: 45.00,
+        category: 'Pet Care',
+        memberId,
+        notes: 'Healthy dog food kibble and organic treats',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Monthly']
+      },
+      {
+        id: 'j10',
+        date: '2026-06-18',
+        amount: 55.00,
+        category: 'Transportation',
+        memberId,
+        notes: 'Premium gas station refill unleaded fuel',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j11',
+        date: '2026-06-20',
+        amount: 120.00,
+        category: 'Shopping',
+        memberId,
+        notes: 'Uniqlo summer wardrobe essential clothes shopping',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j12',
+        date: '2026-06-22',
+        amount: 15.49,
+        category: 'Subscription',
+        memberId,
+        notes: 'Netflix 4K Ultra-HD streaming plan subscription',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Monthly']
+      },
+      {
+        id: 'j13',
+        date: '2026-06-24',
+        amount: 40.00,
+        category: 'Subscription',
+        memberId,
+        notes: 'Fitness club monthly gym membership renewal',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Monthly']
+      },
+      {
+        id: 'j14',
+        date: '2026-06-26',
+        amount: 65.00,
+        category: 'Entertainment',
+        memberId,
+        notes: 'Summer acoustic music festival admission tickets',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j15',
+        date: '2026-06-28',
+        amount: 38.50,
+        category: 'Transportation',
+        memberId,
+        notes: 'Uber ride commute back from central airport terminal',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j16',
+        date: '2026-06-29',
+        amount: 9.20,
+        category: 'Dining Out',
+        memberId,
+        notes: 'Local bakery morning espresso and butter croissant',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      },
+      {
+        id: 'j17',
+        date: '2026-06-30',
+        amount: 34.80,
+        category: 'Groceries',
+        memberId,
+        notes: 'Fresh organic greens and fruits from farmers market',
+        type: 'expense' as const,
+        paidById: memberId,
+        comments: [],
+        tags: ['Simulation', 'Discretionary']
+      }
+    ];
+
+    const defaultCategories = categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+    const defaultMembers = settings.members.length > 0 ? settings.members : DEFAULT_MEMBERS;
+    
+    return {
+      transactions: juneTransactions,
+      categories: defaultCategories,
+      loans: [
+        {
+          id: 'l_june_1',
+          personName: 'Alex Mercer',
+          totalAmount: 150.00,
+          type: 'LENT' as const,
+          date: '2026-06-15',
+          dueDate: '2026-07-15',
+          isSettled: false,
+          notes: 'Lent for lunch and movie tickets. Alex promising to return on payday.'
+        }
+      ],
+      loanRepayments: [],
+      goals: [
+        {
+          id: 'g_june_1',
+          name: 'Emergency Buffer Fund',
+          target: 5000.00,
+          current: 1800.00,
+          deadline: '2026-12-31',
+          type: 'savings' as const,
+          contributions: [
+            { amount: 1000.00, date: '2026-06-10', notes: 'Initial fund transfer' },
+            { amount: 800.00, date: '2026-06-25', notes: 'June allocation' }
+          ]
+        }
+      ],
+      recurring: [
+        {
+          id: 'r_june_1',
+          name: 'Cloud Workspace Subscription',
+          amount: 19.99,
+          frequency: 'monthly' as const,
+          category: 'Subscription',
+          nextDate: '2026-07-14',
+          memberId: defaultMembers[0].id
+        }
+      ],
+      netWorthSnapshots: [
+        {
+          id: 'nw_june_1',
+          date: '2026-06',
+          assets: [
+            { id: 'as1', name: 'Primary Checking', type: 'checking', value: 3500 },
+            { id: 'as2', name: 'Emergency Savings', type: 'savings', value: 1800 }
+          ],
+          liabilities: [
+            { id: 'li1', name: 'Premium Credit Card', type: 'credit_card', value: 150 }
+          ]
+        }
+      ],
+      taxReminders: [
+        {
+          id: 't_june_1',
+          title: 'Q2 Estimated Federal Self-Employment Tax filing',
+          dueDate: '2026-06-15',
+          amount: 450.00,
+          isPaid: true
+        }
+      ],
+      exchangeRates: [],
+      settings: {
+        currency: settings.currency || 'USD',
+        theme: settings.theme || 'light',
+        members: defaultMembers,
+        taxRates: []
+      },
+      tags: ['Simulation', 'Monthly', 'Discretionary', 'Business']
+    };
+  };
+
+  const handleCreateRestorePoint = () => {
+    const trimmedName = newPointName.trim();
+    if (!trimmedName) {
+      addToast?.('Please provide a name for the restore point', 'error');
+      return;
+    }
+
+    const currentData = {
+      transactions: transactions || [],
+      categories: categories || DEFAULT_CATEGORIES,
+      loans: useApp().loans || [],
+      loanRepayments: useApp().loanRepayments || [],
+      goals: goals || [],
+      recurring: recurring || [],
+      netWorthSnapshots: useApp().netWorthSnapshots || [],
+      taxReminders: useApp().taxReminders || [],
+      exchangeRates: useApp().exchangeRates || [],
+      settings,
+      tags: tags || []
+    };
+
+    const newPoint = {
+      id: 'rp_' + Date.now(),
+      name: trimmedName,
+      description: newPointDesc.trim() || 'User-created database snapshot',
+      timestamp: new Date().toLocaleString(),
+      data: currentData
+    };
+
+    const updated = [newPoint, ...customPoints];
+    localStorage.setItem('myexpense_restore_points', JSON.stringify(updated));
+    setCustomPoints(updated);
+    setNewPointName('');
+    setNewPointDesc('');
+    addToast?.('Successfully created database restore point!', 'success');
+  };
+
+  const handleDeleteRestorePoint = (id: string) => {
+    const updated = customPoints.filter(p => p.id !== id);
+    localStorage.setItem('myexpense_restore_points', JSON.stringify(updated));
+    setCustomPoints(updated);
+    addToast?.('Restore point deleted', 'info');
+  };
+
+  const handleApplyRestore = async (point: any) => {
+    try {
+      setAllState(point.data);
+      addToast?.(`Successfully restored database to "${point.name}"!`, 'success');
+    } catch (err: any) {
+      addToast?.(`Restore failed: ${err.message}`, 'error');
+    }
+  };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -208,10 +571,8 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                         <button 
                           type="button"
                           onClick={() => {
-                            if (confirm(`Are you sure you want to delete member ${member.name}? This will preserve historical records but reassign transactions to Unassigned.`)) {
-                              deleteMember(member.id);
-                              addToast?.('Seat allocation revoked', 'info');
-                            }
+                            setMemberToDelete(member);
+                            setIsDeleteModalOpen(true);
                           }}
                           className="p-2 text-surface-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-xl transition-all cursor-pointer border border-transparent hover:border-red-100 dark:hover:border-red-950"
                           title="Revoke Seat Allocation"
@@ -336,60 +697,83 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                   <p className="text-sm font-extrabold text-surface-900 dark:text-surface-950 leading-tight">Ledger Currency</p>
                   <p className="text-xs text-surface-500 font-medium font-sans">Global baseline exchange standard</p>
                 </div>
-                <div className="relative shrink-0 w-full sm:w-auto">
-                  <select 
-                    className="input-standard appearance-none pr-9 !py-2 !px-3 font-bold text-xs min-w-[150px] cursor-pointer"
-                    value={settings.currency}
-                    onChange={(e) => {
-                      updateSettings({ currency: e.target.value });
-                      addToast?.('Base currency standard updated', 'success');
-                    }}
+                <div className="relative shrink-0 w-full sm:w-auto min-w-[180px]">
+                  <button
+                    type="button"
+                    onClick={() => setIsCurrencyDropdownOpen(!isCurrencyDropdownOpen)}
+                    className="w-full bg-[#f3f4f6] hover:bg-[#e5e7eb] dark:bg-surface-200/5 dark:hover:bg-surface-200/10 rounded-2xl px-4 py-3 flex items-center justify-between text-slate-900 dark:text-white font-bold text-xs transition-all border border-slate-150/50 dark:border-surface-200/10 cursor-pointer"
                   >
-                    {Object.values(CURRENCY_DATA).map((curr) => (
-                      <option key={curr.code} value={curr.code}>
-                        {curr.flag} {curr.code} ({curr.symbol})
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                    <Globe size={11} className="text-primary/60" />
-                    <ChevronDown className="text-surface-500" size={11} strokeWidth={2.5} />
-                  </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 lowercase font-mono">
+                        {(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).code.substring(0, 2).toLowerCase()}
+                      </span>
+                      <span className="text-sm font-extrabold text-slate-900 dark:text-white">
+                        {(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).code} ({(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).symbol})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0 ml-2">
+                      <Globe size={13} className="text-blue-500 animate-pulse" />
+                      <ChevronDown size={13} className="text-slate-400" />
+                    </div>
+                  </button>
+                  <AnimatePresence>
+                    {isCurrencyDropdownOpen && (
+                      <>
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          className="fixed inset-0 z-30"
+                          onClick={() => setIsCurrencyDropdownOpen(false)}
+                        />
+                        <motion.div
+                          initial={{ opacity: 0, y: 5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 5 }}
+                          className="absolute bottom-full mb-2 left-0 right-0 bg-white dark:bg-surface-100 border border-slate-100 dark:border-surface-200/10 shadow-2xl rounded-2xl p-2 z-40 text-center w-full min-w-[200px]"
+                        >
+                          <input
+                            type="text"
+                            placeholder="Search currency..."
+                            value={currencySearchQuery}
+                            onChange={(e) => setCurrencySearchQuery(e.target.value)}
+                            className="w-full bg-slate-50 dark:bg-surface-200/5 text-xs px-3 py-2 rounded-lg mb-2 outline-none focus:ring-1 focus:ring-[#a855f7] text-center font-bold text-slate-900 dark:text-white border border-transparent dark:border-surface-200/10"
+                          />
+                          <div className="max-h-40 overflow-y-auto custom-scrollbar flex flex-col gap-1">
+                            {Object.values(CURRENCY_DATA)
+                              .filter(curr => 
+                                (curr.code || '').toLowerCase().includes(currencySearchQuery.toLowerCase()) ||
+                                (curr.name || '').toLowerCase().includes(currencySearchQuery.toLowerCase())
+                              )
+                              .sort((a, b) => a.name.localeCompare(b.name))
+                              .map((curr) => (
+                                <button
+                                  key={curr.code}
+                                  type="button"
+                                  onClick={() => {
+                                    updateSettings({ currency: curr.code });
+                                    addToast?.('Base currency standard updated', 'success');
+                                    setIsCurrencyDropdownOpen(false);
+                                    setCurrencySearchQuery('');
+                                  }}
+                                  className="flex items-center justify-between px-3 py-2 hover:bg-slate-50 dark:hover:bg-surface-200/5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors w-full cursor-pointer"
+                                >
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 lowercase font-mono w-4">
+                                      {curr.code.substring(0, 2).toLowerCase()}
+                                    </span>
+                                    <span className="font-extrabold">{curr.code} ({curr.symbol})</span>
+                                  </div>
+                                  <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium truncate max-w-[90px]">{curr.name}</span>
+                                </button>
+                              ))}
+                          </div>
+                        </motion.div>
+                      </>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
-
-              {/* Theme Settings Switcher */}
-              <div className="flex items-center justify-between gap-3">
-                <div className="space-y-0.5 text-left">
-                  <p className="text-sm font-extrabold text-surface-900 dark:text-surface-950 leading-tight">Visual Interface Mode</p>
-                  <p className="text-xs text-surface-500 font-medium font-sans">Switch environment mode themes</p>
-                </div>
-                <div className="flex p-1 bg-surface-200 dark:bg-surface-300 rounded-xl border border-surface-350 dark:border-surface-200/20 shrink-0">
-                  {[
-                    { id: 'light', icon: Sun, label: 'Light' },
-                    { id: 'dark', icon: Moon, label: 'Dark' }
-                  ].map(item => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        updateSettings({ theme: item.id as any });
-                        addToast?.(`Layout theme changed to ${item.label}`, 'info');
-                      }}
-                      className={cn(
-                        "flex items-center justify-center gap-1.5 px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all cursor-pointer",
-                        settings.theme === item.id 
-                         ? "bg-white dark:bg-surface-100 text-surface-950 shadow-sm border border-surface-200/20" 
-                         : "text-surface-500 hover:text-surface-900 dark:hover:text-surface-900"
-                      )}
-                    >
-                      <item.icon size={11} strokeWidth={2.5} />
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
             </div>
           </div>
 
@@ -478,7 +862,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
           <div className="space-y-3">
              <div className="flex items-center gap-2 text-surface-900 dark:text-surface-950 px-1">
                <Database size={18} className="text-primary shrink-0" />
-               <h3 className="text-base font-extrabold tracking-tight">Offline Recovery Manager</h3>
+               <h3 className="text-base font-extrabold tracking-tight">Data Backup</h3>
              </div>
              
              <div className="card-professional p-5 sm:p-6 space-y-4">
@@ -507,6 +891,134 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                      <input type="file" accept=".json" className="hidden" onChange={handleImport} />
                    </label>
                 </div>
+             </div>
+          </div>
+
+          {/* Section 6: Database Restore Points & June 2026 Rollback */}
+          <div className="space-y-3">
+             <div className="flex items-center gap-2 text-surface-900 dark:text-surface-950 px-1">
+               <History size={18} className="text-primary shrink-0" />
+               <h3 className="text-base font-extrabold tracking-tight">Full Restore Points & Rollback</h3>
+             </div>
+             
+             <div className="card-professional p-5 sm:p-6 space-y-4">
+                <p className="text-xs text-surface-500 font-medium leading-normal text-left">
+                  Create full database snapshots or rollback to standard reference states (like the June 2026 golden sandbox). Restoring points updates both local cache and active Cloud ledger stores.
+                </p>
+
+                {/* Built-in June 2026 Reference Snapshot */}
+                <div className="p-3.5 bg-emerald-500/5 rounded-2xl border border-emerald-500/10 text-left space-y-3">
+                   <div className="flex items-start justify-between gap-2">
+                     <div className="space-y-0.5">
+                       <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 rounded-full text-[9px] font-black uppercase tracking-wider leading-none">
+                         <Calendar size={8} />
+                         Reference Snapshot
+                       </span>
+                       <h4 className="text-sm font-black text-emerald-800 dark:text-emerald-400 mt-1.5 font-sans leading-tight">June 2026 Golden Sandbox</h4>
+                       <p className="text-[11px] text-surface-600 dark:text-surface-400 leading-normal font-medium mt-0.5">
+                         Restores a complete, realistic June 2026 database containing 17 high-fidelity ledger transactions, active loans, and savings goals.
+                       </p>
+                     </div>
+                   </div>
+
+                   <button
+                     type="button"
+                     onClick={async () => {
+                       if (confirm("Restore the complete June 2026 standard sandbox dataset? This will replace your current offline and online configurations with the June 2026 golden copy.")) {
+                         try {
+                           const juneData = generateJune2026Data();
+                           await handleApplyRestore({ name: "June 2026 Golden Sandbox", data: juneData });
+                           addToast?.("June 2026 ledger data restored successfully!", "success");
+                         } catch (e: any) {
+                           addToast?.(`Restore failed: ${e.message}`, 'error');
+                         }
+                       }
+                     }}
+                     className="w-full flex items-center justify-center gap-1.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest transition-all cursor-pointer shadow-sm"
+                   >
+                     <RotateCcw size={12} />
+                     Rollback to June 2026
+                   </button>
+                </div>
+
+                <div className="border-t border-surface-200 dark:border-surface-200/10 my-3" />
+
+                {/* Create custom point */}
+                <div className="space-y-3 text-left">
+                   <h4 className="text-xs font-black uppercase tracking-widest text-surface-600 dark:text-surface-500 font-mono">Create Custom Checkpoint</h4>
+                   
+                   <div className="space-y-2">
+                     <input
+                       type="text"
+                       placeholder="Checkpoint Name (e.g., Pre-reconciled State)"
+                       value={newPointName}
+                       onChange={(e) => setNewPointName(e.target.value)}
+                       className="w-full px-3 py-2 bg-white dark:bg-surface-150 border border-surface-250 dark:border-surface-200/10 rounded-xl text-xs font-semibold placeholder:text-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-surface-800 dark:text-surface-900"
+                     />
+                     <input
+                       type="text"
+                       placeholder="Short description (optional)"
+                       value={newPointDesc}
+                       onChange={(e) => setNewPointDesc(e.target.value)}
+                       className="w-full px-3 py-2 bg-white dark:bg-surface-150 border border-surface-250 dark:border-surface-200/10 rounded-xl text-xs font-semibold placeholder:text-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-surface-800 dark:text-surface-900"
+                     />
+                     <button
+                       type="button"
+                       onClick={handleCreateRestorePoint}
+                       className="w-full flex items-center justify-center gap-1.5 py-2.5 bg-primary hover:bg-opacity-90 text-white rounded-xl text-[11px] font-black uppercase tracking-widest transition-all cursor-pointer"
+                     >
+                       <Save size={12} />
+                       Create Restore Point
+                     </button>
+                   </div>
+                </div>
+
+                {/* Saved custom points list */}
+                {customPoints.length > 0 && (
+                  <div className="space-y-2.5 text-left pt-2">
+                     <h4 className="text-xs font-black uppercase tracking-widest text-surface-600 dark:text-surface-500 font-mono">Saved Checkpoints</h4>
+                     
+                     <div className="space-y-2 max-h-48 overflow-y-auto pr-1 font-sans">
+                       {customPoints.map((point) => (
+                         <div 
+                           key={point.id} 
+                           className="p-3 bg-surface-100 dark:bg-surface-200/5 hover:bg-surface-150 rounded-xl border border-surface-250 dark:border-surface-200/10 flex items-center justify-between gap-3 text-left group"
+                         >
+                           <div className="min-w-0 flex-1 space-y-0.5">
+                             <p className="text-xs font-black text-surface-900 dark:text-surface-950 truncate leading-snug">{point.name}</p>
+                             <p className="text-[10px] text-surface-500 font-bold font-mono leading-none">{point.timestamp}</p>
+                             {point.description && (
+                               <p className="text-[10px] text-surface-555 leading-tight line-clamp-1 mt-0.5">{point.description}</p>
+                             )}
+                           </div>
+                           
+                           <div className="flex items-center gap-1.5 shrink-0">
+                             <button
+                               type="button"
+                               onClick={async () => {
+                                 if (confirm(`Restore the complete database checkpoint "${point.name}"? This will replace your current active ledger.`)) {
+                                   await handleApplyRestore(point);
+                                 }
+                               }}
+                               className="px-2 py-1 bg-primary/10 hover:bg-primary text-primary hover:text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer"
+                               title="Restore checkpoint data"
+                             >
+                               Restore
+                             </button>
+                             <button
+                               type="button"
+                               onClick={() => handleDeleteRestorePoint(point.id)}
+                               className="p-1 text-surface-400 hover:text-red-500 transition-colors rounded-lg cursor-pointer"
+                               title="Delete checkpoint"
+                             >
+                               <Trash2 size={12} />
+                             </button>
+                           </div>
+                         </div>
+                       ))}
+                     </div>
+                  </div>
+                )}
              </div>
           </div>
 
@@ -754,6 +1266,22 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
             <span>Security Rule: Firestore Linked Mode</span>
          </div>
       </div>
+
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="Revoke Seat Allocation"
+        message={`Are you sure you want to delete member ${memberToDelete?.name}? This will preserve historical records but reassign transactions to Unassigned.`}
+        onConfirm={() => {
+          if (memberToDelete) {
+            deleteMember(memberToDelete.id);
+            addToast?.('Seat allocation revoked', 'info');
+          }
+        }}
+        onCancel={() => {
+          setIsDeleteModalOpen(false);
+          setMemberToDelete(null);
+        }}
+      />
     </div>
   );
 }

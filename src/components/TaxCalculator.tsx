@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
@@ -21,8 +21,16 @@ import {
   Bell,
   Calendar,
   Trash2,
-  Clock
+  Clock,
+  ChevronDown,
+  PieChart,
+  Briefcase,
+  Building,
+  Home,
+  Percent,
+  Share2
 } from 'lucide-react';
+import { ConfirmModal } from './ConfirmModal';
 
 import { 
   BarChart, 
@@ -33,16 +41,206 @@ import {
   Tooltip, 
   ResponsiveContainer, 
   Cell,
-  Legend,
-  ReferenceArea
+  Legend
 } from 'recharts';
 
-enum TaxPayerCategory {
-  MALE = 'Male',
-  FEMALE_SENIOR = 'Female/Senior',
-  DISABLED = 'Disabled',
-  FREEDOM_FIGHTER = 'Freedom Fighter'
+// Country & Currency Data
+const COUNTRIES = [
+  { id: 'BD', name: 'Bangladesh', code: 'BDT', symbol: '৳', flag: '🇧🇩' },
+  { id: 'IN', name: 'India', code: 'INR', symbol: '₹', flag: '🇮🇳' },
+  { id: 'PK', name: 'Pakistan', code: 'PKR', symbol: '₨', flag: '🇵🇰' },
+  { id: 'US', name: 'USA', code: 'USD', symbol: '$', flag: '🇺🇸' },
+  { id: 'GB', name: 'UK', code: 'GBP', symbol: '£', flag: '🇬🇧' },
+];
+
+// Status / Category of Taxpayers for different countries
+const COUNTRY_STATUSES: Record<string, { label: string; value: string; exemption: number }[]> = {
+  BD: [
+    { label: 'Male', value: 'MALE', exemption: 350000 },
+    { label: 'Female / Senior (65+)', value: 'FEMALE_SENIOR', exemption: 400000 },
+    { label: 'Disabled Person', value: 'DISABLED', exemption: 475000 },
+    { label: 'Freedom Fighter', value: 'FREEDOM_FIGHTER', exemption: 500000 },
+  ],
+  IN: [
+    { label: 'Individual / Salaried (<60)', value: 'INDIVIDUAL', exemption: 300000 },
+    { label: 'Senior Citizen (60-80)', value: 'SENIOR', exemption: 300000 },
+    { label: 'Super Senior (80+)', value: 'SUPER_SENIOR', exemption: 300000 },
+  ],
+  PK: [
+    { label: 'Salaried Individual', value: 'SALARIED', exemption: 600000 },
+    { label: 'Non-Salaried Person', value: 'NON_SALARIED', exemption: 600000 },
+  ],
+  US: [
+    { label: 'Single Filer', value: 'SINGLE', exemption: 14600 },
+    { label: 'Married Joint Filer', value: 'MARRIED_JOINT', exemption: 29200 },
+    { label: 'Head of Household', value: 'HEAD_HOUSEHOLD', exemption: 21900 },
+  ],
+  GB: [
+    { label: 'Standard Personal Allowance', value: 'STANDARD', exemption: 12570 },
+    { label: 'Blind Person\'s Allowance', value: 'BLIND', exemption: 15440 },
+  ]
+};
+
+// Slabs for tax calculation for different countries
+const COUNTRY_SLABS: Record<string, { limit: number; rate: number }[]> = {
+  BD: [
+    { limit: 100000, rate: 5 },
+    { limit: 400000, rate: 10 },
+    { limit: 500000, rate: 15 },
+    { limit: 500000, rate: 20 },
+    { limit: 2000000, rate: 25 },
+    { limit: Infinity, rate: 30 },
+  ],
+  IN: [
+    { limit: 300000, rate: 5 },     // 3L-6L
+    { limit: 300000, rate: 10 },    // 6L-9L
+    { limit: 300000, rate: 15 },    // 9L-12L
+    { limit: 300000, rate: 20 },    // 12L-15L
+    { limit: Infinity, rate: 30 },  // 15L+
+  ],
+  PK: [
+    { limit: 600000, rate: 2.5 },   // 600k-1.2m
+    { limit: 1200000, rate: 12.5 }, // 1.2m-2.4m
+    { limit: 1200000, rate: 22.5 }, // 2.4m-3.6m
+    { limit: 2400000, rate: 27.5 }, // 3.6m-6.0m
+    { limit: Infinity, rate: 35 },  // 6.0m+
+  ],
+  US: [
+    { limit: 11600, rate: 10 },
+    { limit: 35550, rate: 12 },
+    { limit: 53425, rate: 22 },
+    { limit: 91150, rate: 24 },
+    { limit: 52275, rate: 32 },
+    { limit: 365400, rate: 35 },
+    { limit: Infinity, rate: 37 },
+  ],
+  GB: [
+    { limit: 37700, rate: 20 },
+    { limit: 74870, rate: 40 },
+    { limit: Infinity, rate: 45 },
+  ]
+};
+
+// SVG-like Pure CSS flag component for beautiful rendering
+function CountryFlag({ countryId, className }: { countryId: string; className?: string }) {
+  if (countryId === 'BD') {
+    return (
+      <div className={cn("w-6 h-4 bg-[#006a4e] rounded-sm relative overflow-hidden shadow-sm flex items-center justify-center shrink-0", className)}>
+        <div className="w-2.5 h-2.5 bg-[#f42a41] rounded-full absolute" />
+      </div>
+    );
+  }
+  if (countryId === 'IN') {
+    return (
+      <div className={cn("w-6 h-4 flex flex-col rounded-sm overflow-hidden shadow-sm relative shrink-0", className)}>
+        <div className="flex-1 bg-[#ff9933]" />
+        <div className="flex-1 bg-white flex items-center justify-center relative">
+          <div className="w-1.5 h-1.5 border border-blue-800 rounded-full" />
+        </div>
+        <div className="flex-1 bg-[#138808]" />
+      </div>
+    );
+  }
+  if (countryId === 'PK') {
+    return (
+      <div className={cn("w-6 h-4 bg-[#115c30] rounded-sm relative overflow-hidden shadow-sm flex items-center shrink-0", className)}>
+        <div className="w-1.5 h-full bg-white" />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="w-2 h-2 rounded-full bg-white relative">
+            <div className="w-1.5 h-1.5 rounded-full bg-[#115c30] absolute left-0.5" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (countryId === 'US') {
+    return (
+      <div className={cn("w-6 h-4 bg-[#b22234] rounded-sm relative overflow-hidden shadow-sm flex flex-col justify-between py-px shrink-0", className)}>
+        <div className="h-0.5 bg-white w-full" />
+        <div className="h-0.5 bg-white w-full" />
+        <div className="h-0.5 bg-white w-full" />
+        <div className="absolute top-0 left-0 w-2.5 h-2 bg-[#3c3b6e] flex items-center justify-center">
+          <span className="text-[4px] text-white font-bold leading-none scale-75">*</span>
+        </div>
+      </div>
+    );
+  }
+  if (countryId === 'GB') {
+    return (
+      <div className={cn("w-6 h-4 bg-[#00247d] rounded-sm relative overflow-hidden shadow-sm flex items-center justify-center shrink-0", className)}>
+        <div className="absolute w-full h-0.5 bg-white" />
+        <div className="absolute h-full w-0.5 bg-white" />
+        <div className="absolute w-full h-0.5 bg-[#cf142b] scale-y-50" />
+        <div className="absolute h-full w-0.5 bg-[#cf142b] scale-x-50" />
+      </div>
+    );
+  }
+  return <div className="w-6 h-4 bg-surface-300 rounded-sm shrink-0" />;
 }
+
+// Separate helper for computing comparative tax
+const calculateTaxForCountry = (countryId: string, grossIncome: number, investmentsTotal: number) => {
+  const slabs = COUNTRY_SLABS[countryId] || [];
+  const statuses = COUNTRY_STATUSES[countryId] || [];
+  const firstStatus = statuses[0];
+  const exemptionLimit = firstStatus ? firstStatus.exemption : 300000;
+
+  let exempted = 0;
+  let standardDeduction = 0;
+
+  if (countryId === 'BD') {
+    exempted = Math.min(grossIncome / 3, 450000);
+  } else if (countryId === 'IN') {
+    standardDeduction = 75000;
+  } else if (countryId === 'US') {
+    standardDeduction = 14600;
+  } else if (countryId === 'GB') {
+    standardDeduction = 12570;
+  }
+
+  const taxable = Math.max(0, grossIncome - exempted - standardDeduction);
+  let tempTaxable = taxable;
+  let taxPayable = 0;
+
+  // Exempt slab
+  const exemptAmount = Math.min(tempTaxable, exemptionLimit);
+  tempTaxable -= exemptAmount;
+
+  // Next slabs
+  for (const slab of slabs) {
+    if (tempTaxable <= 0) break;
+    const amountInSlab = Math.min(tempTaxable, slab.limit);
+    taxPayable += (amountInSlab * slab.rate) / 100;
+    tempTaxable -= amountInSlab;
+  }
+
+  // Rebate if BD
+  let rebate = 0;
+  if (countryId === 'BD') {
+    rebate = Math.min(taxable * 0.03, investmentsTotal * 0.15, 1000000);
+  }
+  let netTax = Math.max(0, taxPayable - rebate);
+
+  // Minimum tax if BD
+  if (countryId === 'BD' && netTax > 0 && netTax < 5000) {
+    netTax = 5000;
+  }
+
+  // Surcharge & Cess
+  let surcharge = 0;
+  if (countryId === 'BD' && grossIncome > 4000000) {
+    surcharge = netTax * 0.10;
+  } else if (countryId === 'IN' && grossIncome > 5000000) {
+    surcharge = netTax * 0.10;
+  }
+
+  let cess = 0;
+  if (countryId === 'BD' || countryId === 'IN') {
+    cess = (netTax + surcharge) * 0.04;
+  }
+
+  return netTax + surcharge + cess;
+};
 
 interface InvestmentState {
   savingsCertificate: string;
@@ -53,37 +251,55 @@ interface InvestmentState {
   others: string;
 }
 
-const CATEGORY_LIMITS = {
-  [TaxPayerCategory.MALE]: 350000,
-  [TaxPayerCategory.FEMALE_SENIOR]: 400000,
-  [TaxPayerCategory.DISABLED]: 475000,
-  [TaxPayerCategory.FREEDOM_FIGHTER]: 500000,
-};
-
-const NEXT_SLABS = [
-  { limit: 100000, rate: 5 },
-  { limit: 400000, rate: 10 },
-  { limit: 500000, rate: 15 },
-  { limit: 500000, rate: 20 },
-  { limit: 2000000, rate: 25 },
-  { limit: Infinity, rate: 30 },
-];
-
 export function TaxCalculator() {
-  const { settings, taxReminders, addTaxReminder, updateTaxReminder, deleteTaxReminder } = useApp();
+  const { settings, taxReminders, addTaxReminder, updateTaxReminder, deleteTaxReminder, updateSettings } = useApp();
   const [isMounted, setIsMounted] = useState(false);
   
-  React.useEffect(() => {
+  useEffect(() => {
     setIsMounted(true);
   }, []);
-  
+
+  // Multi-Country Setup States
+  const [selectedCountryId, setSelectedCountryId] = useState<string>('BD');
+  const [statusValue, setStatusValue] = useState<string>('MALE');
+  const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
+  const [selectedYear, setSelectedYear] = useState('2026-27');
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+
+  // Sync selected country with baseline app currency
+  useEffect(() => {
+    const currencyToCountryMap: Record<string, string> = {
+      'BDT': 'BD',
+      'INR': 'IN',
+      'PKR': 'PK',
+      'USD': 'US',
+      'GBP': 'GB',
+    };
+    const mappedCountry = currencyToCountryMap[settings.currency || 'USD'];
+    if (mappedCountry && mappedCountry !== selectedCountryId) {
+      setSelectedCountryId(mappedCountry);
+    }
+  }, [settings.currency]);
+
+  const handleCountryChange = (countryId: string) => {
+    setSelectedCountryId(countryId);
+  };
+
   // Basic State
-  const [category, setCategory] = useState<TaxPayerCategory>(TaxPayerCategory.MALE);
+  const [step, setStep] = useState(1);
+  const [incomeType, setIncomeType] = useState<'salary' | 'business' | 'rental' | 'other'>('salary');
+  
+  // Income Sources
   const [grossSalary, setGrossSalary] = useState<string>('');
+  const [otherIncome, setOtherIncome] = useState<string>('');
+  const [houseIncome, setHouseIncome] = useState<string>('');
   const [sourceTax, setSourceTax] = useState<string>('');
   
+  // Delete Reminder State
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [reminderToDelete, setReminderToDelete] = useState<string | null>(null);
+
   // Investment State
-  const [isInvestmentModalOpen, setIsInvestmentModalOpen] = useState(false);
   const [investments, setInvestments] = useState<InvestmentState>({
     savingsCertificate: '',
     lifeInsurance: '',
@@ -96,6 +312,14 @@ export function TaxCalculator() {
   // Reminder State
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
   const [newReminder, setNewReminder] = useState({ title: '', dueDate: '', amount: '' });
+
+  // Reset category state when country changes
+  useEffect(() => {
+    const statuses = COUNTRY_STATUSES[selectedCountryId] || [];
+    if (statuses.length > 0) {
+      setStatusValue(statuses[0].value);
+    }
+  }, [selectedCountryId]);
 
   const upcomingReminders = useMemo(() => {
      if (!taxReminders) return [];
@@ -113,6 +337,10 @@ export function TaxCalculator() {
   // Derived Calculations
   const calculations = useMemo(() => {
     const salary = parseFloat(grossSalary) || 0;
+    const other = parseFloat(otherIncome) || 0;
+    const house = parseFloat(houseIncome) || 0;
+    const totalGross = salary + other + house;
+
     const sTax = parseFloat(sourceTax) || 0;
     
     // Actual Investment Calculation (Applying caps: 5L for Savings Cert, 1.2L for DPS)
@@ -122,726 +350,871 @@ export function TaxCalculator() {
                              (parseFloat(investments.shareMarket) || 0) + (parseFloat(investments.rpf) || 0) + 
                              (parseFloat(investments.others) || 0);
 
-    // 1. Exempted Income: Min(1/3 of Salary, 4,50,000)
-    const exemptedIncome = Math.min(salary / 3, 450000);
+    const statuses = COUNTRY_STATUSES[selectedCountryId] || [];
+    const statusObj = statuses.find(s => s.value === statusValue) || statuses[0];
+    const exemptionLimit = statusObj ? statusObj.exemption : 350000;
+
+    let exemptedIncome = 0;
+    let standardDeduction = 0;
+
+    if (selectedCountryId === 'BD') {
+      exemptedIncome = Math.min(totalGross / 3, 450000);
+    } else if (selectedCountryId === 'IN') {
+      standardDeduction = 75000;
+    } else if (selectedCountryId === 'US') {
+      standardDeduction = 14600;
+    } else if (selectedCountryId === 'GB') {
+      standardDeduction = 12570;
+    }
+
+    const taxableIncome = Math.max(0, totalGross - exemptedIncome - standardDeduction);
     
-    // 2. Total Taxable Income
-    const taxableIncome = Math.max(0, salary - exemptedIncome);
-    
-    // 3. Allowable Investment: Min(15% of Taxable Income, 10,00,000)
-    const allowableInvestment = Math.min(taxableIncome * 0.15, 1000000);
-    
-    // 4. Total Tax Payable (Slab-based)
     let tempTaxable = taxableIncome;
     let totalTaxPayable = 0;
     const slabBreakdown: { label: string; tax: number; amount: number; rate: number; limit: number }[] = [];
 
     // First Slab (0%)
-    const firstLimit = CATEGORY_LIMITS[category];
-    const amountInFirst = Math.min(tempTaxable, firstLimit);
-    slabBreakdown.push({ label: 'Basic Exemption', tax: 0, amount: amountInFirst, rate: 0, limit: firstLimit });
+    const amountInFirst = Math.min(tempTaxable, exemptionLimit);
+    slabBreakdown.push({ label: 'Basic Exemption', tax: 0, amount: amountInFirst, rate: 0, limit: exemptionLimit });
     tempTaxable -= amountInFirst;
 
     // Remaining Slabs
-    for (const slab of NEXT_SLABS) {
-      const amountInSlab = Math.max(0, Math.min(tempTaxable, slab.limit));
+    const slabs = COUNTRY_SLABS[selectedCountryId] || [];
+    for (const slab of slabs) {
+      if (tempTaxable <= 0) break;
+      const amountInSlab = Math.min(tempTaxable, slab.limit);
       const taxInSlab = (amountInSlab * slab.rate) / 100;
       totalTaxPayable += taxInSlab;
       slabBreakdown.push({ 
-        label: slab.limit === Infinity ? 'Higher Income' : `Next ${slab.limit.toLocaleString()}`, 
+        label: slab.limit === Infinity ? 'Higher Slabs' : `Next ${slab.limit.toLocaleString()}`, 
         tax: taxInSlab, 
         amount: amountInSlab, 
         rate: slab.rate,
         limit: slab.limit
       });
       tempTaxable -= amountInSlab;
-      if (tempTaxable <= 0) break;
     }
 
-    // 5. Tax Rebate: Min(3% of Taxable Income, 15% of Actual Investment, 10,00,000)
-    const rebate = Math.min(
-      taxableIncome * 0.03,
-      actualInvestment * 0.15,
-      1000000
-    );
+    // Tax Rebate (Bangladesh only)
+    let rebate = 0;
+    if (selectedCountryId === 'BD') {
+      rebate = Math.min(
+        taxableIncome * 0.03,
+        actualInvestment * 0.15,
+        1000000
+      );
+    }
 
-    // 6. Net Tax Payable
+    // Net Tax
     let netTaxPayable = Math.max(0, totalTaxPayable - rebate);
-    // Minimum tax condition (5,000 if tax > 0)
-    if (netTaxPayable > 0 && netTaxPayable < 5000) {
+    
+    // Bangladesh minimum tax condition
+    if (selectedCountryId === 'BD' && netTaxPayable > 0 && netTaxPayable < 5000) {
       netTaxPayable = 5000;
     }
 
-    // 7. Final Net Tax Payable With Return
-    const finalTaxWithReturn = netTaxPayable - sTax;
+    // Surcharge (10% if income > threshold)
+    let surcharge = 0;
+    if (selectedCountryId === 'BD' && totalGross > 4000000) {
+      surcharge = netTaxPayable * 0.10;
+    } else if (selectedCountryId === 'IN' && totalGross > 5000000) {
+      surcharge = netTaxPayable * 0.10;
+    }
+
+    // Cess (4% for Bangladesh & India)
+    let cess = 0;
+    if (selectedCountryId === 'BD' || selectedCountryId === 'IN') {
+      cess = (netTaxPayable + surcharge) * 0.04;
+    }
+
+    const totalTaxPlusSurcharges = netTaxPayable + surcharge + cess;
+    const finalTaxWithReturn = Math.max(0, totalTaxPlusSurcharges - sTax);
     const monthlyTds = finalTaxWithReturn / 12;
 
     return {
       salary,
+      other,
+      house,
+      totalGross,
       exemptedIncome,
+      standardDeduction,
       taxableIncome,
-      allowableInvestment,
       actualInvestment,
       totalTaxPayable,
       rebate,
       netTaxPayable,
+      surcharge,
+      cess,
+      totalTaxPlusSurcharges,
       finalTaxWithReturn,
       monthlyTds,
       slabBreakdown
     };
-  }, [grossSalary, sourceTax, category, investments]);
+  }, [grossSalary, otherIncome, houseIncome, sourceTax, selectedCountryId, statusValue, investments]);
+
+  // Country Currency Configuration Helper
+  const countryConfig = useMemo(() => {
+    return COUNTRIES.find(c => c.id === selectedCountryId) || COUNTRIES[0];
+  }, [selectedCountryId]);
+
+  // Comparative Chart Data
+  const comparativeChartData = useMemo(() => {
+    return COUNTRIES.map(c => {
+      const taxPayable = calculateTaxForCountry(c.id, calculations.totalGross, calculations.actualInvestment);
+      return {
+        id: c.id,
+        name: c.name,
+        code: c.code,
+        tax: Math.round(taxPayable),
+        symbol: c.symbol
+      };
+    });
+  }, [calculations.totalGross, calculations.actualInvestment]);
+
+  // Quick helper to show toasts (visual cue)
+  const showMockActionToast = (msg: string) => {
+    alert(msg);
+  };
 
   return (
-    <div id="tax-calculator-view" className="space-y-3 pb-8 max-w-7xl mx-auto font-sans">
-      {/* Hero Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-surface-200 pb-3">
-        <div className="space-y-1">
-
-          <h2 className="text-xl sm:text-2xl font-black text-surface-900 tracking-tight">Automated Tax Calculation</h2>
-          <p className="text-xs font-semibold text-surface-500 max-w-xl leading-relaxed">
-            Automated tax planning and modeling engine mapped to local tax slabs, optimized investment rebates, and real-time calculation auditing.
-          </p>
-
-          {upcomingReminders.length > 0 && (
-            <motion.div 
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="inline-flex items-center gap-2 px-3 py-1.5 bg-danger/5 border border-danger/20 rounded-xl text-danger mt-1"
-            >
-              <Bell size={14} className="animate-bounce" />
-              <div className="space-y-0.5">
-                <p className="text-[8px] font-black uppercase tracking-widest">Urgent: {upcomingReminders.length} Upcoming Deadline(s)</p>
-                <p className="text-[10px] font-bold">{upcomingReminders[0].title} is due on {new Date(upcomingReminders[0].dueDate).toLocaleDateString()}</p>
-              </div>
-            </motion.div>
-          )}
-        </div>
-        <div className="flex items-center gap-2 mt-2 md:mt-0">
-
-           <button className="btn-secondary py-1.5 px-3 rounded-lg text-xs">
-             <FileText size={14} />
-             Generate PDF
-           </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Core Inputs */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* Category Selector */}
-          <div className="space-y-2">
-            <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Tax Payer Classification</label>
-            <div className="grid grid-cols-2 gap-2">
-              {Object.values(TaxPayerCategory).map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setCategory(cat)}
-                  className={cn(
-                    "px-3 py-2 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all border text-center cursor-pointer",
-                    category === cat 
-                      ? "bg-primary border-primary text-white shadow-sm" 
-                      : "bg-white dark:bg-surface-200 border-surface-200 text-surface-500 hover:border-primary/50 hover:text-primary"
-                  )}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Salary & Source Tax Inputs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-[9px] font-black text-surface-500 uppercase tracking-[0.15em] px-0.5">Annual Gross Salary</label>
-              <div className="relative group">
-                <div className={cn(
-                  "absolute inset-y-0 left-3.5 flex items-center text-surface-400 group-focus-within:text-primary transition-all duration-300 pointer-events-none",
-                  grossSalary ? "opacity-0 translate-x-1.5" : "opacity-100"
-                )}>
-                  <span className="font-bold text-sm">{getCurrencySymbol(settings.currency)}</span>
-                </div>
-                <input 
-                  type="number"
-                  value={grossSalary}
-                  onChange={(e) => setGrossSalary(e.target.value)}
-                  placeholder="e.g. 1,200,000"
-                  className="w-full pl-8 pr-4 py-2 bg-white dark:bg-surface-200 border border-surface-300 rounded-xl text-base font-black text-surface-900 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none placeholder:text-surface-300"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[9px] font-black text-surface-500 uppercase tracking-[0.15em] px-0.5">Source Tax Paid (TDS/AIT)</label>
-              <div className="relative group">
-                <div className={cn(
-                  "absolute inset-y-0 left-3.5 flex items-center text-surface-400 group-focus-within:text-primary transition-all duration-300 pointer-events-none",
-                  sourceTax ? "opacity-0 translate-x-1.5" : "opacity-100"
-                )}>
-                  <span className="font-bold text-sm">{getCurrencySymbol(settings.currency)}</span>
-                </div>
-                <input 
-                  type="number"
-                  value={sourceTax}
-                  onChange={(e) => setSourceTax(e.target.value)}
-                  placeholder="e.g. 50,000"
-                  className="w-full pl-8 pr-4 py-2 bg-white dark:bg-surface-200 border border-surface-300 rounded-xl text-base font-black text-surface-900 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all outline-none placeholder:text-surface-300"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Investment Detail Trigger */}
-          <div className="space-y-2">
-            <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Actual Investment Portfolio</label>
-            <button 
-              onClick={() => setIsInvestmentModalOpen(true)}
-              className="w-full card-professional p-3 flex flex-col gap-2.5 group hover:border-primary transition-all active:scale-[0.98] bg-surface-50/50 cursor-pointer text-left"
-            >
-              <div className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-3">
-                  <div className="w-8.5 h-8.5 bg-primary/10 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all shrink-0">
-                    <Calculator size={16} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                     <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Current Portfolio</p>
-                     <p className="text-base font-black text-surface-900 tabular-nums">
-                       {formatCurrency(calculations.actualInvestment, settings.currency)}
-                     </p>
-                  </div>
-                </div>
-                <Plus size={16} className="text-surface-400 group-hover:text-primary transition-colors" />
-              </div>
-
-              {/* Informative miniature colorful pills of active allocations */}
-              {(parseFloat(investments.savingsCertificate) > 0 || 
-                parseFloat(investments.dps) > 0 || 
-                parseFloat(investments.lifeInsurance) > 0 || 
-                parseFloat(investments.shareMarket) > 0 || 
-                parseFloat(investments.rpf) > 0 || 
-                parseFloat(investments.others) > 0) ? (
-                <div className="flex flex-wrap gap-1 pt-2 border-t border-surface-200/40 dark:border-surface-700/40 w-full">
-                  {parseFloat(investments.savingsCertificate) > 0 && (
-                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/15">Cert: {formatCurrency(Math.min(parseFloat(investments.savingsCertificate) || 0, 500000), settings.currency)}</span>
-                  )}
-                  {parseFloat(investments.dps) > 0 && (
-                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/15">DPS: {formatCurrency(Math.min(parseFloat(investments.dps) || 0, 120000), settings.currency)}</span>
-                  )}
-                  {parseFloat(investments.lifeInsurance) > 0 && (
-                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/15">Life: {formatCurrency(parseFloat(investments.lifeInsurance) || 0, settings.currency)}</span>
-                  )}
-                  {parseFloat(investments.shareMarket) > 0 && (
-                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/15">Share: {formatCurrency(parseFloat(investments.shareMarket) || 0, settings.currency)}</span>
-                  )}
-                  {parseFloat(investments.rpf) > 0 && (
-                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/15">PF: {formatCurrency(parseFloat(investments.rpf) || 0, settings.currency)}</span>
-                  )}
-                  {parseFloat(investments.others) > 0 && (
-                    <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md bg-surface-400/10 text-surface-600 dark:text-surface-300 border border-surface-300/15">Other: {formatCurrency(parseFloat(investments.others) || 0, settings.currency)}</span>
-                  )}
-                </div>
-              ) : (
-                <div className="text-[8px] italic text-surface-400 font-bold px-0.5 pt-0.5">No investments declared. Click to optimize rebate.</div>
-              )}
-            </button>
-          </div>
-
-          {/* Reminder Section */}
-          <div className="space-y-2">
-            <div className="flex justify-between items-center px-0.5">
-              <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest">Tax Reminders</label>
-              <button 
-                onClick={() => setIsReminderModalOpen(true)}
-                className="text-[9px] font-black text-primary uppercase tracking-widest flex items-center gap-1 hover:underline cursor-pointer"
-              >
-                <Plus size={12} /> Add
-              </button>
-            </div>
+    <div id="tax-calculator-view" className="max-w-6xl mx-auto font-sans pb-24 md:pb-8 pt-4 px-4 bg-surface-50 min-h-screen">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        {/* Left Side: Step-by-Step interactive Wizard (Responsive Span) */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="bg-surface-100 p-5 sm:p-7 rounded-3xl border border-surface-200 shadow-sm space-y-6">
             
-            <div className="space-y-2">
-              {taxReminders && taxReminders.length > 0 ? (
-                taxReminders.map((reminder) => (
-                  <motion.div 
-                    key={reminder.id}
-                    layout
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className={cn(
-                      "p-2.5 rounded-xl border transition-all flex items-center justify-between group",
-                      reminder.isPaid 
-                        ? "bg-surface-50 border-surface-300 dark:border-surface-700/50 opacity-60" 
-                        : "bg-surface-100 border-primary/10 hover:border-primary/20"
-                    )}
+            {/* Top Toolbar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-surface-100 pb-5">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#7C4DFF] bg-[#7C4DFF]/10 px-2.5 py-0.5 rounded-full border border-[#7C4DFF]/15">Tax & Revenue Suite</span>
+                </div>
+                <h2 className="text-2xl font-black text-surface-900 tracking-tight">Global Tax Planner</h2>
+                <p className="text-xs font-semibold text-surface-450">Multi-country compliant accurate estimations</p>
+              </div>
+
+              {/* Country Selection & Alerts Panel */}
+              <div className="flex items-center gap-2.5 self-start sm:self-center">
+                <button 
+                  onClick={() => setIsReminderModalOpen(true)} 
+                  className="relative w-11 h-11 rounded-xl bg-surface-50 border border-surface-200 hover:bg-surface-100 flex items-center justify-center transition-colors cursor-pointer"
+                  title="Tax Reminders"
+                >
+                  <Bell size={18} className="text-surface-700" />
+                  {upcomingReminders.length > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-danger text-white text-[9px] font-black rounded-full border-2 border-white flex items-center justify-center animate-pulse">
+                      {upcomingReminders.length}
+                    </span>
+                  )}
+                </button>
+
+                {/* Country Selector Dropdown */}
+                <div className="relative">
+                  <button 
+                    onClick={() => {
+                      setIsCountryDropdownOpen(!isCountryDropdownOpen);
+                      setIsYearDropdownOpen(false);
+                    }}
+                    className="flex items-center gap-2 px-3.5 py-2 bg-surface-50 border border-surface-200 rounded-xl hover:bg-surface-100 transition-all cursor-pointer shadow-sm text-xs font-bold"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <div className={cn(
-                        "w-7 h-7 rounded-lg flex items-center justify-center transition-colors shrink-0",
-                        reminder.isPaid ? "bg-surface-200 text-surface-400" : "bg-primary/10 text-primary"
-                      )}>
-                        {reminder.isPaid ? <CheckCircle2 size={13} /> : <Clock size={13} />}
+                    <CountryFlag countryId={selectedCountryId} />
+                    <span className="text-surface-800 font-extrabold">{countryConfig.name}</span>
+                    <ChevronDown size={14} className="text-surface-400" />
+                  </button>
+
+                  <AnimatePresence>
+                    {isCountryDropdownOpen && (
+                      <div className="absolute right-0 mt-2 w-52 bg-surface-100 border border-surface-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-surface-100">
+                        {COUNTRIES.map((c) => (
+                          <button 
+                             key={c.id}
+                             onClick={() => {
+                               handleCountryChange(c.id);
+                               setIsCountryDropdownOpen(false);
+                             }}
+                             className={cn(
+                               "w-full flex items-center justify-between px-3.5 py-2.5 hover:bg-surface-50 cursor-pointer transition-colors text-left",
+                               selectedCountryId === c.id ? "bg-[#7C4DFF]/5 text-[#7C4DFF]" : ""
+                             )}
+                          >
+                             <div className="flex items-center gap-2.5">
+                                <CountryFlag countryId={c.id} />
+                                <span className="text-xs font-extrabold text-surface-900">{c.name}</span>
+                             </div>
+                             <span className="text-[10px] font-black text-surface-400">{c.code}</span>
+                          </button>
+                        ))}
                       </div>
-                      <div className="space-y-0.5">
-                        <p className={cn("text-xs font-black text-surface-900", reminder.isPaid && "line-through")}>{reminder.title}</p>
-                        <div className="flex items-center gap-2">
-                          <p className="text-[9px] font-black text-surface-400 uppercase tracking-widest flex items-center gap-0.5">
-                            <Calendar size={10} /> {new Date(reminder.dueDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
-                          </p>
-                          {reminder.amount && (
-                            <p className="text-[9px] font-black text-primary uppercase tracking-widest">
-                              {formatCurrency(reminder.amount, settings.currency)}
-                            </p>
-                          )}
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+
+            {/* Stepper Header (Highly responsive, fluid) */}
+            <div className="bg-surface-50/50 p-4 rounded-2xl border border-surface-100">
+              <div className="flex items-center justify-between relative max-w-lg mx-auto">
+                <div className="absolute left-0 top-4 w-full h-0.5 bg-surface-200 -z-10" />
+                <div className="absolute left-0 top-4 h-0.5 bg-[#7C4DFF] -z-10 transition-all duration-300" style={{ width: `${((step - 1) / 3) * 100}%` }} />
+                
+                {[
+                  { s: 1, label: 'Income' },
+                  { s: 2, label: 'Deductions' },
+                  { s: 3, label: 'Result' },
+                  { s: 4, label: 'Summary' }
+                ].map((item) => (
+                  <button 
+                    key={item.s}
+                    onClick={() => setStep(item.s)}
+                    className="flex flex-col items-center gap-1.5 bg-transparent focus:outline-none cursor-pointer"
+                  >
+                    <div className={cn(
+                      "w-8.5 h-8.5 rounded-full flex items-center justify-center text-xs font-black transition-all shadow-sm border-2",
+                      step === item.s 
+                        ? "bg-[#7C4DFF] text-white border-[#7C4DFF] scale-110" 
+                        : step > item.s 
+                          ? "bg-[#7C4DFF]/10 text-[#7C4DFF] border-[#7C4DFF]/20" 
+                          : "bg-white text-surface-400 border-surface-200"
+                    )}>
+                      {item.s}
+                    </div>
+                    <span className={cn("text-[9px] font-black tracking-wider uppercase", step >= item.s ? "text-[#7C4DFF]" : "text-surface-450")}>
+                      {item.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Step Content Wrapper */}
+            <div className="min-h-[300px]">
+              
+              {/* STEP 1: Income Details */}
+              {step === 1 && (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-base font-black text-[#7C4DFF] flex items-center gap-2">
+                      <Receipt size={18} /> 1. Income Configuration
+                    </h3>
+                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Define your global tax bracket status and income categories</p>
+                  </div>
+
+                  {/* Financial Year Selector & Category Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2 relative">
+                      <label className="text-xs font-black text-surface-500 uppercase tracking-widest">Assessment Year</label>
+                      <button 
+                        onClick={() => setIsYearDropdownOpen(!isYearDropdownOpen)}
+                        className="w-full flex items-center justify-between p-3.5 bg-surface-100 border border-surface-200 rounded-xl hover:border-surface-350 transition-all cursor-pointer shadow-sm text-xs font-bold"
+                      >
+                        <div className="flex items-center gap-2 text-surface-800">
+                          <Calendar size={15} className="text-surface-450" />
+                          <span>FY {selectedYear}</span>
                         </div>
+                        <ChevronDown size={14} className="text-surface-400" />
+                      </button>
+
+                      <AnimatePresence>
+                        {isYearDropdownOpen && (
+                          <div className="absolute left-0 right-0 mt-1 bg-surface-100 border border-surface-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-surface-100">
+                            {YEARS.map((y) => (
+                              <button 
+                                key={y.value}
+                                onClick={() => {
+                                  setSelectedYear(y.value);
+                                  setIsYearDropdownOpen(false);
+                                }}
+                                className={cn(
+                                  "w-full text-left px-4 py-2.5 hover:bg-surface-50 text-xs font-bold block",
+                                  selectedYear === y.value ? "bg-[#7C4DFF]/5 text-[#7C4DFF]" : ""
+                                )}
+                              >
+                                {y.label} <span className="text-[10px] font-medium text-surface-400">{y.desc}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-black text-surface-500 uppercase tracking-widest">Taxpayer Status</label>
+                      <div className="relative">
+                        <select 
+                          value={statusValue} 
+                          onChange={(e) => setStatusValue(e.target.value)}
+                          className="w-full p-3.5 bg-surface-100 text-surface-900 border border-surface-200 rounded-xl hover:border-surface-350 transition-all cursor-pointer shadow-sm text-xs font-bold outline-none appearance-none pr-8"
+                        >
+                          {(COUNTRY_STATUSES[selectedCountryId] || []).map((st) => (
+                            <option key={st.value} value={st.value}>
+                              {st.label} (Exempt: {countryConfig.symbol}{st.exemption.toLocaleString()})
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" />
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                      <button 
-                        onClick={() => updateTaxReminder(reminder.id, { isPaid: !reminder.isPaid })}
-                        className="p-1 hover:bg-success/10 text-success rounded-lg transition-colors cursor-pointer"
-                        title={reminder.isPaid ? "Mark as unpaid" : "Mark as paid"}
-                      >
-                        <CheckCircle2 size={14} />
-                      </button>
-                      <button 
-                        onClick={() => deleteTaxReminder(reminder.id)}
-                        className="p-1 hover:bg-danger/10 text-danger rounded-lg transition-colors cursor-pointer"
-                        title="Delete reminder"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                  </div>
+
+                  {/* Active Income Source Tabs (Slick UI) */}
+                  <div className="space-y-2.5">
+                    <label className="text-xs font-black text-surface-500 uppercase tracking-widest">Primary Source Highlight</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        { type: 'salary', label: 'Salary', icon: Briefcase },
+                        { type: 'business', label: 'Business', icon: Building },
+                        { type: 'rental', label: 'Rental', icon: Home },
+                        { type: 'other', label: 'Other', icon: Calculator },
+                      ].map((tab) => {
+                        const Icon = tab.icon;
+                        return (
+                          <button
+                            key={tab.type}
+                            type="button"
+                            onClick={() => setIncomeType(tab.type as any)}
+                            className={cn(
+                              "p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all cursor-pointer",
+                              incomeType === tab.type 
+                                ? "border-[#7C4DFF] bg-[#7C4DFF]/5 text-[#7C4DFF] shadow-sm font-black scale-[1.01]" 
+                                : "border-surface-200 bg-white hover:bg-surface-50 text-surface-600"
+                            )}
+                          >
+                            <Icon size={16} />
+                            <span className="text-[10px] font-black uppercase tracking-wider">{tab.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </motion.div>
-                ))
-              ) : (
-                <div className="p-5 bg-surface-50 rounded-xl border border-dashed border-surface-200 flex flex-col items-center justify-center text-center space-y-1.5">
-                   <div className="w-8 h-8 bg-surface-100 rounded-full flex items-center justify-center text-surface-400">
-                      <Bell size={16} />
-                   </div>
-                   <div className="space-y-0.5">
-                      <p className="text-[9px] font-black text-surface-900 uppercase tracking-widest">No Active Reminders</p>
-                      <p className="text-[8.5px] font-bold text-surface-400 uppercase tracking-widest max-w-[200px]">
-                        Set alerts for upcoming tax filings or installments.
-                      </p>
-                   </div>
+                  </div>
+
+                  {/* Input Fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-surface-700">
+                        {incomeType === 'salary' ? 'Annual Gross Salary' : 
+                         incomeType === 'business' ? 'Annual Business Income' : 
+                         incomeType === 'rental' ? 'Annual Rental Income' : 'Annual Main Income'} ({countryConfig.code})
+                      </label>
+                      <div className="relative group">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800 transition-colors group-focus-within:text-[#7C4DFF]">
+                          {countryConfig.symbol}
+                        </span>
+                        <input 
+                          type="number" 
+                          value={grossSalary} 
+                          onChange={(e) => setGrossSalary(e.target.value)}
+                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          placeholder="e.g. 720,000"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-surface-700">Other Secondary Income ({countryConfig.code})</label>
+                      <div className="relative group">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800">
+                          {countryConfig.symbol}
+                        </span>
+                        <input 
+                          type="number" 
+                          value={otherIncome} 
+                          onChange={(e) => setOtherIncome(e.target.value)}
+                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-surface-700">House Property / Rent ({countryConfig.code})</label>
+                      <div className="relative group">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800">
+                          {countryConfig.symbol}
+                        </span>
+                        <input 
+                          type="number" 
+                          value={houseIncome} 
+                          onChange={(e) => setHouseIncome(e.target.value)}
+                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-surface-700">Source Tax Deducted / AIT / TDS ({countryConfig.code})</label>
+                      <div className="relative group">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800">
+                          {countryConfig.symbol}
+                        </span>
+                        <input 
+                          type="number" 
+                          value={sourceTax} 
+                          onChange={(e) => setSourceTax(e.target.value)}
+                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          placeholder="0"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Summary Micro Bar Info */}
+                  {calculations.totalGross > 0 && (
+                    <div className="bg-[#7C4DFF]/5 border border-[#7C4DFF]/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-[#7C4DFF]">Consolidated Base</span>
+                        <p className="text-sm font-bold text-surface-800">Total Gross Computed: <span className="text-[#7C4DFF] font-black">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</span></p>
+                      </div>
+                      <Sparkles size={20} className="text-[#7C4DFF] shrink-0" />
+                    </div>
+                  )}
+
+                  {/* Nav Actions */}
+                  <div className="flex justify-end pt-3">
+                    <button 
+                      onClick={() => setStep(2)}
+                      className="px-6 py-3.5 bg-[#7C4DFF] hover:bg-[#651FFF] text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7C4DFF]/25 cursor-pointer active:scale-98"
+                    >
+                      Next: Deductions <ArrowRight size={14} />
+                    </button>
+                  </div>
                 </div>
               )}
-            </div>
-          </div>
 
-          {/* Alert */}
-          <div className="p-3 bg-warning/5 border border-warning/10 rounded-xl flex gap-2.5 mt-3">
-             <AlertTriangle className="text-warning shrink-0" size={14} />
-             <p className="text-[9px] font-bold text-surface-600 leading-relaxed uppercase tracking-wider">
-               Minimum tax of {getCurrencySymbol(settings.currency)} 5,000 applies to taxpayers residing in City Corporation areas if any tax is due.
-             </p>
-          </div>
-        </div>
+              {/* STEP 2: Deductions & Allowable Investment */}
+              {step === 2 && (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-base font-black text-[#7C4DFF] flex items-center gap-2">
+                      <Percent size={18} /> 2. Tax Deductions & Investments
+                    </h3>
+                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Record rebates & savings to optimize tax liabilities</p>
+                  </div>
 
-        {/* Detailed Results */}
-        <div className="lg:col-span-7 space-y-4">
-           {/* Primary Highlights */}
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="bg-surface-900 text-white p-5 rounded-2xl space-y-3 relative overflow-hidden shadow-lg border border-surface-800">
-                 <div className="absolute top-0 right-0 w-24 h-24 bg-primary/20 blur-[50px] rounded-full" />
-                 <p className="text-[9px] font-black text-white/45 uppercase tracking-[0.15rem]">Liability With Return</p>
-                 <div className="space-y-1">
-                    <h4 className="text-3xl font-black tabular-nums tracking-tight">
-                      {formatCurrency(Math.max(0, calculations.finalTaxWithReturn), settings.currency)}
-                    </h4>
-                    {calculations.monthlyTds > 0 && (
-                      <p className="text-[10px] font-bold text-white/30 flex items-center gap-1">
-                        <TrendingUp size={12} className="text-danger" /> 
-                        Avg. {formatCurrency(calculations.monthlyTds, settings.currency)} / mo
+                  {selectedCountryId !== 'BD' ? (
+                    <div className="bg-surface-50 border border-surface-200 rounded-2xl p-6 text-center space-y-3">
+                      <div className="w-12 h-12 bg-[#7C4DFF]/15 text-[#7C4DFF] rounded-full flex items-center justify-center mx-auto">
+                        <Info size={22} />
+                      </div>
+                      <div className="max-w-md mx-auto space-y-1">
+                        <h4 className="text-sm font-bold text-surface-900">Standard Deduction Applied</h4>
+                        <p className="text-xs text-surface-500 leading-relaxed">
+                          For {countryConfig.name}, standard deductions of <span className="font-extrabold text-[#7C4DFF]">{countryConfig.symbol}{calculations.standardDeduction.toLocaleString()}</span> are automatically applied as per local statutes. Individual investment sliders are specific to Bangladesh (Section 6).
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <InvestmentInput 
+                        label="Savings Certificate"
+                        value={investments.savingsCertificate}
+                        onChange={(val) => setInvestments(p => ({ ...p, savingsCertificate: val }))}
+                        cap="Cap: ৳ 500,000"
+                        max={500000}
+                        symbol={countryConfig.symbol}
+                      />
+                      <InvestmentInput 
+                        label="Deposit Pension (DPS)"
+                        value={investments.dps}
+                        onChange={(val) => setInvestments(p => ({ ...p, dps: val }))}
+                        cap="Cap: ৳ 120,000"
+                        max={120000}
+                        symbol={countryConfig.symbol}
+                      />
+                      <InvestmentInput 
+                        label="Life Insurance Premium"
+                        value={investments.lifeInsurance}
+                        onChange={(val) => setInvestments(p => ({ ...p, lifeInsurance: val }))}
+                        max={300000}
+                        symbol={countryConfig.symbol}
+                      />
+                      <InvestmentInput 
+                        label="Share Market / Stocks"
+                        value={investments.shareMarket}
+                        onChange={(val) => setInvestments(p => ({ ...p, shareMarket: val }))}
+                        max={500000}
+                        symbol={countryConfig.symbol}
+                      />
+                    </div>
+                  )}
+
+                  {/* Summary Badge for investments */}
+                  {selectedCountryId === 'BD' && calculations.actualInvestment > 0 && (
+                    <div className="bg-[#10B981]/5 border border-[#10B981]/15 rounded-xl p-4 flex justify-between items-center text-xs">
+                      <span className="font-bold text-surface-600">Total Eligible Investment:</span>
+                      <span className="font-black text-success text-sm">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</span>
+                    </div>
+                  )}
+
+                  {/* Nav Actions */}
+                  <div className="flex justify-between pt-3">
+                    <button 
+                      onClick={() => setStep(1)}
+                      className="px-5 py-3.5 bg-surface-100 hover:bg-surface-200 text-surface-700 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+                    >
+                      Back
+                    </button>
+                    <button 
+                      onClick={() => setStep(3)}
+                      className="px-6 py-3.5 bg-[#7C4DFF] hover:bg-[#651FFF] text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7C4DFF]/25 cursor-pointer active:scale-98"
+                    >
+                      Calculate Tax <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: Tax Result Dashboard */}
+              {step === 3 && (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-base font-black text-success flex items-center gap-2">
+                      <ShieldCheck size={18} /> 3. Tax Result Analysis
+                    </h3>
+                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Analysis and net tax liabilities after relief parameters</p>
+                  </div>
+
+                  {/* Big Green Outcome Card */}
+                  <div className="bg-gradient-to-br from-[#10B981] to-[#059669] rounded-2xl p-6 text-white relative overflow-hidden shadow-lg shadow-success/15">
+                    <div className="relative z-10 space-y-1.5">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-white/80">Estimated Tax Liability</span>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-3xl font-black tabular-nums">
+                          {countryConfig.symbol}{calculations.finalTaxWithReturn.toLocaleString(undefined, { minimumFractionDigits: 0 })}
+                        </span>
+                        <span className="text-sm font-bold opacity-85">{countryConfig.code}</span>
+                      </div>
+                      <p className="text-[10px] font-semibold opacity-75">
+                        Year: FY {selectedYear} • {countryConfig.name} compliant rules
                       </p>
+                    </div>
+                    
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-15 pointer-events-none hidden sm:block">
+                      <Calculator size={100} strokeWidth={1} />
+                    </div>
+                  </div>
+
+                  {/* Micro Summary Panel */}
+                  <div className="grid grid-cols-3 gap-3 bg-surface-50 border border-surface-200 rounded-2xl p-4 text-center">
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-450">Gross Base</span>
+                      <p className="text-xs font-black text-surface-800">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</p>
+                    </div>
+                    <div className="space-y-1 border-x border-surface-200">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-450">Investments</span>
+                      <p className="text-xs font-black text-surface-800">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-450">Taxable Net</span>
+                      <p className="text-xs font-black text-surface-800">{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</p>
+                    </div>
+                  </div>
+
+                  {/* Bracket Info & Warning alerts */}
+                  <div className="bg-blue-50 border border-blue-150 rounded-2xl p-4 flex gap-3.5 items-start">
+                    <div className="p-2 bg-blue-100 text-blue-700 rounded-xl shrink-0">
+                      <PieChart size={18} />
+                    </div>
+                    <div className="space-y-0.5">
+                      <h4 className="text-xs font-black text-blue-900 uppercase tracking-wider">Tax Bracket Bracket</h4>
+                      <p className="text-xs font-bold text-blue-850 leading-relaxed">
+                        Your income places you in the <span className="font-extrabold text-blue-700">{calculations.taxableIncome > 0 ? Math.max(0, ...calculations.slabBreakdown.filter(s => s.amount > 0).map(s => s.rate)) : 0}%</span> marginal tax bracket as per current assessment parameters.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Standard details */}
+                  <div className="bg-surface-50 border border-surface-200 rounded-2xl p-4 space-y-2.5 text-xs text-surface-600 font-bold">
+                    <div className="flex justify-between">
+                      <span>Base Income Tax:</span>
+                      <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.netTaxPayable.toLocaleString()}</span>
+                    </div>
+                    {calculations.surcharge > 0 && (
+                      <div className="flex justify-between">
+                        <span>Surcharge (High Income Wealth):</span>
+                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.surcharge.toLocaleString()}</span>
+                      </div>
                     )}
-                 </div>
-                 <div className={cn(
-                    "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[8px] font-black uppercase tracking-wider border",
-                    calculations.finalTaxWithReturn <= 0 ? "bg-success/10 border-success/25 text-success" : "bg-danger/10 border-danger/25 text-danger"
-                 )}>
-                   {calculations.finalTaxWithReturn <= 0 ? (
-                     <>Cleared Account <CheckCircle2 size={10} /></>
-                   ) : (
-                     <>Pending Settlement <ArrowUpRight size={10} /></>
-                   )}
-                 </div>
-              </div>
+                    {calculations.cess > 0 && (
+                      <div className="flex justify-between">
+                        <span>Health & Education Cess (4%):</span>
+                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.cess.toLocaleString()}</span>
+                      </div>
+                    )}
+                    {parseFloat(sourceTax) > 0 && (
+                      <div className="flex justify-between text-success">
+                        <span>Source Tax (TDS) Credit:</span>
+                        <span>- {countryConfig.symbol}{parseFloat(sourceTax).toLocaleString()}</span>
+                      </div>
+                    )}
+                  </div>
 
-              <div className="bg-primary text-white p-5 rounded-2xl space-y-3 relative overflow-hidden shadow-lg shadow-primary/10">
-                 <div className="absolute top-0 right-0 w-24 h-24 bg-white/20 blur-[50px] rounded-full" />
-                 <p className="text-[9px] font-black text-white/55 uppercase tracking-[0.15rem]">Optimized Rebate</p>
-                 <div className="space-y-1">
-                    <h4 className="text-3xl font-black tabular-nums tracking-tight">
-                      {formatCurrency(calculations.rebate, settings.currency)}
-                    </h4>
-                    <p className="text-[10px] font-bold text-white/40">
-                      Saved from {formatCurrency(calculations.actualInvestment, settings.currency)} investment
-                    </p>
-                 </div>
-                 <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-white/10 rounded-md text-[8px] font-black uppercase tracking-wider border border-white/10">
-                   System Optimized <ShieldCheck size={10} />
-                 </div>
-              </div>
-           </div>
+                  {/* Nav Actions */}
+                  <div className="flex justify-between pt-3">
+                    <button 
+                      onClick={() => setStep(2)}
+                      className="px-5 py-3.5 bg-surface-100 hover:bg-surface-200 text-surface-700 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+                    >
+                      Back
+                    </button>
+                    <button 
+                      onClick={() => setStep(4)}
+                      className="px-6 py-3.5 bg-[#7C4DFF] hover:bg-[#651FFF] text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7C4DFF]/25 cursor-pointer active:scale-98"
+                    >
+                      Full Report Summary <FileText size={14} />
+                    </button>
+                  </div>
+                </div>
+              )}
 
-            {/* Core Metrics Bento */}
-            <div className="card-professional p-5 space-y-4">
-               <h4 className="text-sm font-black text-surface-900 tracking-tight flex items-center gap-2">
-                 <Search size={16} className="text-primary" />
-                 Calculation Audit
-               </h4>
-               
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-0.5">
-                 <ResultCard 
-                   label="Exempted Income" 
-                   value={formatCurrency(calculations.exemptedIncome, settings.currency)}
-                   description="1/3 Salary or 4.5L Max"
-                   icon={ShieldCheck}
-                   colorSuite={{
-                     bg: "bg-amber-500/[0.04] dark:bg-amber-500/[0.02]",
-                     text: "text-amber-600 dark:text-amber-400",
-                     iconBg: "bg-amber-500/10",
-                     iconText: "text-amber-600 dark:text-amber-400",
-                     border: "border-amber-500/15 dark:border-amber-500/5"
-                   }}
-                 />
-                 <ResultCard 
-                   label="Taxable Income" 
-                   value={formatCurrency(calculations.taxableIncome, settings.currency)}
-                   description="Salary minus Exemptions"
-                   icon={TrendingDown}
-                   colorSuite={{
-                     bg: "bg-rose-500/[0.04] dark:bg-rose-500/[0.02]",
-                     text: "text-rose-500 dark:text-rose-400",
-                     iconBg: "bg-rose-500/10",
-                     iconText: "text-rose-500 dark:text-rose-400",
-                     border: "border-rose-500/15 dark:border-rose-500/5"
-                   }}
-                 />
-                 <ResultCard 
-                   label="Allowable Limit" 
-                   value={formatCurrency(calculations.allowableInvestment, settings.currency)}
-                   description="Threshold for Rebates"
-                   icon={Sparkles}
-                   colorSuite={{
-                     bg: "bg-primary/[0.04] dark:bg-primary/[0.02]",
-                     text: "text-primary dark:text-blue-400",
-                     iconBg: "bg-primary/10",
-                     iconText: "text-primary dark:text-blue-400",
-                     border: "border-primary/15 dark:border-primary/5"
-                   }}
-                 />
-                 <ResultCard 
-                   label="Net Tax Payable" 
-                   value={formatCurrency(calculations.netTaxPayable, settings.currency)}
-                   description="After Slabs & Rebates"
-                   icon={Receipt}
-                   colorSuite={{
-                     bg: "shadow-sm bg-success/[0.04] dark:bg-success/[0.02]",
-                     text: "text-success dark:text-emerald-400",
-                     iconBg: "bg-success/10",
-                     iconText: "text-success dark:text-emerald-400",
-                     border: "border-success/15 dark:border-success/5"
-                   }}
-                 />
-               </div>
-            </div>
+              {/* STEP 4: Full Report Summary & Comparative Matrix */}
+              {step === 4 && (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-base font-black text-[#7C4DFF] flex items-center gap-2">
+                      <FileText size={18} /> 4. Consolidated Summary Report
+                    </h3>
+                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Download, export, and benchmark with global indicators</p>
+                  </div>
 
-           {/* Slabs Analysis */}
-           <div className="card-professional p-5 space-y-5">
-              <div className="flex items-center justify-between">
-                 <div className="space-y-0.5">
-                    <h4 className="text-sm font-black text-surface-900 tracking-tight">Income Bracket Analytics</h4>
-                    <p className="text-[9px] font-black text-surface-400 uppercase tracking-widest">NBR Rule 2024-B • {category}</p>
-                 </div>
-                 <div className="text-right">
-                    <p className="text-base font-black text-primary">{formatCurrency(calculations.totalTaxPayable, settings.currency)}</p>
-                    <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Gross Liability</p>
-                 </div>
-              </div>
+                  {/* Breakdown Table */}
+                  <div className="space-y-3 bg-surface-100 border border-surface-200 p-5 rounded-2xl shadow-sm">
+                    <h4 className="text-xs font-black text-surface-500 uppercase tracking-widest">Tax Ledger Details</h4>
+                    
+                    <div className="space-y-2.5 text-xs text-surface-650 font-bold divide-y divide-surface-100">
+                      <div className="flex justify-between items-center py-2">
+                        <span>Gross Salary Base</span>
+                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.salary.toLocaleString()}</span>
+                      </div>
+                      {calculations.other > 0 && (
+                        <div className="flex justify-between items-center py-2">
+                          <span>Secondary Income</span>
+                          <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.other.toLocaleString()}</span>
+                        </div>
+                      )}
+                      {calculations.house > 0 && (
+                        <div className="flex justify-between items-center py-2">
+                          <span>Rental Income Assets</span>
+                          <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.house.toLocaleString()}</span>
+                        </div>
+                      )}
+                      {calculations.exemptedIncome > 0 && (
+                        <div className="flex justify-between items-center py-2 text-success">
+                          <span>Exempted Salary Segment</span>
+                          <span>- {countryConfig.symbol}{calculations.exemptedIncome.toLocaleString()}</span>
+                        </div>
+                      )}
+                      {calculations.standardDeduction > 0 && (
+                        <div className="flex justify-between items-center py-2 text-success">
+                          <span>Standard Statutory Deduction</span>
+                          <span>- {countryConfig.symbol}{calculations.standardDeduction.toLocaleString()}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center py-2 font-black text-surface-800">
+                        <span>Net Taxable Income</span>
+                        <span>{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2">
+                        <span>Income Tax Slab Base</span>
+                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.netTaxPayable.toLocaleString()}</span>
+                      </div>
+                      {calculations.cess > 0 && (
+                        <div className="flex justify-between items-center py-2">
+                          <span>Statutory Surcharges & Cess</span>
+                          <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.cess.toLocaleString()}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center py-2.5 text-sm font-black text-success border-t-2 border-dashed border-surface-200">
+                        <span>Net Final Tax Payable</span>
+                        <span>{countryConfig.symbol}{calculations.finalTaxWithReturn.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  </div>
 
-              {/* Total Utilization Overview */}
-              <div className="space-y-1.5">
-                 <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Global Income Distribution</p>
-                 <div className="h-9 bg-surface-50 rounded-xl p-1.5 flex gap-1 border border-surface-100 shadow-inner overflow-hidden">
-                   {calculations.slabBreakdown.map((slab, i) => {
-                     const width = (slab.amount / (calculations.taxableIncome || 1)) * 100;
-                     if (width === 0) return null;
-                     return (
-                       <motion.div
-                         key={i}
-                         initial={{ width: 0, opacity: 0 }}
-                         animate={{ width: `${width}%`, opacity: 1 }}
-                         transition={{ delay: i * 0.05, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                         className={cn(
-                           "h-full rounded-lg flex flex-col items-center justify-center transition-all hover:scale-[1.02] hover:z-10 cursor-help relative group",
-                           slab.rate === 0 ? "bg-surface-200" : 
-                           slab.rate === 5 ? "bg-success/80" : 
-                           slab.rate === 10 ? "bg-primary/60" :
-                           slab.rate === 15 ? "bg-primary/75" :
-                           slab.rate === 20 ? "bg-primary/90" :
-                           "bg-surface-900"
-                         )}
-                       >
-                         {width > 8 && (
-                           <div className="flex flex-col items-center">
-                             <span className={cn(
-                               "text-[8px] font-black tabular-nums",
-                               slab.rate === 0 ? "text-surface-500" : "text-white"
-                             )}>{slab.rate}%</span>
-                           </div>
-                         )}
-                         <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 px-2.5 py-1.5 bg-surface-900 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all pointer-events-none whitespace-nowrap z-50 shadow-xl border border-white/10 text-[9px]">
-                            <p className="text-[8px] font-black text-white/40 uppercase tracking-widest mb-0.5">{slab.label}</p>
-                            <p className="font-black">{formatCurrency(slab.amount, settings.currency)}</p>
-                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-t-surface-900" />
-                         </div>
-                       </motion.div>
-                     );
-                   })}
-                 </div>
-              </div>
-              
-              {/* Detailed Bracket Utilization Chart */}
-              <div className="space-y-3">
-                <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Per-Bracket Utilization Impact</p>
-                <div className="h-[200px] w-full min-w-0">
-                  {isMounted && (
-                    <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                      <BarChart
-                        layout="vertical"
-                        data={calculations.slabBreakdown.map(s => ({
-                          name: s.label,
-                          utilized: s.amount,
-                          remaining: s.limit === Infinity ? 0 : Math.max(0, s.limit - s.amount),
-                          rate: s.rate,
-                          tax: s.tax
-                        }))}
-                        margin={{ top: 5, right: 15, left: 15, bottom: 5 }}
-                        barSize={14}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-                        <XAxis type="number" hide />
-                        <YAxis 
-                          dataKey="name" 
-                          type="category" 
-                          fontSize={9} 
-                          fontWeight={900}
-                          axisLine={false}
-                          tickLine={false}
-                          width={100}
-                          tick={{ fill: '#64748B', fontFamily: 'Inter' }}
-                        />
-                        <Tooltip 
-                          cursor={{ fill: 'transparent' }} 
-                          content={({ active, payload }) => {
-                            if (active && payload && payload.length) {
-                              const data = payload[0].payload;
-                              return (
-                                <div className="bg-surface-900 p-3 rounded-xl shadow-xl border border-white/10 text-white space-y-1 max-w-[200px]">
-                                  <p className="text-[8px] font-black text-white/45 uppercase tracking-widest">{data.name}</p>
-                                  <div className="flex justify-between gap-4">
-                                    <span className="text-[9px] font-bold text-white/60 uppercase">Utilized</span>
-                                    <span className="text-xs font-black">{formatCurrency(data.utilized, settings.currency)}</span>
-                                  </div>
-                                  <div className="flex justify-between gap-4">
-                                    <span className="text-[9px] font-bold text-white/60 uppercase">Bracket Tax</span>
-                                    <span className="text-xs font-black text-white">{formatCurrency(data.tax, settings.currency)}</span>
-                                  </div>
-                                  <div className="pt-1.5 border-t border-white/10 flex justify-between items-center">
-                                     <span className="text-[8px] font-black bg-white/10 px-1.5 py-0.5 rounded uppercase tracking-widest">{data.rate}% Rate</span>
-                                  </div>
-                                </div>
-                              );
-                            }
-                            return null;
-                          }}
-                        />
-                        <Bar dataKey="utilized" stackId="a" radius={[0, 0, 0, 0]}>
-                          {calculations.slabBreakdown.map((entry, index) => {
-                            // Dynamic color matching of horizontal segments to vertical bars
-                            const getSlabColor = (rate: number) => {
-                              if (rate === 0) return "#64748B"; // slate
-                              if (rate === 5) return "#10B981"; // emerald
-                              if (rate === 10) return "#6366F1"; // indigo
-                              if (rate === 15) return "#3B82F6"; // blue
-                              if (rate === 20) return "#8B5CF6"; // purple
-                              if (rate === 25) return "#D946EF"; // magenta
-                              return "#EF4444"; // red
-                            };
-                            return (
+                  {/* Interactive Comparative Matrix (Recharts) */}
+                  <div className="space-y-3 bg-surface-100 border border-surface-200 p-5 rounded-2xl shadow-sm">
+                    <div className="flex justify-between items-center">
+                      <h4 className="text-xs font-black text-surface-500 uppercase tracking-widest">Global Comparison Chart</h4>
+                      <span className="text-[9.5px] font-black text-success bg-success/10 px-2 py-0.5 rounded uppercase">Compliant Index</span>
+                    </div>
+                    <p className="text-[11px] text-surface-450 font-semibold -mt-1.5">How your income gets taxed comparatively across countries (Equivalent currency values):</p>
+                    
+                    <div className="h-56 w-full pt-4">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={comparativeChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+                          <XAxis dataKey="code" tickLine={false} axisLine={false} style={{ fontSize: 10, fontWeight: 700 }} />
+                          <YAxis tickLine={false} axisLine={false} style={{ fontSize: 9 }} />
+                          <Tooltip 
+                            formatter={(value: any) => [`${value.toLocaleString()}`, 'Total Tax']}
+                            contentStyle={{ fontSize: '11px', borderRadius: '12px', border: '1px solid #e0e0e0', fontWeight: 'bold' }}
+                          />
+                          <Bar dataKey="tax" radius={[6, 6, 0, 0]}>
+                            {comparativeChartData.map((entry, index) => (
                               <Cell 
                                 key={`cell-${index}`} 
-                                fill={getSlabColor(entry.rate)} 
+                                fill={entry.code === countryConfig.code ? '#7C4DFF' : '#E0E0E0'} 
+                                onClick={() => handleCountryChange(entry.id)}
+                                className="cursor-pointer hover:opacity-85 transition-opacity"
                               />
-                            );
-                          })}
-                        </Bar>
-                        <Bar dataKey="remaining" stackId="a" fill="#F1F5F9" radius={[0, 8, 8, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
-                </div>
-              </div>
-
-              {/* Legend Summary */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-surface-300 dark:border-surface-700/50">
-                <div className="space-y-0.5">
-                   <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Active Brackets</p>
-                   <p className="text-base font-black text-surface-900">{calculations.slabBreakdown.filter(s => s.amount > 0).length}</p>
-                </div>
-                <div className="space-y-0.5">
-                   <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Top Marginal Rate</p>
-                   <p className="text-base font-black text-surface-900">{Math.max(...calculations.slabBreakdown.filter(s => s.amount > 0).map(s => s.rate))}%</p>
-                </div>
-                <div className="space-y-0.5">
-                   <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Exemption Impact</p>
-                   <p className="text-base font-black text-success">{formatCurrency(CATEGORY_LIMITS[category], settings.currency)}</p>
-                </div>
-                <div className="space-y-0.5">
-                   <p className="text-[8px] font-black text-surface-400 uppercase tracking-widest">Avg Tax Rate</p>
-                   <p className="text-base font-black text-surface-900">
-                     {calculations.taxableIncome > 0 ? ((calculations.totalTaxPayable / calculations.taxableIncome) * 100).toFixed(1) : '0'}%
-                   </p>
-                </div>
-              </div>
-           </div>
-        </div>
-      </div>
-
-      {/* Investment Modal */}
-      <AnimatePresence>
-        {isInvestmentModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-             <motion.div
-               initial={{ opacity: 0 }}
-               animate={{ opacity: 1 }}
-               exit={{ opacity: 0 }}
-               onClick={() => setIsInvestmentModalOpen(false)}
-               className="absolute inset-0 bg-surface-900/60 backdrop-blur-xl"
-             />
-             <motion.div
-               initial={{ opacity: 0, scale: 0.9, y: 30 }}
-               animate={{ opacity: 1, scale: 1, y: 0 }}
-               exit={{ opacity: 0, scale: 0.9, y: 30 }}
-               className="relative bg-surface-100 w-full max-w-xl rounded-xl shadow-2xl border border-surface-300 overflow-hidden"
-             >
-                <div className="p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto">
-                   <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                         <h3 className="text-lg font-black text-surface-900 tracking-tight">Investment Details</h3>
-                         <p className="text-[9px] font-black text-surface-400 uppercase tracking-widest">Update profile for rebate optimization</p>
-                      </div>
-                      <button onClick={() => setIsInvestmentModalOpen(false)} className="p-2 bg-surface-50 rounded-full hover:bg-danger/10 hover:text-danger hover:scale-105 transition-all cursor-pointer">
-                        <X size={18} />
-                      </button>
-                   </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      <InvestmentInput 
-                        label="Savings Certificate" 
-                        value={investments.savingsCertificate}
-                        onChange={(v) => setInvestments(prev => ({ ...prev, savingsCertificate: v }))}
-                        cap="Cap enforced: 5,00,000"
-                        max={500000}
-                      />
-                      <InvestmentInput 
-                        label="Life Insurance Premium" 
-                        value={investments.lifeInsurance}
-                        onChange={(v) => setInvestments(prev => ({ ...prev, lifeInsurance: v }))}
-                        max={200000}
-                      />
-                      <InvestmentInput 
-                        label="Deposit Pension (DPS)" 
-                        value={investments.dps}
-                        onChange={(v) => setInvestments(prev => ({ ...prev, dps: v }))}
-                        cap="Cap enforced: 1,20,000"
-                        max={120000}
-                      />
-                      <InvestmentInput 
-                        label="Share Market (Stock/Mutual)" 
-                        value={investments.shareMarket}
-                        onChange={(v) => setInvestments(prev => ({ ...prev, shareMarket: v }))}
-                        max={1000000}
-                      />
-                      <InvestmentInput 
-                        label="PF Contribution (Employer/Self)" 
-                        value={investments.rpf}
-                        onChange={(v) => setInvestments(prev => ({ ...prev, rpf: v }))}
-                        max={500000}
-                      />
-                      <InvestmentInput 
-                        label="Other Qualified Assets" 
-                        value={investments.others}
-                        onChange={(v) => setInvestments(prev => ({ ...prev, others: v }))}
-                        max={300000}
-                      />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
                     </div>
 
-                   <div className="space-y-2">
-                      <div className="p-4 bg-surface-900 border border-surface-800 rounded-xl space-y-3 relative overflow-hidden text-white">
-                         <div className="absolute top-0 right-0 w-24 h-24 bg-primary/20 blur-2xl rounded-full" />
-                         <div className="flex justify-between items-end">
-                            <div className="space-y-1">
-                               <p className="text-[8px] font-black text-white/40 uppercase tracking-widest">Total Portfolio Assessment</p>
-                               <p className="text-xl font-black tabular-nums tracking-tight">
-                                 {formatCurrency(calculations.actualInvestment, settings.currency)}
-                               </p>
-                            </div>
-                            <div className="text-right space-y-1">
-                               <p className="text-[8px] font-black text-white/40 uppercase tracking-widest">Allowable Threshold</p>
-                               <p className="text-xs font-black text-blue-400 tabular-nums">
-                                 {formatCurrency(calculations.allowableInvestment, settings.currency)}
-                               </p>
-                            </div>
-                         </div>
-                         
-                         <div className="space-y-3">
-                            <div className="h-2 bg-white/5 rounded-full overflow-hidden border border-white/10 p-0.5">
-                               <motion.div 
-                                 initial={{ width: 0 }}
-                                 animate={{ width: `${Math.min(100, (calculations.actualInvestment / calculations.allowableInvestment) * 100)}%` }}
-                                 className={cn(
-                                   "h-full rounded-full transition-all duration-1000 shadow-lg",
-                                   calculations.actualInvestment >= calculations.allowableInvestment ? "bg-success shadow-success/20" : "bg-primary shadow-primary/20"
-                                 )}
-                               />
-                            </div>
-                            <div className="flex justify-between items-center text-[8px] font-black uppercase tracking-widest">
-                               <span className={cn(calculations.actualInvestment >= calculations.allowableInvestment ? "text-success" : "text-white/40")}>
-                                 {calculations.actualInvestment >= calculations.allowableInvestment ? "Limit Reached" : `${((calculations.actualInvestment / calculations.allowableInvestment) * 100).toFixed(1)}% Benchmark`}
-                               </span>
-                               {calculations.actualInvestment < calculations.allowableInvestment && (
-                                 <span className="text-blue-400">Cap: {formatCurrency(calculations.allowableInvestment - calculations.actualInvestment, settings.currency)}</span>
-                               )}
-                            </div>
-                         </div>
-                      </div>
-                   </div>
+                    <div className="grid grid-cols-5 gap-1.5 text-center pt-2">
+                      {comparativeChartData.map((item) => (
+                        <button
+                          key={item.code}
+                          onClick={() => handleCountryChange(item.id)}
+                          className={cn(
+                            "p-2 rounded-lg border transition-all cursor-pointer",
+                            selectedCountryId === item.id 
+                              ? "border-[#7C4DFF] bg-[#7C4DFF]/5 text-[#7C4DFF]" 
+                              : "border-surface-150 bg-white hover:bg-surface-50 text-surface-500"
+                          )}
+                        >
+                          <span className="block text-[10px] font-black">{item.code}</span>
+                          <span className="block text-[9px] font-black mt-0.5 truncate">{item.symbol} {item.tax.toLocaleString()}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                   <button 
-                     onClick={() => setIsInvestmentModalOpen(false)}
-                     className="w-full btn-primary py-2.5 text-xs font-black tracking-widest shadow-md shadow-primary/20 cursor-pointer flex items-center justify-center text-center font-sans"
-                   >
-                     PROPAGATE CHANGES
-                   </button>
+                  {/* Actions & Disclaimer */}
+                  <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button 
+                      onClick={() => showMockActionToast("PDF Statement Downloaded Successfully!")}
+                      className="flex-1 py-3.5 bg-surface-100 border border-surface-200 hover:border-[#7C4DFF] text-[#7C4DFF] rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
+                    >
+                      <FileText size={15} /> Save Report Statement
+                    </button>
+                    <button 
+                      onClick={() => showMockActionToast("Shareable link copied to clipboard!")}
+                      className="flex-1 py-3.5 bg-[#7C4DFF] hover:bg-[#651FFF] text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7C4DFF]/20 cursor-pointer active:scale-98"
+                    >
+                      <Share2 size={15} /> Share Link
+                    </button>
+                  </div>
                 </div>
-             </motion.div>
+              )}
+
+            </div>
+
           </div>
-        )}
-      </AnimatePresence>
+        </div>
 
-      {/* Screen-specific FAB at standard android position */}
-      <button
-        id="fab-tax-reminder-trigger"
-        onClick={() => setIsReminderModalOpen(true)}
-        className="fixed right-4 bottom-22 md:right-6 md:bottom-6 z-40 bg-primary text-white h-11 w-11 rounded-full flex items-center justify-center shadow-md active:scale-95 hover:scale-105 transition-all outline-none border border-white/10 select-none hover:brightness-110 animate-fade-in cursor-pointer"
-        style={{ boxShadow: `0 10px 25px -4px rgba(41, 98, 255, 0.4)` }}
-        title="Create Tax Reminder"
-      >
-        <Plus size={18} strokeWidth={3} />
-      </button>
+        {/* Right Side: Quick floating estimate summary + Reminders Manager */}
+        <div className="lg:col-span-4 space-y-6">
+          
+          {/* Floating Live Indicator Widget (Always Visible on desktop, extremely helpful!) */}
+          <div className="bg-surface-100 p-5 rounded-2xl border border-surface-200 shadow-sm space-y-4">
+            <h3 className="text-xs font-black text-surface-500 uppercase tracking-widest flex items-center gap-2">
+              <Calculator size={15} className="text-[#7C4DFF]" /> Live Assessment
+            </h3>
 
-      {/* Reminder Modal */}
+            <div className="space-y-3.5 pt-1">
+              <div className="space-y-1">
+                <span className="text-[9px] font-black uppercase text-surface-400 tracking-wider">Dynamic Estimated Payable</span>
+                <p className="text-2xl font-black text-[#7C4DFF] tabular-nums">
+                  {countryConfig.symbol}{calculations.finalTaxWithReturn.toLocaleString()}
+                </p>
+              </div>
+
+              <div className="space-y-2.5 text-[11px] font-bold text-surface-600 divide-y divide-surface-100">
+                <div className="flex justify-between py-1.5">
+                  <span>Gross Income:</span>
+                  <span className="text-surface-850">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <span>Standard Deduction/Exempt:</span>
+                  <span className="text-surface-850">{countryConfig.symbol}{(calculations.exemptedIncome + calculations.standardDeduction).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <span>Eligible Deductions:</span>
+                  <span className="text-surface-850">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between py-1.5">
+                  <span>Taxable income Base:</span>
+                  <span className="text-surface-850">{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tax Reminders Manager Panel (Interactive dashboard widget) */}
+          <div className="bg-surface-100 p-5 rounded-2xl border border-surface-200 shadow-sm space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xs font-black text-surface-500 uppercase tracking-widest flex items-center gap-2">
+                <Clock size={15} className="text-[#7C4DFF]" /> Deadlines & Reminders
+              </h3>
+              <button 
+                onClick={() => setIsReminderModalOpen(true)}
+                className="p-1 text-[#7C4DFF] hover:bg-[#7C4DFF]/5 rounded-lg transition-all text-[10px] font-black uppercase flex items-center gap-1 cursor-pointer"
+              >
+                <Plus size={12} strokeWidth={3} /> Add New
+              </button>
+            </div>
+
+            {/* List Reminders */}
+            <div className="space-y-2 max-h-[220px] overflow-y-auto scrollbar-hide pr-1">
+              {!taxReminders || taxReminders.length === 0 ? (
+                <div className="text-center py-6 text-surface-400 space-y-1.5">
+                  <Calendar size={24} strokeWidth={1.5} className="mx-auto opacity-40 text-surface-500" />
+                  <p className="text-[10px] font-bold">No active reminders configured</p>
+                </div>
+              ) : (
+                taxReminders.map((r) => (
+                  <div key={r.id} className="p-2.5 bg-surface-50 rounded-xl border border-surface-150 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="font-bold text-surface-900 truncate leading-none">{r.title}</p>
+                      <p className="text-[9px] font-bold text-surface-400">
+                        Due: {new Date(r.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      {r.amount !== undefined && (
+                        <span className="font-extrabold text-[10px] tabular-nums text-surface-800">
+                          {countryConfig.symbol}{r.amount.toLocaleString()}
+                        </span>
+                      )}
+                      
+                      <button 
+                        onClick={() => {
+                          setReminderToDelete(r.id);
+                          setIsDeleteModalOpen(true);
+                        }}
+                        className="p-1 hover:bg-danger/10 text-surface-400 hover:text-danger rounded transition-colors cursor-pointer"
+                        title="Delete Deadline"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Informational Guidelines card */}
+          <div className="bg-surface-100/50 p-4 rounded-2xl border border-surface-200/80 space-y-2 text-[10px] text-surface-450 leading-relaxed font-semibold">
+            <div className="flex items-center gap-1.5 text-surface-650 font-black">
+              <Info size={12} className="text-[#7C4DFF]" />
+              <span>Assessment Disclaimer</span>
+            </div>
+            <p>
+              Calculations represent direct estimations based on regional fiscal declarations for FY 2026-27 (Bangladesh Tax Ordinance, Indian Union Budget 2024, US IRS Code). Consult registered tax advisors for ultimate legal tax returns.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* Add Reminder Modal */}
       <AnimatePresence>
         {isReminderModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -850,181 +1223,102 @@ export function TaxCalculator() {
                animate={{ opacity: 1 }}
                exit={{ opacity: 0 }}
                onClick={() => setIsReminderModalOpen(false)}
-               className="absolute inset-0 bg-surface-900/60 backdrop-blur-xl"
+               className="absolute inset-0 bg-surface-900/60 backdrop-blur-sm"
              />
              <motion.div
-               initial={{ opacity: 0, scale: 0.9, y: 30 }}
+               initial={{ opacity: 0, scale: 0.95, y: 10 }}
                animate={{ opacity: 1, scale: 1, y: 0 }}
-               exit={{ opacity: 0, scale: 0.9, y: 30 }}
-               className="relative bg-surface-100 w-full max-w-md rounded-xl shadow-2xl border border-surface-300 overflow-hidden"
+               exit={{ opacity: 0, scale: 0.95, y: 10 }}
+               className="relative bg-surface-100 w-full max-w-sm rounded-2xl shadow-xl border border-surface-200 overflow-hidden"
              >
-                <div className="p-5 sm:p-6 space-y-4">
-                   <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                         <h3 className="text-lg font-black text-surface-900 tracking-tight">New Reminder</h3>
-                         <p className="text-[9px] font-black text-surface-400 uppercase tracking-widest">Set critical date notification</p>
-                      </div>
-                      <button onClick={() => setIsReminderModalOpen(false)} className="p-2 bg-surface-50 rounded-full hover:bg-danger/10 hover:text-danger hover:scale-105 transition-all cursor-pointer">
-                        <X size={18} />
-                      </button>
+                <div className="p-5 space-y-4">
+                   <div className="flex justify-between items-center">
+                     <h3 className="text-base font-bold text-surface-900">Add Tax Reminder</h3>
+                     <button onClick={() => setIsReminderModalOpen(false)} className="p-1 hover:bg-surface-100 rounded-full cursor-pointer text-surface-500">
+                       <X size={18} />
+                     </button>
                    </div>
-
-                   <div className="space-y-3">
-                      <div className="space-y-3">
-                         <label className="text-[10px] font-black text-surface-500 uppercase tracking-widest px-1">Reminder Title</label>
-                         <input 
-                           type="text"
-                           value={newReminder.title}
-                           onChange={(e) => setNewReminder(prev => ({ ...prev, title: e.target.value }))}
-                           placeholder="e.g. Return Filing Due Date"
-                           className="w-full px-3 py-1.5 bg-surface-50 border border-surface-200 rounded-lg text-xs font-black text-surface-900 focus:border-primary focus:bg-white focus:ring-0 transition-all placeholder:text-surface-300"
-                         />
+                   <form onSubmit={(e) => {
+                      e.preventDefault();
+                      addTaxReminder({ ...newReminder, isPaid: false, amount: newReminder.amount ? Number(newReminder.amount) : undefined });
+                      setNewReminder({ title: '', dueDate: '', amount: '' });
+                      setIsReminderModalOpen(false);
+                   }} className="space-y-4">
+                      <div className="space-y-1.5">
+                         <label className="text-xs font-bold text-surface-700">Reminder Title</label>
+                         <input required type="text" value={newReminder.title} onChange={e => setNewReminder({...newReminder, title: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-200 border border-surface-200 rounded-xl text-sm text-surface-900 outline-none" placeholder="e.g. Q1 Tax Installment" />
                       </div>
-
-                      <div className="grid grid-cols-2 gap-6">
-                        <div className="space-y-3">
-                           <label className="text-[10px] font-black text-surface-500 uppercase tracking-widest px-1">Due Date</label>
-                           <input 
-                             type="date"
-                             value={newReminder.dueDate}
-                             onChange={(e) => setNewReminder(prev => ({ ...prev, dueDate: e.target.value }))}
-                             className="w-full px-3 py-1.5 bg-surface-50 border border-surface-200 rounded-lg text-xs font-black text-surface-900 focus:border-primary focus:bg-white focus:ring-0 transition-all"
-                           />
-                        </div>
-                        <div className="space-y-3">
-                           <label className="text-[10px] font-black text-surface-500 uppercase tracking-widest px-1">Estimated Amount</label>
-                           <div className="relative group">
-                              <div className="absolute inset-y-0 left-2.5 flex items-center text-surface-400">
-                                <span className="font-black text-xs">{getCurrencySymbol(settings.currency)}</span>
-                              </div>
-                              <input 
-                                type="number"
-                                value={newReminder.amount}
-                                onChange={(e) => setNewReminder(prev => ({ ...prev, amount: e.target.value }))}
-                                placeholder="0"
-                                className="w-full pl-7 pr-3 py-1.5 bg-surface-50 border border-surface-200 rounded-lg text-xs font-black text-surface-900 focus:border-primary focus:bg-white focus:ring-0 transition-all placeholder:text-surface-300"
-                              />
-                           </div>
-                        </div>
+                      <div className="space-y-1.5">
+                         <label className="text-xs font-bold text-surface-700">Due Date</label>
+                         <input required type="date" value={newReminder.dueDate} onChange={e => setNewReminder({...newReminder, dueDate: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-200 border border-surface-200 rounded-xl text-sm text-surface-900 outline-none" />
                       </div>
-                   </div>
-
-                   <button 
-                     onClick={() => {
-                       if (!newReminder.title || !newReminder.dueDate) return;
-                       addTaxReminder({
-                         title: newReminder.title,
-                         dueDate: newReminder.dueDate,
-                         amount: parseFloat(newReminder.amount) || undefined,
-                         isPaid: false
-                       });
-                       setNewReminder({ title: '', dueDate: '', amount: '' });
-                       setIsReminderModalOpen(false);
-                     }}
-                     disabled={!newReminder.title || !newReminder.dueDate}
-                     className="w-full btn-primary py-2.5 text-xs font-black tracking-widest shadow-md shadow-primary/20 cursor-pointer flex items-center justify-center text-center font-sans disabled:opacity-50 disabled:grayscale"
-                   >
-                     ACTIVATE REMINDER
-                   </button>
+                      <div className="space-y-1.5">
+                         <label className="text-xs font-bold text-surface-700">Amount (Optional)</label>
+                         <input type="number" value={newReminder.amount} onChange={e => setNewReminder({...newReminder, amount: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-200 border border-surface-200 rounded-xl text-sm text-surface-900 outline-none" placeholder="0" />
+                      </div>
+                      <button type="submit" className="w-full py-3 bg-[#7C4DFF] text-white rounded-xl text-sm font-bold mt-2 hover:bg-[#651FFF]">Save Reminder</button>
+                   </form>
                 </div>
              </motion.div>
           </div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="Delete Reminder"
+        message="Are you sure you want to delete this reminder?"
+        confirmText="Delete"
+        cancelText="Cancel"
+        isDestructive={true}
+        onConfirm={() => {
+          if (reminderToDelete) {
+            deleteTaxReminder(reminderToDelete);
+            setIsDeleteModalOpen(false);
+            setReminderToDelete(null);
+          }
+        }}
+        onCancel={() => {
+          setIsDeleteModalOpen(false);
+          setReminderToDelete(null);
+        }}
+      />
     </div>
   );
 }
 
-function ResultCard({ 
-  label, 
-  value, 
-  description, 
-  icon: IconComponent, 
-  colorSuite 
-}: { 
-  label: string; 
-  value: string; 
-  description?: string; 
-  icon: React.ComponentType<{ size?: number; className?: string }>; 
-  colorSuite: { bg: string; text: string; iconBg: string; iconText: string; border: string } 
-}) {
-  return (
-    <div className={cn(
-      "p-3.5 rounded-xl border flex flex-col justify-between transition-all hover:shadow-md cursor-pointer group/card",
-      colorSuite.bg,
-      colorSuite.border
-    )}>
-      <div className="flex items-center justify-between gap-2.5 mb-2.5">
-        <div className={cn("p-1.5 rounded-lg shrink-0 transition-colors", colorSuite.iconBg, colorSuite.iconText)}>
-          <IconComponent size={14} className="group-hover/card:scale-110 transition-transform" />
-        </div>
-        {description && (
-          <span className="text-[9px] font-black text-surface-400 dark:text-surface-500 uppercase tracking-widest text-right truncate max-w-[120px]">
-            {description}
-          </span>
-        )}
-      </div>
-      <div>
-         <p className="text-[9px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest leading-none mb-1">{label}</p>
-         <p className={cn("text-lg sm:text-xl font-black tabular-nums tracking-tight leading-none", colorSuite.text)}>
-           {value}
-         </p>
-      </div>
-    </div>
-  );
-}
-
-function ResultRow({ label, value, description, highlight }: { label: string; value: string; description?: string; highlight?: boolean }) {
-  return (
-    <div className="flex justify-between items-center group/row py-2">
-       <div className="space-y-1">
-          <p className="text-sm font-black text-surface-900 group-hover/row:text-primary transition-colors tracking-tight">{label}</p>
-          {description && <p className="text-[10px] font-bold text-surface-400 uppercase tracking-widest">{description}</p>}
-       </div>
-       <p className={cn(
-         "text-2xl font-black tabular-nums tracking-tighter",
-         highlight ? "text-primary scale-110 origin-right transition-transform" : "text-surface-900"
-       )}>
-         {value}
-       </p>
-    </div>
-  );
-}
-
+// Sub components used inside sliders
 function InvestmentInput({ 
   label, 
   value, 
   onChange, 
   cap, 
-  max 
+  max,
+  symbol 
 }: { 
   label: string; 
   value: string; 
   onChange: (v: string) => void; 
   cap?: string; 
-  max?: number 
+  max?: number;
+  symbol: string;
 }) {
-  const { settings } = useApp();
   const numericValue = parseFloat(value) || 0;
   const sliderMax = max || 1000000;
   
-  // Custom colorful visual identity for each investment type
   const config = useMemo(() => {
-    const l = label.toLowerCase();
+    const l = (label || '').toLowerCase();
     if (l.includes("savings")) {
-      return { icon: TrendingUp, color: "text-amber-600 dark:text-amber-400", progressBg: "bg-amber-500", badgeBg: "bg-amber-500/10", hoverBorder: "hover:border-amber-500/35" };
+      return { icon: TrendingUp, color: "text-amber-600", progressBg: "bg-amber-500", badgeBg: "bg-amber-500/10", hoverBorder: "hover:border-amber-500/35" };
     }
     if (l.includes("insurance")) {
-      return { icon: ShieldCheck, color: "text-rose-600 dark:text-rose-400", progressBg: "bg-rose-500", badgeBg: "bg-rose-500/10", hoverBorder: "hover:border-rose-500/35" };
+      return { icon: ShieldCheck, color: "text-rose-600", progressBg: "bg-rose-500", badgeBg: "bg-rose-500/10", hoverBorder: "hover:border-rose-500/35" };
     }
     if (l.includes("dps") || l.includes("pension")) {
-      return { icon: Clock, color: "text-indigo-600 dark:text-indigo-400", progressBg: "bg-indigo-500", badgeBg: "bg-[#7C4DFF]/10", hoverBorder: "hover:border-[#7C4DFF]/35" };
+      return { icon: Clock, color: "text-indigo-600", progressBg: "bg-indigo-500", badgeBg: "bg-[#7C4DFF]/10", hoverBorder: "hover:border-[#7C4DFF]/35" };
     }
     if (l.includes("share") || l.includes("market") || l.includes("stock")) {
-      return { icon: Sparkles, color: "text-purple-600 dark:text-purple-400", progressBg: "bg-purple-500", badgeBg: "bg-purple-500/10", hoverBorder: "hover:border-purple-500/35" };
-    }
-    if (l.includes("pf") || l.includes("provident")) {
-      return { icon: FileText, color: "text-blue-600 dark:text-blue-400", progressBg: "bg-blue-500", badgeBg: "bg-blue-500/10", hoverBorder: "hover:border-blue-500/35" };
+      return { icon: Sparkles, color: "text-purple-600", progressBg: "bg-purple-500", badgeBg: "bg-purple-500/10", hoverBorder: "hover:border-purple-500/35" };
     }
     return { icon: Calculator, color: "text-surface-600", progressBg: "bg-primary", badgeBg: "bg-surface-200/50", hoverBorder: "hover:border-primary/30" };
   }, [label]);
@@ -1033,7 +1327,7 @@ function InvestmentInput({
 
   return (
     <div className={cn(
-      "space-y-3 p-3.5 bg-white dark:bg-surface-200 border border-surface-300 dark:border-surface-700/50 rounded-2xl group transition-all shrink-0 shadow-sm",
+      "space-y-3 p-4 bg-surface-100 border border-surface-200 rounded-2xl group transition-all shrink-0 shadow-sm",
       config.hoverBorder
     )}>
        <div className="flex justify-between items-center px-0.5">
@@ -1042,66 +1336,66 @@ function InvestmentInput({
                 <IconComponent size={13} className="shrink-0" />
              </div>
              <div className="space-y-0.5 min-w-0">
-                <label className="text-[10px] font-black text-surface-800 dark:text-surface-200 uppercase tracking-wide truncate block">{label}</label>
+                <label className="text-[10px] font-black text-surface-800 uppercase tracking-wide truncate block">{label}</label>
                 {cap && <p className="text-[8px] font-bold text-danger uppercase tracking-tight leading-none">{cap}</p>}
              </div>
           </div>
-          <span className="text-xs font-black text-surface-900 dark:text-surface-100 truncate shrink-0 tabular-nums">
-            {formatCurrency(numericValue, settings.currency)}
+          <span className="text-xs font-black text-surface-900 truncate shrink-0 tabular-nums">
+            {symbol}{numericValue.toLocaleString()}
           </span>
        </div>
        
        <div className="space-y-3">
-         {/* Custom Colorful Percentage Micro Slider Meter */}
+         {/* Percentage micro-slider */}
          <div className="space-y-1">
-           <div className="relative h-1.5 bg-surface-200 dark:bg-surface-300 rounded-full overflow-hidden">
-              <motion.div 
-                initial={{ width: 0 }}
-                animate={{ width: `${Math.min(100, (numericValue / sliderMax) * 100)}%` }}
-                className={cn(
-                  "h-full rounded-full transition-all duration-300 shadow-sm",
-                  numericValue >= sliderMax && max ? "bg-danger" : config.progressBg
-                )}
-              />
-              <input 
-                type="range"
-                min="0"
-                max={sliderMax}
-                step="1000"
-                value={numericValue}
-                onChange={(e) => onChange(e.target.value)}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-              />
-           </div>
-           <div className="flex justify-between items-center text-[7.5px] font-bold text-surface-400 px-0.5 uppercase tracking-wider">
-             <span>Min: 0</span>
-             <span>Max: {formatCurrency(sliderMax, settings.currency)}</span>
-           </div>
+            <div className="relative h-1.5 bg-surface-100 rounded-full overflow-hidden">
+               <motion.div 
+                 initial={{ width: 0 }}
+                 animate={{ width: `${Math.min(100, (numericValue / sliderMax) * 100)}%` }}
+                 className={cn(
+                   "h-full rounded-full transition-all duration-300 shadow-sm",
+                   numericValue >= sliderMax && max ? "bg-danger" : config.progressBg
+                 )}
+               />
+               <input 
+                 type="range"
+                 min="0"
+                 max={sliderMax}
+                 step="1000"
+                 value={numericValue}
+                 onChange={(e) => onChange(e.target.value)}
+                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+               />
+            </div>
+            <div className="flex justify-between items-center text-[7.5px] font-bold text-surface-400 px-0.5 uppercase tracking-wider">
+              <span>Min: 0</span>
+              <span>Max: {symbol}{sliderMax.toLocaleString()}</span>
+            </div>
          </div>
          
-         {/* Direct Input Field Overlay */}
+         {/* Input Box */}
          <div className="relative group/input">
             <div className={cn(
               "absolute inset-y-0 left-3 flex items-center text-surface-400 transition-all duration-300 pointer-events-none",
               value ? "opacity-0 translate-x-1.5" : "opacity-100"
             )}>
-              <span className="font-extrabold text-[10px]">{getCurrencySymbol(settings.currency)}</span>
+              <span className="font-extrabold text-[10px]">{symbol}</span>
             </div>
             <input 
               type="number"
               value={value}
               onChange={(e) => onChange(e.target.value)}
               placeholder="Enter manual amount..."
-              className="w-full pl-6 pr-4 py-1.5 bg-surface-50 dark:bg-surface-100 border border-surface-300 dark:border-surface-700/50 rounded-lg text-xs font-bold text-surface-900 dark:text-surface-100 focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none placeholder:text-surface-400 dark:placeholder:text-surface-500"
+              className="w-full pl-6 pr-4 py-1.5 bg-surface-50 border border-surface-200 rounded-lg text-xs font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/5 transition-all outline-none placeholder:text-surface-400"
             />
          </div>
 
-         {/* Precision Quick Action Buttons panel */}
+         {/* Increment buttons */}
          <div className="flex flex-wrap items-center gap-1 pt-0.5">
            <button 
              type="button"
              onClick={() => onChange('')} 
-             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-400 bg-surface-200/50 hover:bg-danger/10 hover:text-danger rounded transition-all cursor-pointer select-none"
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-400 bg-surface-100 hover:bg-danger/10 hover:text-danger rounded transition-all cursor-pointer select-none"
            >
              Clear
            </button>
@@ -1111,7 +1405,7 @@ function InvestmentInput({
                const val = numericValue + 10000;
                onChange((max ? Math.min(max, val) : val).toString());
              }} 
-             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 dark:text-surface-300 bg-surface-200/50 hover:bg-primary/10 hover:text-primary rounded transition-all cursor-pointer select-none"
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 bg-surface-100 hover:bg-[#7C4DFF]/10 hover:text-[#7C4DFF] rounded transition-all cursor-pointer select-none"
            >
              +10K
            </button>
@@ -1121,7 +1415,7 @@ function InvestmentInput({
                const val = numericValue + 50000;
                onChange((max ? Math.min(max, val) : val).toString());
              }} 
-             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 dark:text-surface-300 bg-surface-200/50 hover:bg-primary/10 hover:text-primary rounded transition-all cursor-pointer select-none"
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 bg-surface-100 hover:bg-[#7C4DFF]/10 hover:text-[#7C4DFF] rounded transition-all cursor-pointer select-none"
            >
              +50K
            </button>
@@ -1133,7 +1427,7 @@ function InvestmentInput({
                  "px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider rounded transition-all cursor-pointer select-none",
                  numericValue >= max 
                    ? "bg-success/20 text-success font-black" 
-                   : "bg-primary/10 text-primary hover:bg-primary hover:text-white"
+                   : "bg-[#7C4DFF]/10 text-[#7C4DFF] hover:bg-[#7C4DFF] hover:text-white"
                )}
              >
                Max Cap
@@ -1144,3 +1438,10 @@ function InvestmentInput({
     </div>
   );
 }
+
+// Dummy years dataset
+const YEARS = [
+  { value: '2026-27', label: '2026-27', desc: '(July 2026 - June 2027)' },
+  { value: '2025-26', label: '2025-26', desc: '(July 2025 - June 2026)' },
+  { value: '2024-25', label: '2024-25', desc: '(July 2024 - June 2025)' },
+];
