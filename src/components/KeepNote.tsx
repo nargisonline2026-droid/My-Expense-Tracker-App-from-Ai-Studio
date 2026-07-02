@@ -918,12 +918,7 @@ export function KeepNote() {
       
       {/* Header and Search panel */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-surface-200 dark:border-surface-800 pb-5">
-        <div className="space-y-1">
-          <h2 className="text-2xl md:text-3xl font-black text-surface-900 dark:text-surface-100 tracking-tight leading-tight">
-            Keep Note
-          </h2>
-        </div>
-
+        <div className="flex-1"></div>
         {/* Real-time search tools */}
         <div className="flex items-center gap-2 w-full md:w-auto relative">
           <div className="relative flex-1 md:w-96">
@@ -1750,22 +1745,6 @@ export function KeepNote() {
                     >
                       <Pin size={15} className={cn(editingNote.isPinned ? "fill-current" : "")} />
                     </button>
-                    <button 
-                      type="button" 
-                      onClick={() => setEditingNote(null)}
-                      className="px-3 py-1.5 text-xs font-bold text-surface-600 hover:text-surface-900 bg-surface-100 hover:bg-surface-200 dark:bg-surface-700 dark:hover:bg-surface-600 dark:text-surface-200 rounded-md transition-colors ml-1"
-                    >
-                      Close
-                    </button>
-                    <button 
-                      onClick={async () => {
-                        await updateExistingNote(editingNote);
-                        setEditingNote(null);
-                      }}
-                      className="px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors ml-1"
-                    >
-                      Update
-                    </button>
                   </div>
                 </div>
 
@@ -2035,10 +2014,32 @@ export function KeepNote() {
 
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <p className="text-[9px] font-extrabold text-surface-450 mr-2">
-                    Synced {new Date(editingNote.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </p>
+                <div className="flex justify-between items-center mt-4">
+                  <div className="flex items-center gap-2">
+                    <p className="text-[9px] font-extrabold text-surface-450 mr-2">
+                      Synced {new Date(editingNote.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                  {/* Confirm CTAs */}
+                  <div className="flex items-center gap-2">
+                    <button 
+                      type="button"
+                      onClick={() => setEditingNote(null)} 
+                      className="px-3.5 py-2 text-xs text-surface-550 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-100 border border-surface-200/60 dark:border-surface-750 bg-surface-100 dark:bg-surface-800 hover:bg-surface-200 dark:hover:bg-surface-700 font-bold rounded-xl transition-all cursor-pointer active:scale-95"
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={async () => {
+                        await updateExistingNote(editingNote);
+                        setEditingNote(null);
+                      }}
+                      className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs shadow-md shadow-blue-600/20 active:scale-[0.96] transition-all cursor-pointer"
+                    >
+                      Update
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -2242,7 +2243,7 @@ export function KeepNote() {
                     placeholder="Enter professional note title..." 
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-2.5 rounded-xl font-bold text-xs text-surface-900 dark:text-surface-100 transition-all placeholder:text-surface-400 focus:outline-none select-text"
+                    className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-300 dark:border-surface-600 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-2.5 rounded-xl font-bold text-xs text-surface-900 dark:text-surface-100 transition-all placeholder:text-surface-400 focus:outline-none select-text"
                   />
                 </div>
 
@@ -2284,7 +2285,7 @@ export function KeepNote() {
                           value={todoInput}
                           onChange={(e) => setTodoInput(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTodoItem())}
-                          className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-705 px-3.5 py-2 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#7C4DFF]"
+                          className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-300 dark:border-surface-600 px-3.5 py-2 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#7C4DFF]"
                         />
                         <button 
                           onClick={handleAddTodoItem} 
@@ -2334,7 +2335,7 @@ export function KeepNote() {
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
                         rows={5}
-                        className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-200/60 dark:border-surface-700/60 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-3 rounded-xl text-xs font-semibold text-surface-900 dark:text-white transition-all placeholder:text-surface-400 focus:outline-none resize-none select-text leading-relaxed"
+                        className="w-full bg-white/40 dark:bg-surface-900/40 border border-surface-300 dark:border-surface-600 focus:border-[#7C4DFF] dark:focus:border-[#a07cff] focus:ring-1 focus:ring-[#7C4DFF]/10 px-4 py-3 rounded-xl text-xs font-semibold text-surface-900 dark:text-white transition-all placeholder:text-surface-400 focus:outline-none resize-none select-text leading-relaxed"
                       />
                     </div>
                   )}
@@ -2518,7 +2519,7 @@ export function KeepNote() {
                   <button 
                     type="button"
                     onClick={() => setIsCreateModalOpen(false)} 
-                    className="px-3.5 py-2 text-xs text-surface-550 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-100 border border-surface-200/60 dark:border-surface-750 bg-white/40 dark:bg-surface-900/30 hover:bg-surface-100/60 dark:hover:bg-surface-800/40 font-bold rounded-xl transition-all cursor-pointer active:scale-95"
+                    className="px-3.5 py-2 text-xs text-surface-550 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-100 border border-surface-200/60 dark:border-surface-750 bg-surface-100 dark:bg-surface-800 hover:bg-surface-200 dark:hover:bg-surface-700 font-bold rounded-xl transition-all cursor-pointer active:scale-95"
                   >
                     Cancel
                   </button>
@@ -2537,21 +2538,23 @@ export function KeepNote() {
       </AnimatePresence>
 
       {/* Floating Action Button (FAB) Area sitting at bottom-right of viewport */}
-      <div ref={fabContainerRef} className="fixed bottom-24 md:bottom-6 right-6 z-[60]">
-        <div className="relative flex flex-col items-end gap-3">
-          
-          {/* Master Trigger FAB Button */}
-          <motion.button
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => handleOpenFabCreate('text')}
-            className="h-14 w-14 rounded-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white flex items-center justify-center shadow-xl shadow-blue-600/30 cursor-pointer border border-white/10 relative z-50 focus:outline-none"
-            title="Create new note"
-          >
-            <Plus size={28} strokeWidth={2.5} />
-          </motion.button>
+      {!isCreateModalOpen && (
+        <div ref={fabContainerRef} className="fixed bottom-24 md:bottom-6 right-6 z-[60]">
+          <div className="relative flex flex-col items-end gap-3">
+            
+            {/* Master Trigger FAB Button */}
+            <motion.button
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => handleOpenFabCreate('text')}
+              className="h-14 w-14 rounded-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white flex items-center justify-center shadow-xl shadow-blue-600/30 cursor-pointer border border-white/10 relative z-50 focus:outline-none"
+              title="Create new note"
+            >
+              <Plus size={28} strokeWidth={2.5} />
+            </motion.button>
+          </div>
         </div>
-      </div>
+      )}
 
       <ConfirmModal
         isOpen={isDeleteModalOpen}

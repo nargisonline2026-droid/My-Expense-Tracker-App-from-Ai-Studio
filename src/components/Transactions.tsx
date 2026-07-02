@@ -343,7 +343,7 @@ export function Transactions() {
         {/* Overlapping Summary Cards */}
         <div className="px-4 sm:px-6 -mt-12 sm:-mt-16 relative z-10 max-w-2xl mx-auto">
            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+              <div className="bg-emerald-50 dark:bg-emerald-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-emerald-200/50 dark:border-emerald-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">Income</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
@@ -356,7 +356,7 @@ export function Transactions() {
                  </p>
               </div>
 
-              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+              <div className="bg-blue-50 dark:bg-blue-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-blue-200/50 dark:border-blue-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-[#386df6] font-bold text-[10px] sm:text-sm">Cash</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0 hidden sm:flex">
@@ -369,7 +369,7 @@ export function Transactions() {
                  </p>
               </div>
               
-              <div className="bg-white rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100 flex flex-col justify-between">
+              <div className="bg-rose-50 dark:bg-rose-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-rose-200/50 dark:border-rose-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-rose-500 font-bold text-[10px] sm:text-sm">Expenses</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">
@@ -505,7 +505,7 @@ export function Transactions() {
                     "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 select-none whitespace-nowrap shrink-0",
                     filterType === 'income' 
                       ? "bg-emerald-600 text-white font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
+                      : "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
                   )}
                 >
                   <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", filterType === 'income' ? "bg-white" : "bg-emerald-500")} />
@@ -517,7 +517,7 @@ export function Transactions() {
                     "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 select-none whitespace-nowrap shrink-0",
                     filterType === 'expense' 
                       ? "bg-rose-600 text-white font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20"
+                      : "bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40"
                   )}
                 >
                   <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", filterType === 'expense' ? "bg-white" : "bg-rose-500")} />
@@ -529,7 +529,7 @@ export function Transactions() {
                     "flex-1 lg:flex-initial px-3.5 py-1.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 select-none whitespace-nowrap shrink-0",
                     filterType === 'cash' 
                       ? "bg-blue-600 text-white font-black shadow-sm" 
-                      : "text-surface-500 dark:text-surface-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                      : "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40"
                   )}
                 >
                   <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", filterType === 'cash' ? "bg-white" : "bg-blue-500")} />

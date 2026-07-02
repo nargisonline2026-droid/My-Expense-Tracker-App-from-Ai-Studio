@@ -324,7 +324,7 @@ export function Categories() {
                         type="text" 
                         placeholder="Enter unique key (e.g. Travel, Utilities)" 
                         className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-[#161d2a] border border-slate-250 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-sans"
-                        value={catName}
+                        value={catName ?? ''}
                         onChange={(e) => setCatName(e.target.value)}
                         required
                       />
@@ -363,7 +363,7 @@ export function Categories() {
                         type="number" 
                         placeholder="Monthly allowance amount" 
                         className="w-full pl-8 pr-12 py-2 bg-slate-50 dark:bg-[#161d2a] border border-slate-250 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-black text-slate-900 dark:text-white outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all font-mono"
-                        value={catBudget}
+                        value={catBudget ?? ''}
                         onChange={(e) => setCatBudget(e.target.value)}
                       />
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5">

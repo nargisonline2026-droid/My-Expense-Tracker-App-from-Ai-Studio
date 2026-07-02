@@ -7,6 +7,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Sparkles,
   X,
   Wallet,
@@ -390,58 +391,28 @@ export function Home() {
 
   return (
     <div id="dashboard-view" className="space-y-4 md:space-y-5 pb-36 sm:pb-40 md:pb-12">
-      {/* Header with Monthly Calendar Selection System */}
-      <div className="hidden">
-         <div className="space-y-0.5">
-            <h2 className="text-xl md:text-3xl font-black text-surface-900 tracking-tight leading-none">Financial Report</h2>
-         </div>
-         
-         {/* Beautiful highly-visible prominent Interactive calendar controller */}
-         <div className="relative flex flex-wrap items-center gap-2 sm:gap-3" ref={calendarRef}>
-           <span className="text-[10px] font-black tracking-widest text-[#a855f7] dark:text-blue-400 uppercase hidden md:inline-block">
-             Reporting Period:
-           </span>
-           <div className="flex items-center bg-surface-100 dark:bg-surface-900 border-2 border-primary/20 dark:border-primary/30 p-1 rounded-2xl shadow-md transition-all hover:border-primary/45">
-             <button 
-               onClick={handlePrevMonth}
-               className="p-2 hover:bg-surface-200/85 dark:hover:bg-surface-800 text-surface-600 hover:text-surface-950 dark:text-surface-400 dark:hover:text-white rounded-xl transition-all active:scale-95"
-               title="Previous Period"
-             >
-               <ChevronLeft size={18} className="text-primary dark:text-blue-400" />
-             </button>
-             
-             <button
-               onClick={() => {
-                 setIsCalendarOpen(!isCalendarOpen);
-                 if (filterType === 'month') {
-                   setCalendarYear(parseInt(selectedMonth.split('-')[0], 10));
-                 } else {
-                   const sDate = new Date(startDateStr);
-                   setCalendarYear(sDate.getFullYear());
-                   setCalendarMonth(sDate.getMonth());
-                 }
-               }}
-               className="flex items-center gap-2.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-black tracking-wide transition-all bg-[#a855f7] text-white shadow-md hover:bg-[#9333ea] active:scale-95"
-             >
-               <Calendar size={15} className="text-white animate-pulse" />
-               <span>{formatMonthLabel()}</span>
-             </button>
-             
-             <button 
-               onClick={handleNextMonth}
-               disabled={filterType === 'all'}
-               className={cn(
-                 "p-2 text-surface-600 rounded-xl transition-all active:scale-95",
-                 filterType === 'all' 
-                   ? "opacity-30 cursor-not-allowed" 
-                   : "hover:bg-surface-200/85 dark:hover:bg-surface-800 hover:text-surface-955 dark:text-surface-400 dark:hover:text-white"
-               )}
-               title="Next Period"
-             >
-               <ChevronRight size={18} className="text-primary dark:text-blue-400 animate-pulse" />
-             </button>
-           </div>
- 
+      {/* Structured Financial Summary Grids */}
+      <div id="financial-summary-layout" className="space-y-4">
+        {/* Blue Header Section */}
+        <div className="bg-[#386df6] -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8 px-4 sm:px-6 pt-6 sm:pt-10 pb-16 sm:pb-24 rounded-b-[32px] sm:rounded-b-[40px] text-white">
+           <div className="flex items-center justify-between mb-6 sm:mb-10 max-w-2xl mx-auto relative" ref={calendarRef}>
+              <button 
+                 onClick={() => {
+                   setIsCalendarOpen(!isCalendarOpen);
+                   if (filterType === 'month') {
+                     setCalendarYear(parseInt(selectedMonth.split('-')[0], 10));
+                   } else {
+                     const sDate = new Date(startDateStr);
+                     setCalendarYear(sDate.getFullYear());
+                     setCalendarMonth(sDate.getMonth());
+                   }
+                 }}
+                 className="flex items-center gap-1.5 sm:gap-2 font-bold text-[15px] sm:text-[17px] tracking-wide hover:bg-white/10 px-3 py-1.5 -ml-3 rounded-xl transition-colors text-white"
+              >
+                 <Calendar size={18} className="sm:w-5 sm:h-5 text-white/90" />
+                 <span>{formatMonthLabel()}</span>
+                 <ChevronDown size={16} className="text-white/70 ml-1" />
+              </button>
            {/* Dropdown Calendar Picker Sheet */}
            <AnimatePresence>
              {isCalendarOpen && (
@@ -450,7 +421,7 @@ export function Home() {
                  animate={{ opacity: 1, y: 0, scale: 1 }}
                  exit={{ opacity: 0, y: 12, scale: 0.95 }}
                  transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                 className="absolute right-0 top-full mt-3 w-[290px] sm:w-[320px] bg-white dark:bg-surface-900 border-2 border-primary/10 dark:border-surface-700 rounded-2xl shadow-2xl p-4 sm:p-5 z-50 overflow-hidden"
+                 className="absolute left-0 top-full mt-2 w-[290px] sm:w-[320px] bg-white dark:bg-surface-900 text-surface-900 dark:text-white border border-surface-200 dark:border-surface-700 rounded-2xl shadow-2xl p-4 sm:p-5 z-50 overflow-hidden"
                >
                  {/* Elegant Popup Header with Close icon */}
                  <div className="flex items-center justify-between mb-3 border-b border-surface-100 dark:border-surface-800 pb-2">
@@ -517,9 +488,16 @@ export function Home() {
                        >
                          <ChevronLeft size={16} />
                        </button>
-                       <span className="text-sm font-black text-surface-900 dark:text-white tracking-wider font-sans">
+                       <button
+                         onClick={() => {
+                           setCalendarYear(parseInt(selectedYear, 10));
+                           setFilterType('month');
+                         }}
+                         title="Switch to month view"
+                         className="text-sm font-black text-surface-900 dark:text-white tracking-wider font-sans hover:text-[#a855f7] dark:hover:text-[#a855f7] px-2 py-0.5 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors cursor-pointer"
+                       >
                          {selectedYear}
-                       </span>
+                       </button>
                        <button 
                          onClick={() => setSelectedYear((parseInt(selectedYear) + 1).toString())}
                          className="p-1 hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-600 hover:text-surface-950 rounded-md transition-colors"
@@ -572,9 +550,16 @@ export function Home() {
                        >
                          <ChevronLeft size={16} />
                        </button>
-                       <span className="text-sm font-black text-surface-900 dark:text-white tracking-wider font-sans">
+                       <button
+                         onClick={() => {
+                           setSelectedYear(calendarYear.toString());
+                           setFilterType('year');
+                         }}
+                         title="Switch to year view"
+                         className="text-sm font-black text-surface-900 dark:text-white tracking-wider font-sans hover:text-[#a855f7] dark:hover:text-[#a855f7] px-2 py-0.5 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors cursor-pointer"
+                       >
                          {calendarYear}
-                       </span>
+                       </button>
                        <button 
                          onClick={() => setCalendarYear(prev => prev + 1)}
                          className="p-1 hover:bg-surface-100 dark:hover:bg-surface-800 text-surface-600 hover:text-surface-950 rounded-md transition-colors"
@@ -775,18 +760,6 @@ export function Home() {
                </motion.div>
              )}
            </AnimatePresence>
-         </div>
-      </div>
-
-      {/* Structured Financial Summary Grids */}
-      <div id="financial-summary-layout" className="space-y-4">
-        {/* Blue Header Section */}
-        <div className="bg-[#386df6] -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 lg:-mx-8 lg:-mt-8 px-4 sm:px-6 pt-6 sm:pt-10 pb-16 sm:pb-24 rounded-b-[32px] sm:rounded-b-[40px] text-white">
-           <div className="flex items-center justify-between mb-6 sm:mb-10 max-w-2xl mx-auto">
-              <div className="flex items-center gap-1.5 sm:gap-2 font-bold text-[15px] sm:text-[17px] tracking-wide">
-                 <Calendar size={18} className="sm:w-5 sm:h-5 text-white/90" />
-                 <span>{formatMonthLabel()}</span>
-              </div>
 
               <div className="flex items-center gap-1 sm:gap-2">
                  <button onClick={handlePrevMonth} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-full transition-colors">
@@ -797,6 +770,7 @@ export function Home() {
                  </button>
               </div>
            </div>
+
            
            <div className="text-center max-w-2xl mx-auto">
               <h2 className="text-3xl sm:text-[32px] font-bold tracking-tight tabular-nums mb-0.5 sm:mb-1">
@@ -809,7 +783,7 @@ export function Home() {
         {/* Overlapping Summary Cards */}
         <div className="px-4 sm:px-6 -mt-12 sm:-mt-16 relative z-10 max-w-2xl mx-auto">
            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <div className="bg-surface-100 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-surface-200 flex flex-col justify-between">
+              <div className="bg-emerald-50 dark:bg-emerald-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-emerald-200/50 dark:border-emerald-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">Income</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
@@ -822,7 +796,7 @@ export function Home() {
                  </p>
               </div>
 
-              <div className="bg-surface-100 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-surface-200 flex flex-col justify-between">
+              <div className="bg-blue-50 dark:bg-blue-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-blue-200/50 dark:border-blue-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-[#386df6] font-bold text-[10px] sm:text-sm">Cash</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-50 dark:bg-blue-950/20 text-blue-500 flex items-center justify-center shrink-0 hidden sm:flex">
@@ -835,7 +809,7 @@ export function Home() {
                  </p>
               </div>
               
-              <div className="bg-surface-100 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-surface-200 flex flex-col justify-between">
+              <div className="bg-rose-50 dark:bg-rose-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-rose-200/50 dark:border-rose-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
                     <p className="text-rose-500 font-bold text-[10px] sm:text-sm">Expenses</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 dark:bg-rose-950/20 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">

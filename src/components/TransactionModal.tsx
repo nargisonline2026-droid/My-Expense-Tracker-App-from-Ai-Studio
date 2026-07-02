@@ -164,10 +164,15 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
               {['income', 'expense', 'cash'].map((type) => {
                 const isActive = formData.type === type;
                 let activeColor = "";
+                let inactiveColor = "";
                 if (isActive) {
                    if (type === 'income') activeColor = "bg-[#10b981] text-white shadow-sm dark:bg-[#10b981]";
                    else if (type === 'expense') activeColor = "bg-rose-500 text-white shadow-sm dark:bg-rose-500";
                    else if (type === 'cash') activeColor = "bg-[#386df6] text-white shadow-sm dark:bg-[#386df6]";
+                } else {
+                   if (type === 'income') inactiveColor = "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40";
+                   else if (type === 'expense') inactiveColor = "bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40";
+                   else if (type === 'cash') inactiveColor = "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40";
                 }
                 return (
                   <button
@@ -176,9 +181,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                     onClick={() => setFormData({ ...formData, type: type as any })}
                     className={cn(
                       "flex-1 text-center py-2 rounded-lg text-sm font-medium capitalize transition-all",
-                      isActive 
-                        ? activeColor 
-                        : "text-slate-500 hover:text-slate-700 dark:text-surface-400 dark:hover:text-surface-200"
+                      isActive ? activeColor : inactiveColor
                     )}
                   >
                     {type}
@@ -193,7 +196,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
               <div className="relative">
                 <select 
                   className="w-full appearance-none bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  value={formData.category}
+                  value={formData.category ?? ''}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 >
                   {categoryOptions.map(c => (
@@ -223,7 +226,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                   required
                   placeholder="23.00"
                   className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl pl-8 pr-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  value={formData.amount}
+                  value={formData.amount ?? ''}
                   onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 />
               </div>
@@ -237,7 +240,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                   type="date"
                   required
                   className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  value={formData.date}
+                  value={formData.date ?? ''}
                   onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                 />
               </div>
@@ -247,7 +250,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                 <div className="relative">
                   <select 
                     className="w-full appearance-none bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                    value={formData.currency}
+                    value={formData.currency ?? ''}
                     onChange={(e) => {
                       const val = e.target.value;
                       setFormData({ ...formData, currency: val });
@@ -306,7 +309,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
               </div>
               <textarea 
                 className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all min-h-[60px] resize-none"
-                value={formData.notes}
+                value={formData.notes ?? ''}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 maxLength={2000}
               />
