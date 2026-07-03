@@ -250,7 +250,7 @@ export function renderFormattedContent(text: string): React.ReactNode {
 }
 
 export function KeepNote() {
-  const { user, settings } = useApp();
+  const { user, settings, addToast } = useApp();
   const [notes, setNotes] = useState<KeepNoteData[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -265,6 +265,8 @@ export function KeepNote() {
   const [todoInput, setTodoInput] = useState('');
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
   const [imageUrl, setImageUrl] = useState('');
+  const [reminder, setReminder] = useState('');
+  const [showReminderPicker, setShowReminderPicker] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [customUrlInput, setCustomUrlInput] = useState('');
   const [showUrlField, setShowUrlField] = useState(false);
@@ -385,7 +387,14 @@ export function KeepNote() {
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         if (isExpanded) {
-          handleSaveNote();
+          const hasText = title.trim().length > 0 || content.trim().length > 0;
+          const hasTodos = todos.length > 0;
+          const hasImage = imageUrl.trim().length > 0;
+          if (!hasText && !hasTodos && !hasImage) {
+            resetNoteCreator();
+          } else {
+            handleSaveNote();
+          }
         }
       }
       if (fabContainerRef.current && !fabContainerRef.current.contains(event.target as Node)) {
@@ -394,7 +403,43 @@ export function KeepNote() {
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isExpanded, title, content, todos, color, isPinned, selectedLabels, noteType, imageUrl]);
+  }, [isExpanded, title, content, todos, color, isPinned, selectedLabels, noteType, imageUrl, reminder]);
+
+  
+  // Reminders Effect
+  const notifiedReminders = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+
+    const interval = setInterval(() => {
+      const now = new Date();
+      notes.forEach(note => {
+        if (note.reminder && !note.archived) {
+          const reminderTime = new Date(note.reminder);
+          const reminderKey = note.id + '_' + note.reminder;
+          if (reminderTime <= now && !notifiedReminders.current.has(reminderKey)) {
+            notifiedReminders.current.add(reminderKey);
+            
+            if ("vibrate" in navigator) {
+              navigator.vibrate([200, 100, 200, 100, 200]);
+            }
+            
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("Task Reminder: " + (note.title || "Note"), {
+                body: note.content ? note.content.substring(0, 50) + "..." : "You have a pending task.",
+              });
+            } else {
+              alert("Reminder: " + (note.title || "Pending Task"));
+            }
+          }
+        }
+      });
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [notes]);
 
   // Load notes database
   useEffect(() => {
@@ -528,14 +573,19 @@ export function KeepNote() {
   };
 
   // Save/Create Note
-  const handleSaveNote = async (specifiedParams?: Partial<KeepNoteData>) => {
+  const handleSaveNote = async (specifiedParams?: Partial<KeepNoteData>): Promise<boolean> => {
     const finalTitle = specifiedParams?.title !== undefined ? specifiedParams.title : title;
     const finalContent = specifiedParams?.content !== undefined ? specifiedParams.content : content;
     const finalTodos = specifiedParams?.todos !== undefined ? specifiedParams.todos : todos;
-    const finalColor = specifiedParams?.color !== undefined ? specifiedParams.color : color;
+    let finalColor = specifiedParams?.color !== undefined ? specifiedParams.color : color;
+    if (finalColor === 'default') {
+      const availableColors = NOTE_COLORS.map(c => c.value).filter(v => v !== 'default');
+      finalColor = availableColors[Math.floor(Math.random() * availableColors.length)];
+    }
     const finalPinned = specifiedParams?.isPinned !== undefined ? specifiedParams.isPinned : isPinned;
     const finalLabels = specifiedParams?.labels !== undefined ? specifiedParams.labels : selectedLabels;
     const finalImageUrl = specifiedParams?.imageUrl !== undefined ? specifiedParams.imageUrl : imageUrl;
+    const finalReminder = specifiedParams?.reminder !== undefined ? specifiedParams.reminder : reminder;
 
     const hasText = finalTitle.trim().length > 0 || finalContent.trim().length > 0;
     const hasTodos = finalTodos.length > 0;
@@ -543,7 +593,7 @@ export function KeepNote() {
     
     if (!hasText && !hasTodos && !hasImage) {
       resetNoteCreator();
-      return;
+      return false;
     }
 
     const noteId = doc(collection(db, 'temp')).id;
@@ -559,7 +609,8 @@ export function KeepNote() {
       todos: finalTodos,
       labels: finalLabels,
       archived: false,
-      imageUrl: finalImageUrl || undefined
+      imageUrl: finalImageUrl || undefined,
+      reminder: finalReminder || undefined
     };
 
     // Optimistically update notes state so the note displays completely instantly
@@ -588,23 +639,27 @@ export function KeepNote() {
       } catch (err) {
         console.error("Failed to save local note:", err);
       }
+      addToast?.('Note saved successfully', 'success');
       resetNoteCreator();
-      return;
+      return true;
     }
 
     const path = `users/${user.uid}/keep_notes`;
     try {
       await setDoc(doc(db, path, noteId), cleanUndefined(newNote));
+      addToast?.('Note saved successfully', 'success');
       resetNoteCreator();
     } catch (e) {
       handleLocalFirestoreError(e, OperationType.CREATE, `${path}/${noteId}`);
     }
+    return true;
   };
 
   const resetNoteCreator = () => {
     setTitle('');
     setContent('');
     setColor('default');
+    setReminder('');
     setIsPinned(false);
     setTodos([]);
     setTodoInput('');
@@ -615,6 +670,7 @@ export function KeepNote() {
     setShowColorPicker(null);
     setShowLabelPicker(null);
     setShowImagePicker(null);
+    setShowReminderPicker(null);
     setCustomUrlInput('');
     setShowUrlField(false);
   };
@@ -706,6 +762,7 @@ export function KeepNote() {
     const finalNote = {
       ...updatedNote,
       imageUrl: updatedNote.imageUrl !== undefined ? updatedNote.imageUrl : "",
+      reminder: updatedNote.reminder !== undefined ? updatedNote.reminder : "",
       updatedAt: new Date().toISOString()
     };
 
@@ -720,6 +777,7 @@ export function KeepNote() {
       } catch (err) {
         console.error("Failed to update local note:", err);
       }
+      addToast?.('Note updated successfully', 'success');
       return;
     }
 
@@ -881,17 +939,20 @@ export function KeepNote() {
 
   // Modal Note Submit Flow
   const handleModalSave = async () => {
-    await handleSaveNote({
+    const success = await handleSaveNote({
       title,
       content,
       todos,
       color,
       isPinned,
       labels: selectedLabels,
-      imageUrl
+      imageUrl,
+      reminder
     });
-    setIsCreateModalOpen(false);
-    resetNoteCreator();
+    if (success) {
+      setIsCreateModalOpen(false);
+      resetNoteCreator();
+    }
   };
 
   // Filters and queries
@@ -1552,6 +1613,8 @@ export function KeepNote() {
                       setShowLabelPicker={setShowLabelPicker}
                       showImagePicker={showImagePicker}
                       setShowImagePicker={setShowImagePicker}
+                      showReminderPicker={showReminderPicker}
+                      setShowReminderPicker={setShowReminderPicker}
                       selectColor={selectColor}
                       toggleLabelSelection={toggleLabelSelection}
                       selectPresetImage={selectPresetImage}
@@ -1607,6 +1670,8 @@ export function KeepNote() {
                       setShowLabelPicker={setShowLabelPicker}
                       showImagePicker={showImagePicker}
                       setShowImagePicker={setShowImagePicker}
+                      showReminderPicker={showReminderPicker}
+                      setShowReminderPicker={setShowReminderPicker}
                       selectColor={selectColor}
                       toggleLabelSelection={toggleLabelSelection}
                       selectPresetImage={selectPresetImage}
@@ -2025,13 +2090,19 @@ export function KeepNote() {
                     <button 
                       type="button"
                       onClick={() => setEditingNote(null)} 
-                      className="px-3.5 py-2 text-xs text-surface-550 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-100 border border-surface-200/60 dark:border-surface-750 bg-surface-100 dark:bg-surface-800 hover:bg-surface-200 dark:hover:bg-surface-700 font-bold rounded-xl transition-all cursor-pointer active:scale-95"
+                      className="px-4 py-2 bg-surface-200 hover:bg-surface-300 dark:bg-surface-700 dark:hover:bg-surface-600 text-surface-800 dark:text-surface-200 font-bold rounded-xl text-xs transition-all cursor-pointer active:scale-95"
                     >
                       Cancel
                     </button>
                     <button 
                       type="button"
                       onClick={async () => {
+                        const hasText = editingNote.title.trim().length > 0 || editingNote.content.trim().length > 0;
+                        const hasTodos = editingNote.todos && editingNote.todos.length > 0;
+                        const hasImage = editingNote.imageUrl && editingNote.imageUrl.trim().length > 0;
+                        if (!hasText && !hasTodos && !hasImage) {
+                          return;
+                        }
                         await updateExistingNote(editingNote);
                         setEditingNote(null);
                       }}
@@ -2181,7 +2252,7 @@ export function KeepNote() {
                   </div>
                   <div>
                     <h3 className="text-xs font-black text-surface-900 dark:text-surface-50 uppercase tracking-widest leading-none">New Quick Note</h3>
-                    <p className="text-[9px] text-surface-450 dark:text-surface-400 font-extrabold uppercase mt-0.5 tracking-widest">Document Workspace Creator</p>
+                    
                   </div>
                 </div>
                 <button 
@@ -2538,7 +2609,7 @@ export function KeepNote() {
       </AnimatePresence>
 
       {/* Floating Action Button (FAB) Area sitting at bottom-right of viewport */}
-      {!isCreateModalOpen && (
+      {!isCreateModalOpen && !editingNote && (
         <div ref={fabContainerRef} className="fixed bottom-24 md:bottom-6 right-6 z-[60]">
           <div className="relative flex flex-col items-end gap-3">
             
@@ -2595,6 +2666,8 @@ interface NoteCardProps {
   setShowLabelPicker: (id: string | null) => void;
   showImagePicker: string | null;
   setShowImagePicker: (id: string | null) => void;
+  showReminderPicker: string | null;
+  setShowReminderPicker: (id: string | null) => void;
   selectColor: (colorName: string, mode: 'create' | 'edit' | 'modal') => void;
   toggleLabelSelection: (label: string, mode: 'create' | 'edit' | 'modal') => void;
   selectPresetImage: (url: string, mode: 'create' | 'edit' | 'modal') => void;
@@ -2621,6 +2694,8 @@ function NoteCard({
   setShowLabelPicker,
   showImagePicker,
   setShowImagePicker,
+  showReminderPicker,
+  setShowReminderPicker,
   selectColor,
   toggleLabelSelection,
   selectPresetImage,
@@ -2733,6 +2808,16 @@ function NoteCard({
           )}
 
           {/* Category Folders tags pill bar */}
+          
+          {note.reminder && (
+            <div className={cn("flex flex-wrap gap-1", isList ? "pt-0.5" : "pt-1.5")}>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.25 rounded-full text-[8.5px] font-black border transition-all select-none bg-orange-500/10 text-orange-600 border-orange-500/20">
+                <Bell size={8} />
+                {new Date(note.reminder).toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' })}
+              </span>
+            </div>
+          )}
+
           {note.labels && note.labels.length > 0 && (
             <div className={cn("flex flex-wrap gap-1", isList ? "pt-0.5" : "pt-1.5")}>
               {note.labels.map(lbl => {

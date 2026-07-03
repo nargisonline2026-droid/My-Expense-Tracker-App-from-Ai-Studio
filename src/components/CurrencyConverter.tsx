@@ -77,15 +77,11 @@ export function CurrencyConverter() {
     }
   }, []);
 
-  useEffect(() => {
-    if (settings.currency && settings.currency !== fromCurrency) {
-      setFromCurrency(settings.currency);
-    }
-  }, [settings.currency]);
+
 
   const changeFromCurrency = (code: string) => {
     setFromCurrency(code);
-    updateSettings({ currency: code });
+    
   };
 
   const handleRefresh = async () => {
@@ -120,7 +116,7 @@ export function CurrencyConverter() {
   }, [amount, fromCurrency, toCurrency, ratesMap]);
 
   const currentRate = useMemo(() => {
-    if (!ratesMap[fromCurrency] || !ratesMap[toCurrency]) return 1;
+    if (!ratesMap[fromCurrency] || !ratesMap[toCurrency]) return 0;
     return ratesMap[toCurrency] / ratesMap[fromCurrency];
   }, [fromCurrency, toCurrency, ratesMap]);
 
@@ -128,7 +124,7 @@ export function CurrencyConverter() {
     const oldFrom = fromCurrency;
     setFromCurrency(toCurrency);
     setToCurrency(oldFrom);
-    updateSettings({ currency: toCurrency });
+    
   };
 
   const filteredRates = (search: string) => {
@@ -680,7 +676,7 @@ export function CurrencyConverter() {
                     {[1, 10, 50, 100, 1000].map(val => (
                       <div key={`quick-tf-${val}`} className="flex justify-between border-b border-dashed border-gray-200 dark:border-gray-800 pb-0.5 last:border-0 last:pb-0">
                         <span>{val} {toCurrency}</span>
-                        <span className="text-purple-600 font-black">{(val / currentRate).toFixed(2)}</span>
+                        <span className="text-purple-600 font-black">{currentRate ? (val / currentRate).toFixed(2) : "0.00"}</span>
                       </div>
                     ))}
                   </div>
@@ -858,7 +854,7 @@ export function CurrencyConverter() {
                             } else {
                               setToCurrency(code);
                               if (fromCurrency === code) setFromCurrency(toCurrency);
-                              updateSettings({ currency: code });
+                              
                               setIsToOpen(false);
                               setSearchTo('');
                             }
@@ -904,7 +900,7 @@ export function CurrencyConverter() {
                               } else {
                                 setToCurrency(r.code);
                                 if (fromCurrency === r.code) setFromCurrency(toCurrency);
-                                updateSettings({ currency: r.code });
+                                
                                 setIsToOpen(false);
                                 setSearchTo('');
                               }

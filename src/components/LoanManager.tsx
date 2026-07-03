@@ -184,7 +184,7 @@ export function LoanManager() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 card-professional p-3 sm:p-4">
         <div>
           <span className="text-[9px] font-black uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/15">Lending & Borrowing Ledger</span>
-          <h2 id="loan-manager-title" className="text-2xl font-black text-surface-900 tracking-tight mt-1">Loan Manager</h2>
+          <h2 id="loan-manager-title" className="text-2xl font-black text-surface-900 tracking-tight mt-1 hidden">Loan Manager</h2>
         </div>
         <button
           onClick={() => setIsCalculatorOpen(!isCalculatorOpen)}
@@ -508,15 +508,15 @@ export function LoanManager() {
               className={cn(
                 "flex-1 px-4 py-2.5 rounded-[10px] text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5",
                 activeTab === 'LENT' 
-                  ? "bg-white dark:bg-surface-700 text-[#087b50] dark:text-[#20c997] shadow-sm" 
-                  : "text-surface-500 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-300 hover:bg-surface-200/50 dark:hover:bg-surface-700/50"
+                  ? "bg-[#087b50] text-white shadow-sm" 
+                  : "bg-[#e5f5ef] dark:bg-[#087b50]/20 text-[#087b50] dark:text-[#20c997] hover:bg-[#d1efe4] dark:hover:bg-[#087b50]/40"
               )}
             >
               <ArrowUpRight size={14} strokeWidth={2.5} />
               Receivable
               <span className={cn(
                 "px-1.5 py-0.5 text-[9px] font-black rounded-full leading-none ml-1",
-                activeTab === 'LENT' ? "bg-[#e5f5ef] text-[#087b50] dark:bg-[#087b50]/20 dark:text-[#20c997]" : "bg-surface-200 text-surface-500 dark:bg-surface-700 dark:text-surface-400"
+                activeTab === 'LENT' ? "bg-white text-[#087b50]" : "bg-white/50 dark:bg-black/20 text-[#087b50] dark:text-[#20c997]"
               )}>
                 {loans.filter(l => l.type === 'LENT' && !l.isSettled).length}
               </span>
@@ -526,8 +526,8 @@ export function LoanManager() {
               className={cn(
                 "flex-1 px-4 py-2.5 rounded-[10px] text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5",
                 activeTab === 'BORROWED' 
-                  ? "bg-white dark:bg-surface-700 text-[#931539] dark:text-[#ff4d79] shadow-sm" 
-                  : "text-surface-500 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-300 hover:bg-surface-200/50 dark:hover:bg-surface-700/50"
+                  ? "bg-[#931539] text-white shadow-sm" 
+                  : "bg-[#fbe8ec] dark:bg-[#931539]/20 text-[#931539] dark:text-[#ff4d79] hover:bg-[#f6d1da] dark:hover:bg-[#931539]/40"
               )}
             >
               <ArrowDownLeft size={14} strokeWidth={2.5} />
@@ -549,7 +549,7 @@ export function LoanManager() {
               <input 
                 type="text"
                 placeholder="Search by name or note..."
-                className="w-full pl-10 pr-4 py-2.5 bg-surface-100 dark:bg-surface-800 border-2 border-surface-300 dark:border-surface-600 rounded-[14px] text-sm font-medium text-surface-900 dark:text-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all placeholder-surface-500"
+                className="w-full pl-10 pr-4 py-2.5 bg-surface-100 dark:bg-surface-800 border-2 border-blue-400 dark:border-blue-500 rounded-[14px] text-sm font-medium text-surface-900 dark:text-white outline-none focus:border-blue-600 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-600/10 transition-all placeholder-surface-500"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -602,7 +602,7 @@ export function LoanManager() {
                       }}
                       className={cn(
                         "hover:brightness-95 dark:hover:brightness-110 group transition-all cursor-pointer",
-                        loan.type === 'LENT' ? "bg-emerald-50/40 dark:bg-emerald-900/10" : "bg-rose-50/40 dark:bg-rose-900/10",
+                        loan.type === 'LENT' ? "bg-emerald-50 dark:bg-emerald-900/30" : "bg-rose-50 dark:bg-rose-900/30",
                         loan.isSettled && "opacity-60",
                         isCompactView ? "border-b border-surface-150/60 dark:border-surface-800" : "border-b border-surface-200/80 dark:border-surface-850"
                       )}
@@ -1053,8 +1053,8 @@ function LoanCard({ loan, settings, onRepay, onSettle, onDelete, onEdit, isCompa
       <div 
         onClick={onEdit}
         className={cn(
-        "card-professional p-3 hover:shadow-md transition-all border border-surface-200 dark:border-surface-800/80 flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl cursor-pointer",
-        loan.type === 'LENT' ? "bg-emerald-50/40 dark:bg-emerald-900/10" : "bg-rose-50/40 dark:bg-rose-900/10",
+        "card-professional p-3 hover:shadow-md transition-all border flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl cursor-pointer",
+        loan.type === 'LENT' ? "bg-emerald-50/80 dark:bg-emerald-900/20 border-emerald-300 dark:border-emerald-700/50" : "bg-rose-50/80 dark:bg-rose-900/20 border-rose-300 dark:border-rose-700/50",
         loan.isSettled ? "opacity-60" : ""
       )}>
         {/* Left Indicator Sign */}
@@ -1123,8 +1123,8 @@ function LoanCard({ loan, settings, onRepay, onSettle, onDelete, onEdit, isCompa
     <div 
       onClick={onEdit}
       className={cn(
-      "card-professional p-4 transition-all border border-surface-200 dark:border-surface-800/80 shadow-sm rounded-xl relative overflow-hidden cursor-pointer hover:shadow-md",
-      loan.type === 'LENT' ? "bg-emerald-50/40 dark:bg-emerald-900/10" : "bg-rose-50/40 dark:bg-rose-900/10",
+      "card-professional p-4 transition-all border shadow-sm rounded-xl relative overflow-hidden cursor-pointer hover:shadow-md",
+      loan.type === 'LENT' ? "bg-emerald-100/60 dark:bg-emerald-900/40 border-emerald-400 dark:border-emerald-600/50" : "bg-rose-100/60 dark:bg-rose-900/40 border-rose-400 dark:border-rose-600/50",
       loan.isSettled ? "opacity-60" : ""
     )}>
       {/* Decorative colored glow on card top */}

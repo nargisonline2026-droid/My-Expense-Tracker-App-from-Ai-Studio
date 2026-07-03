@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppState, Transaction, Goal, RecurringTransaction, NetWorthSnapshot, Category, HouseholdMember, TaxReminder, ExchangeRate, Loan, LoanRepayment } from '../types';
 import { StorageService } from '../services/storageService';
+import { CurrencyService } from '../services/currencyService';
 import { DEFAULT_MEMBERS } from '../constants';
 import { Capacitor } from '@capacitor/core';
 import { auth, googleProvider, googleDriveProvider, facebookProvider } from '../lib/firebase';
@@ -1174,6 +1175,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setState(s => ({ ...s, loanRepayments: [...(s.loanRepayments || []), newR] }));
     }
   };
+
+  // Background fetch for exchange rates
+  useEffect(() => {
+    if (CurrencyService.shouldRefresh(state.exchangeRates)) {
+      CurrencyService.fetchRates().then(rates => {
+        setState(s => ({ ...s, exchangeRates: rates }));
+      }).catch(err => {
+        console.warn("Failed to background fetch exchange rates:", err);
+      });
+    }
+  }, []); // Run once on mount
 
   const deleteLoanRepayment = (id: string) => {
     if (user && !state.settings.firebaseSyncDisabled) {

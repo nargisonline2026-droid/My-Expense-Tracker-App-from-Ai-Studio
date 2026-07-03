@@ -260,14 +260,7 @@ export function TaxCalculator() {
   }, []);
 
   // Multi-Country Setup States
-  const [selectedCountryId, setSelectedCountryId] = useState<string>('BD');
-  const [statusValue, setStatusValue] = useState<string>('MALE');
-  const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
-  const [selectedYear, setSelectedYear] = useState('2026-27');
-  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
-
-  // Sync selected country with baseline app currency
-  useEffect(() => {
+    const [selectedCountryId, setSelectedCountryId] = useState<string>(() => {
     const currencyToCountryMap: Record<string, string> = {
       'BDT': 'BD',
       'INR': 'IN',
@@ -275,11 +268,14 @@ export function TaxCalculator() {
       'USD': 'US',
       'GBP': 'GB',
     };
-    const mappedCountry = currencyToCountryMap[settings.currency || 'USD'];
-    if (mappedCountry && mappedCountry !== selectedCountryId) {
-      setSelectedCountryId(mappedCountry);
-    }
-  }, [settings.currency]);
+    return currencyToCountryMap[settings.currency || 'USD'] || 'BD';
+  });
+  const [statusValue, setStatusValue] = useState<string>('MALE');
+  const [isCountryDropdownOpen, setIsCountryDropdownOpen] = useState(false);
+  const [selectedYear, setSelectedYear] = useState('2026-27');
+  const [isYearDropdownOpen, setIsYearDropdownOpen] = useState(false);
+
+
 
   const handleCountryChange = (countryId: string) => {
     setSelectedCountryId(countryId);
@@ -477,20 +473,20 @@ export function TaxCalculator() {
   };
 
   return (
-    <div id="tax-calculator-view" className="max-w-6xl mx-auto font-sans pb-24 md:pb-8 pt-4 px-4 bg-surface-50 min-h-screen">
+    <div id="tax-calculator-view" className="max-w-6xl mx-auto font-sans pb-24 md:pb-8 pt-4 px-4 bg-surface-50 dark:bg-surface-900 min-h-screen">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Side: Step-by-Step interactive Wizard (Responsive Span) */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="bg-surface-100 p-5 sm:p-7 rounded-3xl border border-surface-200 shadow-sm space-y-6">
+        <div className="lg:col-span-8 space-y-4">
+          <div className="bg-surface-100 dark:bg-surface-800 p-4 sm:p-5 rounded-2xl border border-surface-300 dark:border-surface-700 shadow-sm space-y-4 bg-white dark:bg-surface-900">
             
             {/* Top Toolbar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-surface-100 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-surface-200 dark:border-surface-800 pb-5">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-[#7C4DFF] bg-[#7C4DFF]/10 px-2.5 py-0.5 rounded-full border border-[#7C4DFF]/15">Tax & Revenue Suite</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-[#7C4DFF] bg-[#7C4DFF]/10 dark:bg-[#7C4DFF]/20 px-2.5 py-0.5 rounded-full border border-[#7C4DFF]/15">Tax & Revenue Suite</span>
                 </div>
-                <h2 className="text-2xl font-black text-surface-900 tracking-tight">Global Tax Planner</h2>
+                <h2 className="text-2xl font-black text-surface-900 dark:text-white tracking-tight">Global Tax Planner</h2>
                 <p className="text-xs font-semibold text-surface-450">Multi-country compliant accurate estimations</p>
               </div>
 
@@ -498,10 +494,10 @@ export function TaxCalculator() {
               <div className="flex items-center gap-2.5 self-start sm:self-center">
                 <button 
                   onClick={() => setIsReminderModalOpen(true)} 
-                  className="relative w-11 h-11 rounded-xl bg-surface-50 border border-surface-200 hover:bg-surface-100 flex items-center justify-center transition-colors cursor-pointer"
+                  className="relative w-11 h-11 rounded-xl bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 hover:bg-surface-100 dark:bg-surface-800 dark:hover:bg-surface-700 flex items-center justify-center transition-colors cursor-pointer"
                   title="Tax Reminders"
                 >
-                  <Bell size={18} className="text-surface-700" />
+                  <Bell size={18} className="text-surface-800 dark:text-surface-200" />
                   {upcomingReminders.length > 0 && (
                     <span className="absolute -top-1 -right-1 w-4 h-4 bg-danger text-white text-[9px] font-black rounded-full border-2 border-white flex items-center justify-center animate-pulse">
                       {upcomingReminders.length}
@@ -516,16 +512,16 @@ export function TaxCalculator() {
                       setIsCountryDropdownOpen(!isCountryDropdownOpen);
                       setIsYearDropdownOpen(false);
                     }}
-                    className="flex items-center gap-2 px-3.5 py-2 bg-surface-50 border border-surface-200 rounded-xl hover:bg-surface-100 transition-all cursor-pointer shadow-sm text-xs font-bold"
+                    className="flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl hover:bg-surface-100 dark:bg-surface-800 dark:hover:bg-surface-700 transition-all cursor-pointer shadow-sm text-xs font-bold"
                   >
                     <CountryFlag countryId={selectedCountryId} />
-                    <span className="text-surface-800 font-extrabold">{countryConfig.name}</span>
+                    <span className="text-surface-800 dark:text-surface-100 font-extrabold">{countryConfig.name}</span>
                     <ChevronDown size={14} className="text-surface-400" />
                   </button>
 
                   <AnimatePresence>
                     {isCountryDropdownOpen && (
-                      <div className="absolute right-0 mt-2 w-52 bg-surface-100 border border-surface-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-surface-100">
+                      <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-surface-200 dark:divide-surface-700">
                         {COUNTRIES.map((c) => (
                           <button 
                              key={c.id}
@@ -534,13 +530,13 @@ export function TaxCalculator() {
                                setIsCountryDropdownOpen(false);
                              }}
                              className={cn(
-                               "w-full flex items-center justify-between px-3.5 py-2.5 hover:bg-surface-50 cursor-pointer transition-colors text-left",
-                               selectedCountryId === c.id ? "bg-[#7C4DFF]/5 text-[#7C4DFF]" : ""
+                               "w-full flex items-center justify-between px-3.5 py-2.5 hover:bg-surface-50 dark:bg-surface-800 dark:hover:bg-surface-700 cursor-pointer transition-colors text-left",
+                               selectedCountryId === c.id ? "bg-[#7C4DFF]/5 dark:bg-[#7C4DFF]/15 text-[#7C4DFF]" : ""
                              )}
                           >
                              <div className="flex items-center gap-2.5">
                                 <CountryFlag countryId={c.id} />
-                                <span className="text-xs font-extrabold text-surface-900">{c.name}</span>
+                                <span className="text-xs font-extrabold text-surface-900 dark:text-white">{c.name}</span>
                              </div>
                              <span className="text-[10px] font-black text-surface-400">{c.code}</span>
                           </button>
@@ -553,7 +549,7 @@ export function TaxCalculator() {
             </div>
 
             {/* Stepper Header (Highly responsive, fluid) */}
-            <div className="bg-surface-50/50 p-4 rounded-2xl border border-surface-100">
+            <div className="bg-surface-50/50 dark:bg-surface-800/50 p-4 rounded-2xl border border-surface-200 dark:border-surface-800">
               <div className="flex items-center justify-between relative max-w-lg mx-auto">
                 <div className="absolute left-0 top-4 w-full h-0.5 bg-surface-200 -z-10" />
                 <div className="absolute left-0 top-4 h-0.5 bg-[#7C4DFF] -z-10 transition-all duration-300" style={{ width: `${((step - 1) / 3) * 100}%` }} />
@@ -574,8 +570,8 @@ export function TaxCalculator() {
                       step === item.s 
                         ? "bg-[#7C4DFF] text-white border-[#7C4DFF] scale-110" 
                         : step > item.s 
-                          ? "bg-[#7C4DFF]/10 text-[#7C4DFF] border-[#7C4DFF]/20" 
-                          : "bg-white text-surface-400 border-surface-200"
+                          ? "bg-[#7C4DFF]/10 dark:bg-[#7C4DFF]/20 text-[#7C4DFF] border-[#7C4DFF]/20" 
+                          : "bg-white dark:bg-surface-800 text-surface-400 border-surface-300 dark:border-surface-700"
                     )}>
                       {item.s}
                     </div>
@@ -592,23 +588,23 @@ export function TaxCalculator() {
               
               {/* STEP 1: Income Details */}
               {step === 1 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
                     <h3 className="text-base font-black text-[#7C4DFF] flex items-center gap-2">
                       <Receipt size={18} /> 1. Income Configuration
                     </h3>
-                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Define your global tax bracket status and income categories</p>
+                    <p className="text-xs text-surface-700 dark:text-surface-400 font-semibold mt-0.5">Define your global tax bracket status and income categories</p>
                   </div>
 
                   {/* Financial Year Selector & Category Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2 relative">
-                      <label className="text-xs font-black text-surface-500 uppercase tracking-widest">Assessment Year</label>
+                      <label className="text-xs font-black text-surface-700 dark:text-surface-400 uppercase tracking-widest">Assessment Year</label>
                       <button 
                         onClick={() => setIsYearDropdownOpen(!isYearDropdownOpen)}
-                        className="w-full flex items-center justify-between p-3.5 bg-surface-100 border border-surface-200 rounded-xl hover:border-surface-350 transition-all cursor-pointer shadow-sm text-xs font-bold"
+                        className="w-full flex items-center justify-between p-3.5 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl hover:border-surface-400 dark:hover:border-surface-500 transition-all cursor-pointer shadow-sm text-xs font-bold"
                       >
-                        <div className="flex items-center gap-2 text-surface-800">
+                        <div className="flex items-center gap-2 text-surface-800 dark:text-surface-100">
                           <Calendar size={15} className="text-surface-450" />
                           <span>FY {selectedYear}</span>
                         </div>
@@ -617,7 +613,7 @@ export function TaxCalculator() {
 
                       <AnimatePresence>
                         {isYearDropdownOpen && (
-                          <div className="absolute left-0 right-0 mt-1 bg-surface-100 border border-surface-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-surface-100">
+                          <div className="absolute left-0 right-0 mt-1 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-surface-200 dark:divide-surface-700">
                             {YEARS.map((y) => (
                               <button 
                                 key={y.value}
@@ -626,8 +622,8 @@ export function TaxCalculator() {
                                   setIsYearDropdownOpen(false);
                                 }}
                                 className={cn(
-                                  "w-full text-left px-4 py-2.5 hover:bg-surface-50 text-xs font-bold block",
-                                  selectedYear === y.value ? "bg-[#7C4DFF]/5 text-[#7C4DFF]" : ""
+                                  "w-full text-left px-4 py-2.5 hover:bg-surface-50 dark:bg-surface-800 dark:hover:bg-surface-700 text-xs font-bold block",
+                                  selectedYear === y.value ? "bg-[#7C4DFF]/5 dark:bg-[#7C4DFF]/15 text-[#7C4DFF]" : ""
                                 )}
                               >
                                 {y.label} <span className="text-[10px] font-medium text-surface-400">{y.desc}</span>
@@ -639,12 +635,12 @@ export function TaxCalculator() {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-black text-surface-500 uppercase tracking-widest">Taxpayer Status</label>
+                      <label className="text-xs font-black text-surface-700 dark:text-surface-400 uppercase tracking-widest">Taxpayer Status</label>
                       <div className="relative">
                         <select 
                           value={statusValue} 
                           onChange={(e) => setStatusValue(e.target.value)}
-                          className="w-full p-3.5 bg-surface-100 text-surface-900 border border-surface-200 rounded-xl hover:border-surface-350 transition-all cursor-pointer shadow-sm text-xs font-bold outline-none appearance-none pr-8"
+                          className="w-full p-3.5 bg-white dark:bg-surface-800 text-surface-900 dark:text-white dark:text-white border border-surface-300 dark:border-surface-600 rounded-xl hover:border-surface-400 dark:hover:border-surface-500 transition-all cursor-pointer shadow-sm text-xs font-bold outline-none appearance-none pr-8"
                         >
                           {(COUNTRY_STATUSES[selectedCountryId] || []).map((st) => (
                             <option key={st.value} value={st.value}>
@@ -659,7 +655,7 @@ export function TaxCalculator() {
 
                   {/* Active Income Source Tabs (Slick UI) */}
                   <div className="space-y-2.5">
-                    <label className="text-xs font-black text-surface-500 uppercase tracking-widest">Primary Source Highlight</label>
+                    <label className="text-xs font-black text-surface-700 dark:text-surface-400 uppercase tracking-widest">Primary Source Highlight</label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {[
                         { type: 'salary', label: 'Salary', icon: Briefcase },
@@ -676,8 +672,8 @@ export function TaxCalculator() {
                             className={cn(
                               "p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all cursor-pointer",
                               incomeType === tab.type 
-                                ? "border-[#7C4DFF] bg-[#7C4DFF]/5 text-[#7C4DFF] shadow-sm font-black scale-[1.01]" 
-                                : "border-surface-200 bg-white hover:bg-surface-50 text-surface-600"
+                                ? "border-[#7C4DFF] bg-[#7C4DFF]/5 dark:bg-[#7C4DFF]/15 text-[#7C4DFF] shadow-sm font-black scale-[1.01]" 
+                                : "border-surface-300 dark:border-surface-700 bg-white hover:bg-surface-50 dark:bg-surface-800 dark:hover:bg-surface-700 text-surface-700 dark:text-surface-300"
                             )}
                           >
                             <Icon size={16} />
@@ -691,68 +687,68 @@ export function TaxCalculator() {
                   {/* Input Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-surface-700">
+                      <label className="text-xs font-bold text-surface-800 dark:text-surface-200">
                         {incomeType === 'salary' ? 'Annual Gross Salary' : 
                          incomeType === 'business' ? 'Annual Business Income' : 
                          incomeType === 'rental' ? 'Annual Rental Income' : 'Annual Main Income'} ({countryConfig.code})
                       </label>
                       <div className="relative group">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800 transition-colors group-focus-within:text-[#7C4DFF]">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800 dark:text-surface-100 transition-colors group-focus-within:text-[#7C4DFF]">
                           {countryConfig.symbol}
                         </span>
                         <input 
                           type="number" 
                           value={grossSalary} 
                           onChange={(e) => setGrossSalary(e.target.value)}
-                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          className="w-full pl-9 pr-4 py-3 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl text-sm font-bold text-surface-900 dark:text-white focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
                           placeholder="e.g. 720,000"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-surface-700">Other Secondary Income ({countryConfig.code})</label>
+                      <label className="text-xs font-bold text-surface-800 dark:text-surface-200">Other Secondary Income ({countryConfig.code})</label>
                       <div className="relative group">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800 dark:text-surface-100">
                           {countryConfig.symbol}
                         </span>
                         <input 
                           type="number" 
                           value={otherIncome} 
                           onChange={(e) => setOtherIncome(e.target.value)}
-                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          className="w-full pl-9 pr-4 py-3 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl text-sm font-bold text-surface-900 dark:text-white focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
                           placeholder="0"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-surface-700">House Property / Rent ({countryConfig.code})</label>
+                      <label className="text-xs font-bold text-surface-800 dark:text-surface-200">House Property / Rent ({countryConfig.code})</label>
                       <div className="relative group">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800 dark:text-surface-100">
                           {countryConfig.symbol}
                         </span>
                         <input 
                           type="number" 
                           value={houseIncome} 
                           onChange={(e) => setHouseIncome(e.target.value)}
-                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          className="w-full pl-9 pr-4 py-3 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl text-sm font-bold text-surface-900 dark:text-white focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
                           placeholder="0"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-surface-700">Source Tax Deducted / AIT / TDS ({countryConfig.code})</label>
+                      <label className="text-xs font-bold text-surface-800 dark:text-surface-200">Source Tax Deducted / AIT / TDS ({countryConfig.code})</label>
                       <div className="relative group">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-surface-800 dark:text-surface-100">
                           {countryConfig.symbol}
                         </span>
                         <input 
                           type="number" 
                           value={sourceTax} 
                           onChange={(e) => setSourceTax(e.target.value)}
-                          className="w-full pl-9 pr-4 py-3 bg-surface-50 border border-surface-200 rounded-xl text-sm font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
+                          className="w-full pl-9 pr-4 py-3 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-xl text-sm font-bold text-surface-900 dark:text-white focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/10 outline-none transition-all placeholder:font-normal placeholder:text-surface-400 shadow-sm"
                           placeholder="0"
                         />
                       </div>
@@ -761,10 +757,10 @@ export function TaxCalculator() {
 
                   {/* Summary Micro Bar Info */}
                   {calculations.totalGross > 0 && (
-                    <div className="bg-[#7C4DFF]/5 border border-[#7C4DFF]/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div className="bg-[#7C4DFF]/5 dark:bg-[#7C4DFF]/15 border border-[#7C4DFF]/10 rounded-2xl p-4 flex items-center justify-between gap-3">
                       <div>
                         <span className="text-[10px] font-black uppercase tracking-widest text-[#7C4DFF]">Consolidated Base</span>
-                        <p className="text-sm font-bold text-surface-800">Total Gross Computed: <span className="text-[#7C4DFF] font-black">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</span></p>
+                        <p className="text-sm font-bold text-surface-800 dark:text-surface-100">Total Gross Computed: <span className="text-[#7C4DFF] font-black">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</span></p>
                       </div>
                       <Sparkles size={20} className="text-[#7C4DFF] shrink-0" />
                     </div>
@@ -784,22 +780,22 @@ export function TaxCalculator() {
 
               {/* STEP 2: Deductions & Allowable Investment */}
               {step === 2 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
                     <h3 className="text-base font-black text-[#7C4DFF] flex items-center gap-2">
                       <Percent size={18} /> 2. Tax Deductions & Investments
                     </h3>
-                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Record rebates & savings to optimize tax liabilities</p>
+                    <p className="text-xs text-surface-700 dark:text-surface-400 font-semibold mt-0.5">Record rebates & savings to optimize tax liabilities</p>
                   </div>
 
                   {selectedCountryId !== 'BD' ? (
-                    <div className="bg-surface-50 border border-surface-200 rounded-2xl p-6 text-center space-y-3">
+                    <div className="bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-2xl p-6 text-center space-y-3">
                       <div className="w-12 h-12 bg-[#7C4DFF]/15 text-[#7C4DFF] rounded-full flex items-center justify-center mx-auto">
                         <Info size={22} />
                       </div>
                       <div className="max-w-md mx-auto space-y-1">
-                        <h4 className="text-sm font-bold text-surface-900">Standard Deduction Applied</h4>
-                        <p className="text-xs text-surface-500 leading-relaxed">
+                        <h4 className="text-sm font-bold text-surface-900 dark:text-white">Standard Deduction Applied</h4>
+                        <p className="text-xs text-surface-700 dark:text-surface-400 leading-relaxed">
                           For {countryConfig.name}, standard deductions of <span className="font-extrabold text-[#7C4DFF]">{countryConfig.symbol}{calculations.standardDeduction.toLocaleString()}</span> are automatically applied as per local statutes. Individual investment sliders are specific to Bangladesh (Section 6).
                         </p>
                       </div>
@@ -841,8 +837,8 @@ export function TaxCalculator() {
 
                   {/* Summary Badge for investments */}
                   {selectedCountryId === 'BD' && calculations.actualInvestment > 0 && (
-                    <div className="bg-[#10B981]/5 border border-[#10B981]/15 rounded-xl p-4 flex justify-between items-center text-xs">
-                      <span className="font-bold text-surface-600">Total Eligible Investment:</span>
+                    <div className="bg-[#10B981]/5 dark:bg-[#10B981]/10 border border-[#10B981]/15 dark:border-[#10B981]/30 rounded-xl p-4 flex justify-between items-center text-xs">
+                      <span className="font-bold text-surface-700 dark:text-surface-300">Total Eligible Investment:</span>
                       <span className="font-black text-success text-sm">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</span>
                     </div>
                   )}
@@ -851,7 +847,7 @@ export function TaxCalculator() {
                   <div className="flex justify-between pt-3">
                     <button 
                       onClick={() => setStep(1)}
-                      className="px-5 py-3.5 bg-surface-100 hover:bg-surface-200 text-surface-700 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+                      className="px-5 py-3.5 bg-surface-100 hover:bg-surface-200 dark:bg-surface-800 dark:hover:bg-surface-700 text-surface-800 dark:text-surface-200 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                     >
                       Back
                     </button>
@@ -867,12 +863,12 @@ export function TaxCalculator() {
 
               {/* STEP 3: Tax Result Dashboard */}
               {step === 3 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
                     <h3 className="text-base font-black text-success flex items-center gap-2">
                       <ShieldCheck size={18} /> 3. Tax Result Analysis
                     </h3>
-                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Analysis and net tax liabilities after relief parameters</p>
+                    <p className="text-xs text-surface-700 dark:text-surface-400 font-semibold mt-0.5">Analysis and net tax liabilities after relief parameters</p>
                   </div>
 
                   {/* Big Green Outcome Card */}
@@ -896,18 +892,18 @@ export function TaxCalculator() {
                   </div>
 
                   {/* Micro Summary Panel */}
-                  <div className="grid grid-cols-3 gap-3 bg-surface-50 border border-surface-200 rounded-2xl p-4 text-center">
+                  <div className="grid grid-cols-3 gap-3 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-2xl p-4 text-center">
                     <div className="space-y-1">
                       <span className="text-[9px] font-black uppercase tracking-widest text-surface-450">Gross Base</span>
-                      <p className="text-xs font-black text-surface-800">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</p>
+                      <p className="text-xs font-black text-surface-800 dark:text-surface-100">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</p>
                     </div>
-                    <div className="space-y-1 border-x border-surface-200">
+                    <div className="space-y-1 border-x border-surface-300 dark:border-surface-700">
                       <span className="text-[9px] font-black uppercase tracking-widest text-surface-450">Investments</span>
-                      <p className="text-xs font-black text-surface-800">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</p>
+                      <p className="text-xs font-black text-surface-800 dark:text-surface-100">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</p>
                     </div>
                     <div className="space-y-1">
                       <span className="text-[9px] font-black uppercase tracking-widest text-surface-450">Taxable Net</span>
-                      <p className="text-xs font-black text-surface-800">{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</p>
+                      <p className="text-xs font-black text-surface-800 dark:text-surface-100">{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</p>
                     </div>
                   </div>
 
@@ -925,21 +921,21 @@ export function TaxCalculator() {
                   </div>
 
                   {/* Standard details */}
-                  <div className="bg-surface-50 border border-surface-200 rounded-2xl p-4 space-y-2.5 text-xs text-surface-600 font-bold">
+                  <div className="bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-2xl p-4 space-y-2.5 text-xs text-surface-700 dark:text-surface-300 font-bold">
                     <div className="flex justify-between">
                       <span>Base Income Tax:</span>
-                      <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.netTaxPayable.toLocaleString()}</span>
+                      <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.netTaxPayable.toLocaleString()}</span>
                     </div>
                     {calculations.surcharge > 0 && (
                       <div className="flex justify-between">
                         <span>Surcharge (High Income Wealth):</span>
-                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.surcharge.toLocaleString()}</span>
+                        <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.surcharge.toLocaleString()}</span>
                       </div>
                     )}
                     {calculations.cess > 0 && (
                       <div className="flex justify-between">
                         <span>Health & Education Cess (4%):</span>
-                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.cess.toLocaleString()}</span>
+                        <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.cess.toLocaleString()}</span>
                       </div>
                     )}
                     {parseFloat(sourceTax) > 0 && (
@@ -954,7 +950,7 @@ export function TaxCalculator() {
                   <div className="flex justify-between pt-3">
                     <button 
                       onClick={() => setStep(2)}
-                      className="px-5 py-3.5 bg-surface-100 hover:bg-surface-200 text-surface-700 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
+                      className="px-5 py-3.5 bg-surface-100 hover:bg-surface-200 dark:bg-surface-800 dark:hover:bg-surface-700 text-surface-800 dark:text-surface-200 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer"
                     >
                       Back
                     </button>
@@ -970,33 +966,33 @@ export function TaxCalculator() {
 
               {/* STEP 4: Full Report Summary & Comparative Matrix */}
               {step === 4 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
                     <h3 className="text-base font-black text-[#7C4DFF] flex items-center gap-2">
                       <FileText size={18} /> 4. Consolidated Summary Report
                     </h3>
-                    <p className="text-xs text-surface-500 font-semibold mt-0.5">Download, export, and benchmark with global indicators</p>
+                    <p className="text-xs text-surface-700 dark:text-surface-400 font-semibold mt-0.5">Download, export, and benchmark with global indicators</p>
                   </div>
 
                   {/* Breakdown Table */}
-                  <div className="space-y-3 bg-surface-100 border border-surface-200 p-5 rounded-2xl shadow-sm">
-                    <h4 className="text-xs font-black text-surface-500 uppercase tracking-widest">Tax Ledger Details</h4>
+                  <div className="space-y-3 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 p-5 rounded-2xl shadow-sm">
+                    <h4 className="text-xs font-black text-surface-700 dark:text-surface-400 uppercase tracking-widest">Tax Ledger Details</h4>
                     
-                    <div className="space-y-2.5 text-xs text-surface-650 font-bold divide-y divide-surface-100">
+                    <div className="space-y-2.5 text-xs text-surface-700 dark:text-surface-300 font-bold divide-y divide-surface-200 dark:divide-surface-700">
                       <div className="flex justify-between items-center py-2">
                         <span>Gross Salary Base</span>
-                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.salary.toLocaleString()}</span>
+                        <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.salary.toLocaleString()}</span>
                       </div>
                       {calculations.other > 0 && (
                         <div className="flex justify-between items-center py-2">
                           <span>Secondary Income</span>
-                          <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.other.toLocaleString()}</span>
+                          <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.other.toLocaleString()}</span>
                         </div>
                       )}
                       {calculations.house > 0 && (
                         <div className="flex justify-between items-center py-2">
                           <span>Rental Income Assets</span>
-                          <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.house.toLocaleString()}</span>
+                          <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.house.toLocaleString()}</span>
                         </div>
                       )}
                       {calculations.exemptedIncome > 0 && (
@@ -1011,21 +1007,21 @@ export function TaxCalculator() {
                           <span>- {countryConfig.symbol}{calculations.standardDeduction.toLocaleString()}</span>
                         </div>
                       )}
-                      <div className="flex justify-between items-center py-2 font-black text-surface-800">
+                      <div className="flex justify-between items-center py-2 font-black text-surface-800 dark:text-surface-100">
                         <span>Net Taxable Income</span>
                         <span>{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between items-center py-2">
                         <span>Income Tax Slab Base</span>
-                        <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.netTaxPayable.toLocaleString()}</span>
+                        <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.netTaxPayable.toLocaleString()}</span>
                       </div>
                       {calculations.cess > 0 && (
                         <div className="flex justify-between items-center py-2">
                           <span>Statutory Surcharges & Cess</span>
-                          <span className="text-surface-900 font-black">{countryConfig.symbol}{calculations.cess.toLocaleString()}</span>
+                          <span className="text-surface-900 dark:text-white font-black">{countryConfig.symbol}{calculations.cess.toLocaleString()}</span>
                         </div>
                       )}
-                      <div className="flex justify-between items-center py-2.5 text-sm font-black text-success border-t-2 border-dashed border-surface-200">
+                      <div className="flex justify-between items-center py-2.5 text-sm font-black text-success border-t-2 border-dashed border-surface-300 dark:border-surface-700">
                         <span>Net Final Tax Payable</span>
                         <span>{countryConfig.symbol}{calculations.finalTaxWithReturn.toLocaleString()}</span>
                       </div>
@@ -1033,9 +1029,9 @@ export function TaxCalculator() {
                   </div>
 
                   {/* Interactive Comparative Matrix (Recharts) */}
-                  <div className="space-y-3 bg-surface-100 border border-surface-200 p-5 rounded-2xl shadow-sm">
+                  <div className="space-y-3 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 p-5 rounded-2xl shadow-sm">
                     <div className="flex justify-between items-center">
-                      <h4 className="text-xs font-black text-surface-500 uppercase tracking-widest">Global Comparison Chart</h4>
+                      <h4 className="text-xs font-black text-surface-700 dark:text-surface-400 uppercase tracking-widest">Global Comparison Chart</h4>
                       <span className="text-[9.5px] font-black text-success bg-success/10 px-2 py-0.5 rounded uppercase">Compliant Index</span>
                     </div>
                     <p className="text-[11px] text-surface-450 font-semibold -mt-1.5">How your income gets taxed comparatively across countries (Equivalent currency values):</p>
@@ -1072,8 +1068,8 @@ export function TaxCalculator() {
                           className={cn(
                             "p-2 rounded-lg border transition-all cursor-pointer",
                             selectedCountryId === item.id 
-                              ? "border-[#7C4DFF] bg-[#7C4DFF]/5 text-[#7C4DFF]" 
-                              : "border-surface-150 bg-white hover:bg-surface-50 text-surface-500"
+                              ? "border-[#7C4DFF] bg-[#7C4DFF]/5 dark:bg-[#7C4DFF]/15 text-[#7C4DFF]" 
+                              : "border-surface-200 dark:border-surface-700 bg-white hover:bg-surface-50 dark:bg-surface-800 dark:hover:bg-surface-700 text-surface-700 dark:text-surface-400"
                           )}
                         >
                           <span className="block text-[10px] font-black">{item.code}</span>
@@ -1087,7 +1083,7 @@ export function TaxCalculator() {
                   <div className="flex flex-col sm:flex-row gap-3 pt-2">
                     <button 
                       onClick={() => showMockActionToast("PDF Statement Downloaded Successfully!")}
-                      className="flex-1 py-3.5 bg-surface-100 border border-surface-200 hover:border-[#7C4DFF] text-[#7C4DFF] rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
+                      className="flex-1 py-3.5 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 hover:border-[#7C4DFF] text-[#7C4DFF] rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
                     >
                       <FileText size={15} /> Save Report Statement
                     </button>
@@ -1107,11 +1103,11 @@ export function TaxCalculator() {
         </div>
 
         {/* Right Side: Quick floating estimate summary + Reminders Manager */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="lg:col-span-4 space-y-4">
           
           {/* Floating Live Indicator Widget (Always Visible on desktop, extremely helpful!) */}
-          <div className="bg-surface-100 p-5 rounded-2xl border border-surface-200 shadow-sm space-y-4">
-            <h3 className="text-xs font-black text-surface-500 uppercase tracking-widest flex items-center gap-2">
+          <div className="bg-surface-100 dark:bg-surface-800 p-5 rounded-2xl border border-surface-300 dark:border-surface-700 shadow-sm space-y-4">
+            <h3 className="text-xs font-black text-surface-700 dark:text-surface-400 uppercase tracking-widest flex items-center gap-2">
               <Calculator size={15} className="text-[#7C4DFF]" /> Live Assessment
             </h3>
 
@@ -1123,36 +1119,36 @@ export function TaxCalculator() {
                 </p>
               </div>
 
-              <div className="space-y-2.5 text-[11px] font-bold text-surface-600 divide-y divide-surface-100">
+              <div className="space-y-2.5 text-[11px] font-bold text-surface-700 dark:text-surface-300 divide-y divide-surface-200 dark:divide-surface-700">
                 <div className="flex justify-between py-1.5">
                   <span>Gross Income:</span>
-                  <span className="text-surface-850">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</span>
+                  <span className="text-surface-900 dark:text-surface-100">{countryConfig.symbol}{calculations.totalGross.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span>Standard Deduction/Exempt:</span>
-                  <span className="text-surface-850">{countryConfig.symbol}{(calculations.exemptedIncome + calculations.standardDeduction).toLocaleString()}</span>
+                  <span className="text-surface-900 dark:text-surface-100">{countryConfig.symbol}{(calculations.exemptedIncome + calculations.standardDeduction).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span>Eligible Deductions:</span>
-                  <span className="text-surface-850">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</span>
+                  <span className="text-surface-900 dark:text-surface-100">{countryConfig.symbol}{calculations.actualInvestment.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between py-1.5">
                   <span>Taxable income Base:</span>
-                  <span className="text-surface-850">{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</span>
+                  <span className="text-surface-900 dark:text-surface-100">{countryConfig.symbol}{calculations.taxableIncome.toLocaleString()}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Tax Reminders Manager Panel (Interactive dashboard widget) */}
-          <div className="bg-surface-100 p-5 rounded-2xl border border-surface-200 shadow-sm space-y-4">
+          <div className="bg-surface-100 dark:bg-surface-800 p-5 rounded-2xl border border-surface-300 dark:border-surface-700 shadow-sm space-y-4">
             <div className="flex justify-between items-center">
-              <h3 className="text-xs font-black text-surface-500 uppercase tracking-widest flex items-center gap-2">
+              <h3 className="text-xs font-black text-surface-700 dark:text-surface-400 uppercase tracking-widest flex items-center gap-2">
                 <Clock size={15} className="text-[#7C4DFF]" /> Deadlines & Reminders
               </h3>
               <button 
                 onClick={() => setIsReminderModalOpen(true)}
-                className="p-1 text-[#7C4DFF] hover:bg-[#7C4DFF]/5 rounded-lg transition-all text-[10px] font-black uppercase flex items-center gap-1 cursor-pointer"
+                className="p-1 text-[#7C4DFF] hover:bg-[#7C4DFF]/5 dark:bg-[#7C4DFF]/15 rounded-lg transition-all text-[10px] font-black uppercase flex items-center gap-1 cursor-pointer"
               >
                 <Plus size={12} strokeWidth={3} /> Add New
               </button>
@@ -1162,14 +1158,14 @@ export function TaxCalculator() {
             <div className="space-y-2 max-h-[220px] overflow-y-auto scrollbar-hide pr-1">
               {!taxReminders || taxReminders.length === 0 ? (
                 <div className="text-center py-6 text-surface-400 space-y-1.5">
-                  <Calendar size={24} strokeWidth={1.5} className="mx-auto opacity-40 text-surface-500" />
+                  <Calendar size={24} strokeWidth={1.5} className="mx-auto opacity-40 text-surface-700 dark:text-surface-400" />
                   <p className="text-[10px] font-bold">No active reminders configured</p>
                 </div>
               ) : (
                 taxReminders.map((r) => (
-                  <div key={r.id} className="p-2.5 bg-surface-50 rounded-xl border border-surface-150 flex items-center justify-between gap-3 text-xs">
+                  <div key={r.id} className="p-2.5 bg-surface-50 dark:bg-surface-900 rounded-xl border border-surface-200 dark:border-surface-700 flex items-center justify-between gap-3 text-xs">
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="font-bold text-surface-900 truncate leading-none">{r.title}</p>
+                      <p className="font-bold text-surface-900 dark:text-white truncate leading-none">{r.title}</p>
                       <p className="text-[9px] font-bold text-surface-400">
                         Due: {new Date(r.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                       </p>
@@ -1177,7 +1173,7 @@ export function TaxCalculator() {
 
                     <div className="flex items-center gap-2 shrink-0">
                       {r.amount !== undefined && (
-                        <span className="font-extrabold text-[10px] tabular-nums text-surface-800">
+                        <span className="font-extrabold text-[10px] tabular-nums text-surface-800 dark:text-surface-100">
                           {countryConfig.symbol}{r.amount.toLocaleString()}
                         </span>
                       )}
@@ -1200,8 +1196,8 @@ export function TaxCalculator() {
           </div>
 
           {/* Informational Guidelines card */}
-          <div className="bg-surface-100/50 p-4 rounded-2xl border border-surface-200/80 space-y-2 text-[10px] text-surface-450 leading-relaxed font-semibold">
-            <div className="flex items-center gap-1.5 text-surface-650 font-black">
+          <div className="bg-surface-100 dark:bg-surface-800/50 p-4 rounded-2xl border border-surface-300 dark:border-surface-700/80 space-y-2 text-[10px] text-surface-450 leading-relaxed font-semibold">
+            <div className="flex items-center gap-1.5 text-surface-700 dark:text-surface-300 font-black">
               <Info size={12} className="text-[#7C4DFF]" />
               <span>Assessment Disclaimer</span>
             </div>
@@ -1229,12 +1225,12 @@ export function TaxCalculator() {
                initial={{ opacity: 0, scale: 0.95, y: 10 }}
                animate={{ opacity: 1, scale: 1, y: 0 }}
                exit={{ opacity: 0, scale: 0.95, y: 10 }}
-               className="relative bg-surface-100 w-full max-w-sm rounded-2xl shadow-xl border border-surface-200 overflow-hidden"
+               className="relative bg-surface-100 dark:bg-surface-800 w-full max-w-sm rounded-2xl shadow-xl border border-surface-300 dark:border-surface-700 overflow-hidden"
              >
                 <div className="p-5 space-y-4">
                    <div className="flex justify-between items-center">
-                     <h3 className="text-base font-bold text-surface-900">Add Tax Reminder</h3>
-                     <button onClick={() => setIsReminderModalOpen(false)} className="p-1 hover:bg-surface-100 rounded-full cursor-pointer text-surface-500">
+                     <h3 className="text-base font-bold text-surface-900 dark:text-white">Add Tax Reminder</h3>
+                     <button onClick={() => setIsReminderModalOpen(false)} className="p-1 hover:bg-surface-100 dark:bg-surface-800 dark:hover:bg-surface-700 rounded-full cursor-pointer text-surface-700 dark:text-surface-400">
                        <X size={18} />
                      </button>
                    </div>
@@ -1245,16 +1241,16 @@ export function TaxCalculator() {
                       setIsReminderModalOpen(false);
                    }} className="space-y-4">
                       <div className="space-y-1.5">
-                         <label className="text-xs font-bold text-surface-700">Reminder Title</label>
-                         <input required type="text" value={newReminder.title} onChange={e => setNewReminder({...newReminder, title: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-200 border border-surface-200 rounded-xl text-sm text-surface-900 outline-none" placeholder="e.g. Q1 Tax Installment" />
+                         <label className="text-xs font-bold text-surface-800 dark:text-surface-200">Reminder Title</label>
+                         <input required type="text" value={newReminder.title} onChange={e => setNewReminder({...newReminder, title: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-900 border border-surface-300 dark:border-surface-700 rounded-xl text-sm text-surface-900 dark:text-white outline-none" placeholder="e.g. Q1 Tax Installment" />
                       </div>
                       <div className="space-y-1.5">
-                         <label className="text-xs font-bold text-surface-700">Due Date</label>
-                         <input required type="date" value={newReminder.dueDate} onChange={e => setNewReminder({...newReminder, dueDate: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-200 border border-surface-200 rounded-xl text-sm text-surface-900 outline-none" />
+                         <label className="text-xs font-bold text-surface-800 dark:text-surface-200">Due Date</label>
+                         <input required type="date" value={newReminder.dueDate} onChange={e => setNewReminder({...newReminder, dueDate: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-900 border border-surface-300 dark:border-surface-700 rounded-xl text-sm text-surface-900 dark:text-white outline-none" />
                       </div>
                       <div className="space-y-1.5">
-                         <label className="text-xs font-bold text-surface-700">Amount (Optional)</label>
-                         <input type="number" value={newReminder.amount} onChange={e => setNewReminder({...newReminder, amount: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-200 border border-surface-200 rounded-xl text-sm text-surface-900 outline-none" placeholder="0" />
+                         <label className="text-xs font-bold text-surface-800 dark:text-surface-200">Amount (Optional)</label>
+                         <input type="number" value={newReminder.amount} onChange={e => setNewReminder({...newReminder, amount: e.target.value})} className="w-full px-3 py-2 bg-surface-50 dark:bg-surface-900 border border-surface-300 dark:border-surface-700 rounded-xl text-sm text-surface-900 dark:text-white outline-none" placeholder="0" />
                       </div>
                       <button type="submit" className="w-full py-3 bg-[#7C4DFF] text-white rounded-xl text-sm font-bold mt-2 hover:bg-[#651FFF]">Save Reminder</button>
                    </form>
@@ -1315,19 +1311,19 @@ function InvestmentInput({
       return { icon: ShieldCheck, color: "text-rose-600", progressBg: "bg-rose-500", badgeBg: "bg-rose-500/10", hoverBorder: "hover:border-rose-500/35" };
     }
     if (l.includes("dps") || l.includes("pension")) {
-      return { icon: Clock, color: "text-indigo-600", progressBg: "bg-indigo-500", badgeBg: "bg-[#7C4DFF]/10", hoverBorder: "hover:border-[#7C4DFF]/35" };
+      return { icon: Clock, color: "text-indigo-600", progressBg: "bg-indigo-500", badgeBg: "bg-[#7C4DFF]/10 dark:bg-[#7C4DFF]/20", hoverBorder: "hover:border-[#7C4DFF]/35" };
     }
     if (l.includes("share") || l.includes("market") || l.includes("stock")) {
       return { icon: Sparkles, color: "text-purple-600", progressBg: "bg-purple-500", badgeBg: "bg-purple-500/10", hoverBorder: "hover:border-purple-500/35" };
     }
-    return { icon: Calculator, color: "text-surface-600", progressBg: "bg-primary", badgeBg: "bg-surface-200/50", hoverBorder: "hover:border-primary/30" };
+    return { icon: Calculator, color: "text-surface-700 dark:text-surface-300", progressBg: "bg-primary", badgeBg: "bg-surface-200/50", hoverBorder: "hover:border-primary/30" };
   }, [label]);
 
   const IconComponent = config.icon;
 
   return (
     <div className={cn(
-      "space-y-3 p-4 bg-surface-100 border border-surface-200 rounded-2xl group transition-all shrink-0 shadow-sm",
+      "space-y-3 p-4 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-2xl group transition-all shrink-0 shadow-sm",
       config.hoverBorder
     )}>
        <div className="flex justify-between items-center px-0.5">
@@ -1336,11 +1332,11 @@ function InvestmentInput({
                 <IconComponent size={13} className="shrink-0" />
              </div>
              <div className="space-y-0.5 min-w-0">
-                <label className="text-[10px] font-black text-surface-800 uppercase tracking-wide truncate block">{label}</label>
+                <label className="text-[10px] font-black text-surface-800 dark:text-surface-100 uppercase tracking-wide truncate block">{label}</label>
                 {cap && <p className="text-[8px] font-bold text-danger uppercase tracking-tight leading-none">{cap}</p>}
              </div>
           </div>
-          <span className="text-xs font-black text-surface-900 truncate shrink-0 tabular-nums">
+          <span className="text-xs font-black text-surface-900 dark:text-white truncate shrink-0 tabular-nums">
             {symbol}{numericValue.toLocaleString()}
           </span>
        </div>
@@ -1348,7 +1344,7 @@ function InvestmentInput({
        <div className="space-y-3">
          {/* Percentage micro-slider */}
          <div className="space-y-1">
-            <div className="relative h-1.5 bg-surface-100 rounded-full overflow-hidden">
+            <div className="relative h-1.5 bg-surface-100 dark:bg-surface-800 rounded-full overflow-hidden">
                <motion.div 
                  initial={{ width: 0 }}
                  animate={{ width: `${Math.min(100, (numericValue / sliderMax) * 100)}%` }}
@@ -1386,7 +1382,7 @@ function InvestmentInput({
               value={value}
               onChange={(e) => onChange(e.target.value)}
               placeholder="Enter manual amount..."
-              className="w-full pl-6 pr-4 py-1.5 bg-surface-50 border border-surface-200 rounded-lg text-xs font-bold text-surface-900 focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/5 transition-all outline-none placeholder:text-surface-400"
+              className="w-full pl-6 pr-4 py-1.5 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 rounded-lg text-xs font-bold text-surface-900 dark:text-white focus:border-[#7C4DFF] focus:ring-4 focus:ring-[#7C4DFF]/5 transition-all outline-none placeholder:text-surface-400"
             />
          </div>
 
@@ -1395,7 +1391,7 @@ function InvestmentInput({
            <button 
              type="button"
              onClick={() => onChange('')} 
-             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-400 bg-surface-100 hover:bg-danger/10 hover:text-danger rounded transition-all cursor-pointer select-none"
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-400 bg-surface-100 dark:bg-surface-800 hover:bg-danger/10 hover:text-danger rounded transition-all cursor-pointer select-none"
            >
              Clear
            </button>
@@ -1405,7 +1401,7 @@ function InvestmentInput({
                const val = numericValue + 10000;
                onChange((max ? Math.min(max, val) : val).toString());
              }} 
-             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 bg-surface-100 hover:bg-[#7C4DFF]/10 hover:text-[#7C4DFF] rounded transition-all cursor-pointer select-none"
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-700 dark:text-surface-300 bg-surface-100 dark:bg-surface-800 hover:bg-[#7C4DFF]/10 dark:bg-[#7C4DFF]/20 hover:text-[#7C4DFF] rounded transition-all cursor-pointer select-none"
            >
              +10K
            </button>
@@ -1415,7 +1411,7 @@ function InvestmentInput({
                const val = numericValue + 50000;
                onChange((max ? Math.min(max, val) : val).toString());
              }} 
-             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-600 bg-surface-100 hover:bg-[#7C4DFF]/10 hover:text-[#7C4DFF] rounded transition-all cursor-pointer select-none"
+             className="px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-surface-700 dark:text-surface-300 bg-surface-100 dark:bg-surface-800 hover:bg-[#7C4DFF]/10 dark:bg-[#7C4DFF]/20 hover:text-[#7C4DFF] rounded transition-all cursor-pointer select-none"
            >
              +50K
            </button>
@@ -1427,7 +1423,7 @@ function InvestmentInput({
                  "px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider rounded transition-all cursor-pointer select-none",
                  numericValue >= max 
                    ? "bg-success/20 text-success font-black" 
-                   : "bg-[#7C4DFF]/10 text-[#7C4DFF] hover:bg-[#7C4DFF] hover:text-white"
+                   : "bg-[#7C4DFF]/10 dark:bg-[#7C4DFF]/20 text-[#7C4DFF] hover:bg-[#7C4DFF] hover:text-white"
                )}
              >
                Max Cap
