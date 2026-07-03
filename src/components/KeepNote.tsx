@@ -623,6 +623,9 @@ export function KeepNote() {
         return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
       });
     });
+    
+    // Close form immediately for optimistic UI
+    resetNoteCreator();
 
     if (!user || settings?.firebaseSyncDisabled) {
       // Offline Local persistent storage
@@ -640,7 +643,6 @@ export function KeepNote() {
         console.error("Failed to save local note:", err);
       }
       addToast?.('Note saved successfully', 'success');
-      resetNoteCreator();
       return true;
     }
 
@@ -648,7 +650,6 @@ export function KeepNote() {
     try {
       await setDoc(doc(db, path, noteId), cleanUndefined(newNote));
       addToast?.('Note saved successfully', 'success');
-      resetNoteCreator();
     } catch (e) {
       handleLocalFirestoreError(e, OperationType.CREATE, `${path}/${noteId}`);
     }
@@ -939,6 +940,7 @@ export function KeepNote() {
 
   // Modal Note Submit Flow
   const handleModalSave = async () => {
+    setIsCreateModalOpen(false); // Close immediately
     const success = await handleSaveNote({
       title,
       content,
@@ -949,10 +951,7 @@ export function KeepNote() {
       imageUrl,
       reminder
     });
-    if (success) {
-      setIsCreateModalOpen(false);
-      resetNoteCreator();
-    }
+    
   };
 
   // Filters and queries
@@ -2103,7 +2102,7 @@ export function KeepNote() {
                         if (!hasText && !hasTodos && !hasImage) {
                           return;
                         }
-                        await updateExistingNote(editingNote);
+                        updateExistingNote(editingNote); // Fire and forget
                         setEditingNote(null);
                       }}
                       className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs shadow-md shadow-blue-600/20 active:scale-[0.96] transition-all cursor-pointer"

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
-import { formatCurrency, cn } from '../lib/utils';
+import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
 import { motion } from 'motion/react';
 import { Target, Calendar, Plus, MoreHorizontal, TrendingUp, Wallet, Landmark, GraduationCap, Home, Car, CreditCard, Receipt, Briefcase, PlusCircle, Trash2, Pencil } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -256,6 +256,7 @@ function GoalCard({ goal, currency, onContribute, onDelete, onEdit }: any) {
 }
 
 function GoalModal({ onClose, onSave, onDelete, goal }: any) {
+  const { settings } = useApp();
   const [formData, setFormData] = useState({
     name: goal ? goal.name : '',
     target: goal ? goal.target.toString() : '',
@@ -271,7 +272,7 @@ function GoalModal({ onClose, onSave, onDelete, goal }: any) {
       <motion.div 
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="bg-surface-100 rounded-3xl p-8 w-full max-w-lg shadow-xl border border-surface-300"
+        className="bg-white dark:bg-surface-900 rounded-[24px] p-5 sm:p-6 w-full max-w-lg shadow-2xl border border-surface-200 dark:border-surface-800 max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between mb-8">
           <div className="space-y-1">
@@ -294,20 +295,37 @@ function GoalModal({ onClose, onSave, onDelete, goal }: any) {
           });
           onClose();
         }} className="space-y-6">
-          <div className="p-1 bg-surface-200 rounded-xl flex gap-1 border border-surface-300">
-             {['savings', 'debt', 'sinking'].map(t => (
-               <button
-                 key={t}
-                 type="button"
-                 onClick={() => setFormData({...formData, type: t as any})}
-                 className={cn(
-                   "flex-1 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all",
-                   formData.type === t ? "bg-surface-100 text-surface-900 shadow-sm" : "text-surface-500 hover:text-surface-900"
-                 )}
-               >
-                 {t}
-               </button>
-             ))}
+          <div className="flex p-1 bg-surface-100 dark:bg-surface-800 rounded-[14px] border border-surface-200 dark:border-surface-700/50 w-full shrink-0">
+             {['savings', 'debt', 'sinking'].map(t => {
+               let colorClasses = "";
+               if (t === 'savings') {
+                 colorClasses = formData.type === 'savings' 
+                   ? "bg-[#087b50] text-white shadow-sm" 
+                   : "bg-[#e5f5ef] dark:bg-[#087b50]/20 text-[#087b50] dark:text-[#20c997] hover:bg-[#d1efe4] dark:hover:bg-[#087b50]/40";
+               } else if (t === 'debt') {
+                 colorClasses = formData.type === 'debt' 
+                   ? "bg-[#931539] text-white shadow-sm" 
+                   : "bg-[#fbe8ec] dark:bg-[#931539]/20 text-[#931539] dark:text-[#ff4d79] hover:bg-[#f6d1da] dark:hover:bg-[#931539]/40";
+               } else if (t === 'sinking') {
+                 colorClasses = formData.type === 'sinking' 
+                   ? "bg-[#d97706] text-white shadow-sm" 
+                   : "bg-[#fef3c7] dark:bg-[#d97706]/20 text-[#d97706] dark:text-[#fbbf24] hover:bg-[#fde68a] dark:hover:bg-[#d97706]/40";
+               }
+
+               return (
+                 <button
+                   key={t}
+                   type="button"
+                   onClick={() => setFormData({...formData, type: t as any})}
+                   className={cn(
+                     "flex-1 px-2 sm:px-4 py-2.5 rounded-[10px] text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5",
+                     colorClasses
+                   )}
+                 >
+                   {t}
+                 </button>
+               );
+             })}
           </div>
 
           <div className="space-y-4">
@@ -322,11 +340,11 @@ function GoalModal({ onClose, onSave, onDelete, goal }: any) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Current Progress</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-bold">$</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-medium pointer-events-none">{getCurrencySymbol(settings.currency)}</span>
                   <input 
                     required
                     type="number"
@@ -340,7 +358,7 @@ function GoalModal({ onClose, onSave, onDelete, goal }: any) {
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Target Amount</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-bold">$</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-medium pointer-events-none">{getCurrencySymbol(settings.currency)}</span>
                   <input 
                     required
                     type="number"
@@ -365,7 +383,7 @@ function GoalModal({ onClose, onSave, onDelete, goal }: any) {
             </div>
 
             {formData.type === 'debt' && (
-              <div className="grid grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Interest Rate (%)</label>
                   <input 

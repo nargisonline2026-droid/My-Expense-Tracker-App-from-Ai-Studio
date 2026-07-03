@@ -3,7 +3,7 @@ import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  Settings as SettingsIcon, 
+  Settings as SettingsIcon, Menu, Palette, Bell, ChevronRight, ChevronLeft, 
   Users, 
   Globe, 
   Moon, 
@@ -38,6 +38,9 @@ import { ConfirmModal } from './ConfirmModal';
 import { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } from '../constants';
 
 export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
+  const [settingsView, setSettingsView] = useState<'main' | 'legacy'>('main');
+  const [showCurrencyModal, setShowCurrencyModal] = useState(false);
+  const [showAppearanceModal, setShowAppearanceModal] = useState(false);
   const { 
     settings, 
     updateSettings, 
@@ -469,8 +472,231 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
     return { txCount, subCount };
   };
 
+
+  if (settingsView === 'main') {
+    return (
+      <div className="max-w-md mx-auto pb-12 font-sans select-none animate-fade-in">
+        {/* Header */}
+        <div className="flex items-center justify-between pt-4 px-4 mb-6">
+          <button className="w-10 h-10 flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-300 hover:bg-surface-200 transition-colors">
+            <Menu size={18} />
+          </button>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Profile</h2>
+          <button onClick={onTriggerExit} className="w-10 h-10 flex items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950/30 text-rose-500 hover:bg-rose-100 transition-colors cursor-pointer">
+            <LogOut size={16} className="ml-0.5" />
+          </button>
+        </div>
+
+        {/* Profile Info */}
+        <div className="flex flex-col items-center px-4">
+          <div className="w-24 h-24 rounded-full overflow-hidden mb-3 border-[3px] border-surface-100 dark:border-surface-800 shadow-sm">
+             <img src={user?.photoURL || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'} alt="Profile" className="w-full h-full object-cover" />
+          </div>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{user?.displayName || 'Garcia Rakkuy'}</h3>
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">{user?.email || 'garciarakkuy233@gmail.com'}</p>
+        </div>
+
+        {/* Premium Banner */}
+        <div className="mx-4 mt-6 rounded-2xl bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-500 p-4 flex items-center justify-between text-white shadow-lg shadow-blue-500/25">
+           <div className="flex items-center gap-3.5">
+             <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-md">
+               <div className="w-6 h-6 border-[1.5px] border-white rounded-md flex items-center justify-center">
+                 <span className="text-[12px]">👑</span>
+               </div>
+             </div>
+             <div>
+               <div className="flex items-center gap-2">
+                 <h4 className="font-bold text-sm tracking-tight">Premium Budget</h4>
+                 <span className="px-1.5 py-0.5 bg-white text-blue-600 text-[10px] font-black rounded uppercase tracking-widest leading-none">PRO</span>
+               </div>
+               <p className="text-xs text-blue-100 font-medium mt-0.5">Unlimited tracking & insights</p>
+             </div>
+           </div>
+           <ChevronRight className="w-5 h-5 text-white/70" />
+        </div>
+
+        {/* Account Setting */}
+        <div className="space-y-3 px-4 pt-6">
+           <h3 className="font-bold text-[14px] text-slate-900 dark:text-white pl-2">Account Setting</h3>
+           <div className="bg-white dark:bg-surface-900 rounded-3xl shadow-sm border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col">
+             
+             <button onClick={() => setSettingsView('legacy')} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+               <div className="flex items-center gap-3.5">
+                 <div className="text-slate-700 dark:text-slate-300">
+                   <UserCheck size={22} strokeWidth={2} />
+                 </div>
+                 <div>
+                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Edit Profile</p>
+                   <p className="text-[12px] text-slate-500">Theme, Layout & Apa Hayo</p>
+                 </div>
+               </div>
+               <ChevronRight size={18} className="text-slate-400" />
+             </button>
+
+             <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
+
+             <button className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+               <div className="flex items-center gap-3.5">
+                 <div className="text-slate-700 dark:text-slate-300">
+                   <Bell size={22} strokeWidth={2} />
+                 </div>
+                 <div>
+                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Notifications</p>
+                   <p className="text-[12px] text-slate-500">Push Application & Email Alert</p>
+                 </div>
+               </div>
+               <div className="flex items-center gap-3">
+                 <div className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center text-[11px] font-bold">2</div>
+                 <ChevronRight size={18} className="text-slate-400" />
+               </div>
+             </button>
+           </div>
+        </div>
+
+        {/* App Setting */}
+        <div className="space-y-3 px-4 pt-6">
+           <h3 className="font-bold text-[14px] text-slate-900 dark:text-white pl-2">App Setting</h3>
+           <div className="bg-white dark:bg-surface-900 rounded-3xl shadow-sm border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col">
+             
+             <button onClick={() => setShowAppearanceModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+               <div className="flex items-center gap-3.5">
+                 <div className="text-slate-700 dark:text-slate-300">
+                   <Palette size={22} strokeWidth={2} />
+                 </div>
+                 <div>
+                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Appearance</p>
+                   <p className="text-[12px] text-slate-500">Theme, Layout & Apa Hayo</p>
+                 </div>
+               </div>
+               <ChevronRight size={18} className="text-slate-400" />
+             </button>
+
+             <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
+
+             <button onClick={() => setShowCurrencyModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+               <div className="flex items-center gap-3.5">
+                 <div className="text-slate-700 dark:text-slate-300">
+                   <Globe size={22} strokeWidth={2} />
+                 </div>
+                 <div>
+                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Currency & Language</p>
+                   <p className="text-[12px] text-slate-500">{(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).code} - English</p>
+                 </div>
+               </div>
+               <ChevronRight size={18} className="text-slate-400" />
+             </button>
+           </div>
+        </div>
+        
+        <div className="px-4 pt-8">
+           <button onClick={() => setSettingsView('legacy')} className="w-full py-4 rounded-2xl bg-slate-100 dark:bg-surface-800 text-slate-600 dark:text-slate-300 font-bold text-sm hover:bg-slate-200 dark:hover:bg-surface-700 transition-colors">
+              Advanced Workspace Settings
+           </button>
+        </div>
+
+        {/* Currency Modal */}
+        <AnimatePresence>
+          {showCurrencyModal && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+              <motion.div 
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col max-h-[85vh]"
+              >
+                <div className="p-4 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between sticky top-0 bg-white dark:bg-surface-900 z-10">
+                  <h3 className="font-bold text-lg text-slate-900 dark:text-white">Select Currency</h3>
+                  <button onClick={() => setShowCurrencyModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-2 overflow-y-auto custom-scrollbar flex-1">
+                  {Object.values(CURRENCY_DATA)
+                    .sort((a, b) => a.code.localeCompare(b.code))
+                    .map(curr => (
+                      <button
+                        key={curr.code}
+                        onClick={() => {
+                          updateSettings({ currency: curr.code });
+                          setShowCurrencyModal(false);
+                        }}
+                        className={`w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors ${settings.currency === curr.code ? 'bg-primary/5 dark:bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-300'}`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
+                            {curr.symbol}
+                          </span>
+                          <span className="font-bold text-sm">{curr.code}</span>
+                        </div>
+                        {settings.currency === curr.code && <Check size={18} />}
+                      </button>
+                    ))}
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Appearance Modal */}
+        <AnimatePresence>
+          {showAppearanceModal && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+              <motion.div 
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col"
+              >
+                <div className="p-4 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between">
+                  <h3 className="font-bold text-lg text-slate-900 dark:text-white">Appearance</h3>
+                  <button onClick={() => setShowAppearanceModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-4 space-y-4">
+                  <p className="text-sm font-bold text-slate-500">Theme Preference</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      onClick={() => {
+                        updateSettings({ theme: 'light' });
+                        document.documentElement.classList.remove('dark');
+                      }}
+                      className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${settings.theme === 'light' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-200 dark:border-surface-700 text-slate-600 dark:text-slate-400 hover:border-primary/50'}`}
+                    >
+                      <Sun size={24} />
+                      <span className="font-bold text-sm">Light</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        updateSettings({ theme: 'dark' });
+                        document.documentElement.classList.add('dark');
+                      }}
+                      className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${settings.theme === 'dark' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 dark:border-surface-700 text-slate-600 dark:text-slate-400 hover:border-primary/50'}`}
+                    >
+                      <Moon size={24} />
+                      <span className="font-bold text-sm">Dark</span>
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+      </div>
+    );
+  }
+
   return (
     <div id="settings-view" className="max-w-5xl mx-auto space-y-6 pb-12 font-sans select-none animate-fade-in text-surface-700 dark:text-surface-600">
+      <div className="flex items-center gap-3 pt-2 pb-4">
+        <button onClick={() => setSettingsView('main')} className="px-4 py-2 bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-surface-700 rounded-xl text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer">
+          <ChevronLeft size={16} />
+          Back to Profile
+        </button>
+      </div>
       {/* Title Header with Modern Accent */}
       <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-surface-200/60 dark:border-surface-205/30 pb-4 gap-4">
         <div className="space-y-1 text-left">

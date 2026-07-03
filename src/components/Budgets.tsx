@@ -7,7 +7,24 @@ import { Category } from '../types';
 
 export function Budgets() {
   const { transactions, categories, settings, updateCategory } = useApp();
-  const [viewMode, setViewMode] = useState<'monthly' | 'annual'>('monthly');
+  const [filterYear, setFilterYear] = useState<string>(new Date().getFullYear().toString());
+  const [filterMonthOnly, setFilterMonthOnly] = useState<string>(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`);
+
+  const monthsList = [
+    { value: 'all', label: 'All Months' },
+    { value: '01', label: 'Jan' },
+    { value: '02', label: 'Feb' },
+    { value: '03', label: 'Mar' },
+    { value: '04', label: 'Apr' },
+    { value: '05', label: 'May' },
+    { value: '06', label: 'Jun' },
+    { value: '07', label: 'Jul' },
+    { value: '08', label: 'Aug' },
+    { value: '09', label: 'Sep' },
+    { value: '10', label: 'Oct' },
+    { value: '11', label: 'Nov' },
+    { value: '12', label: 'Dec' },
+  ];
   const [showAll, setShowAll] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -25,14 +42,17 @@ export function Budgets() {
     .map(cat => {
       const spent = transactions
         .filter(t => {
-          const isCorrectDate = viewMode === 'monthly' 
-            ? t.date.startsWith(currentMonthStr) 
-            : t.date.startsWith(currentYearStr);
+          let isCorrectDate = false;
+          if (filterYear === 'all') {
+            isCorrectDate = filterMonthOnly === 'all' || t.date.startsWith(filterMonthOnly);
+          } else {
+            isCorrectDate = (t.date.startsWith(filterYear)) && (filterMonthOnly === 'all' || t.date.slice(5, 7) === filterMonthOnly);
+          }
           return isCorrectDate && t.category === cat.name && t.type === 'expense';
         })
         .reduce((sum, t) => sum + t.amount, 0);
       
-      const budget = viewMode === 'monthly' ? cat.budget : cat.budget * 12;
+      const budget = filterMonthOnly === 'all' ? cat.budget * 12 : cat.budget;
       const progress = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
       
       return { ...cat, spent, budget, progress };
@@ -76,9 +96,52 @@ export function Budgets() {
         <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-slate-100">
            <div className="flex items-center justify-between mb-6">
               <h3 className="font-bold text-slate-900 text-sm">Budgets Summary</h3>
-              <div className="flex bg-slate-50 border border-slate-100 rounded-full px-3 py-1.5 text-[10px] font-bold text-slate-500 items-center gap-1.5">
-                 <span>{viewMode === 'monthly' ? new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : currentYearStr}</span>
-                 <ChevronDown size={12} className="text-slate-400" />
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <select 
+                    className="appearance-none bg-slate-50 border border-slate-100 rounded-full pl-3 pr-7 py-1.5 text-[10px] font-bold text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
+                    value={filterMonthOnly}
+                    onChange={(e) => setFilterMonthOnly(e.target.value)}
+                  >
+                    {filterYear === 'all' ? (
+                      <>
+                        <option value="all">All Months</option>
+                        {Array.from(new Set(transactions.map(t => t.date.slice(0, 7)))).sort((a, b) => b.localeCompare(a)).map(ym => {
+                          const dateObj = new Date(ym + "-15");
+                          return <option key={ym} value={ym}>{dateObj.toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</option>;
+                        })}
+                      </>
+                    ) : (
+                      monthsList.map(m => (
+                        <option key={m.value} value={m.value}>
+                          {m.value === 'all' ? m.label : `${m.label} '${filterYear.slice(-2)}`}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                </div>
+                
+                <div className="relative">
+                  <select 
+                    className="appearance-none bg-slate-50 border border-slate-100 rounded-full pl-3 pr-7 py-1.5 text-[10px] font-bold text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
+                    value={filterYear}
+                    onChange={(e) => {
+                      setFilterYear(e.target.value);
+                      setFilterMonthOnly('all');
+                    }}
+                  >
+                    <option value={currentYearStr}>Year {currentYearStr}</option>
+                    <option value="all">All Years</option>
+                    {Array.from(new Set(transactions.map(t => t.date.slice(0, 4))))
+                      .filter(y => y !== currentYearStr && !isNaN(Number(y)))
+                      .sort((a, b) => b.localeCompare(a))
+                      .map(y => (
+                        <option key={y} value={y}>Year {y}</option>
+                      ))}
+                  </select>
+                  <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                </div>
               </div>
            </div>
 
@@ -114,7 +177,7 @@ export function Budgets() {
              </div>
              <div>
                 <p className="font-bold text-surface-900 dark:text-surface-100 text-xl tracking-tight">No Budgets Defined</p>
-                <p className="text-sm text-surface-500 max-w-sm mx-auto mt-1 font-medium">Configure category spending limits to track and optimize your financial flow.</p>
+                <p className="text-sm text-surface-500 max-w-sm mx-auto mt-1 font-medium">Add budget limits to track and optimize your financial flow.</p>
              </div>
           </div>
         ) : (
@@ -157,7 +220,20 @@ export function Budgets() {
               </div>
 
               {/* Right Side: Remaining */}
-              <div className="flex flex-col items-end text-right shrink-0">
+              <div className="flex flex-col items-end text-right shrink-0 relative group-hover:pr-6 transition-all duration-300">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if(window.confirm('Are you sure you want to remove this budget limit?')) {
+                      updateCategory(cat.id, { budget: 0 });
+                    }
+                  }}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-rose-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 transition-all p-1.5 hover:bg-rose-50 rounded-lg hidden sm:flex items-center justify-center -mr-2"
+                  title="Remove Budget Limit"
+                >
+                  <X size={14} strokeWidth={2.5} />
+                </button>
                 {cat.budget > 0 && cat.spent > cat.budget ? (
                   <>
                      <p className="text-[13px] font-bold text-rose-500 tabular-nums">
@@ -202,9 +278,12 @@ export function Budgets() {
           const selectedCategoryObj = categories.find(c => c.id === targetCategoryId);
           const selectedCategorySpent = selectedCategoryObj ? transactions
             .filter(t => {
-              const isCorrectDate = viewMode === 'monthly' 
-                ? t.date.startsWith(currentMonthStr) 
-                : t.date.startsWith(currentYearStr);
+              let isCorrectDate = false;
+                if (filterYear === 'all') {
+                  isCorrectDate = filterMonthOnly === 'all' || t.date.startsWith(filterMonthOnly);
+                } else {
+                  isCorrectDate = (t.date.startsWith(filterYear)) && (filterMonthOnly === 'all' || t.date.slice(5, 7) === filterMonthOnly);
+                }
               return isCorrectDate && t.category === selectedCategoryObj.name && t.type === 'expense';
             })
             .reduce((sum, t) => sum + t.amount, 0) : 0;
@@ -237,7 +316,7 @@ export function Budgets() {
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/60 font-sans">
                   <div>
                     <h3 className="font-extrabold text-lg text-black dark:text-white tracking-tight leading-none">
-                      Configure Limits
+                      Add Budgets Limits
                     </h3>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-semibold">
                       Set monthly limits for your categories
@@ -306,14 +385,16 @@ export function Budgets() {
                                     setIsSelectOpen(false);
                                   }}
                                   className={cn(
-                                    "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm transition-all cursor-pointer border select-none group",
+                                    "w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left text-sm transition-all cursor-pointer border select-none group shadow-sm hover:shadow-md",
                                     isSelected 
-                                      ? "bg-primary/10 border-primary/20" 
-                                      : "border-transparent hover:bg-surface-50 dark:hover:bg-surface-700/50 hover:border-surface-200 dark:hover:border-surface-600"
+                                      ? "bg-blue-50/50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800/40 ring-1 ring-blue-500/20" 
+                                      : "bg-white dark:bg-surface-800 border-surface-200 dark:border-surface-700 hover:border-blue-300 dark:hover:border-blue-700"
                                   )}
                                 >
                                   <div className="flex items-center gap-3">
-                                    <span className="w-3.5 h-3.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: c.color }} />
+                                    <span className="w-6 h-6 rounded-full shrink-0 shadow-inner flex items-center justify-center text-white text-[10px] font-black uppercase" style={{ backgroundColor: c.color, background: `linear-gradient(135deg, ${c.color}, ${c.color}dd)` }}>
+                                      {c.name.charAt(0)}
+                                    </span>
                                     <span className={cn("font-bold", isSelected ? "text-primary dark:text-primary-400" : "text-surface-700 dark:text-surface-200 group-hover:text-surface-900 dark:group-hover:text-white")}>{c.name}</span>
                                     {c.isEssential && (
                                       <span className="text-[9px] font-extrabold uppercase tracking-widest bg-surface-100 dark:bg-surface-700 text-surface-500 dark:text-surface-400 px-1.5 py-0.5 rounded-md leading-none shadow-sm">Fixed</span>
