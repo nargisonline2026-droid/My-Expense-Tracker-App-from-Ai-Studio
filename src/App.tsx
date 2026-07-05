@@ -324,7 +324,9 @@ export default function App() {
                   >
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-extrabold tracking-tight text-white leading-none">
-                        {user?.displayName || user?.email?.split('@')[0] || 'Member Profile'}
+                        {settings?.firstName || settings?.lastName
+                          ? `${settings.firstName || ''} ${settings.lastName || ''}`.trim()
+                          : (user?.displayName || user?.email?.split('@')[0] || 'Member Profile')}
                       </h3>
                       <span className="text-[9px] font-black bg-blue-500/25 border border-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded-md leading-none">
                         PRO
@@ -835,7 +837,11 @@ export default function App() {
                   referrerPolicy="no-referrer"
                 />
                 <div className="flex-1 min-w-0">
-                  <p id="user-name-display" className="text-sm font-bold text-surface-900 truncate">{user.displayName || 'User'}</p>
+                  <p id="user-name-display" className="text-sm font-bold text-surface-900 truncate">
+                    {settings?.firstName || settings?.lastName
+                      ? `${settings.firstName || ''} ${settings.lastName || ''}`.trim()
+                      : (user.displayName || 'User')}
+                  </p>
                   <p id="sync-status" className={cn(
                     "text-[8px] font-bold uppercase tracking-wider",
                     settings.firebaseSyncDisabled ? "text-warning" : "text-success"
@@ -862,7 +868,7 @@ export default function App() {
                    referrerPolicy="no-referrer"
                  />
                  <div className="absolute left-full ml-4 px-3 py-1.5 bg-surface-900 text-surface-50 text-[10px] font-semibold rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50 shadow-xl whitespace-nowrap translate-x-2 group-hover:translate-x-0">
-                  {user.displayName || 'Profile'}
+                  {settings?.firstName || settings?.lastName ? `${settings.firstName || ''} ${settings.lastName || ''}`.trim() : (user.displayName || 'Profile')}
                 </div>
                </div>
             )
@@ -925,7 +931,7 @@ export default function App() {
                  <div className="text-right hidden md:block">
                    <p id="greeting-label" className="text-[9px] font-black text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Hello,</p>
                    <p id="user-display-name" className="text-xs font-black text-surface-900 leading-none truncate max-w-[100px]">
-                     {user.displayName || user.email?.split('@')[0] || 'User'}
+                     {settings?.firstName || settings?.lastName ? `${settings.firstName || ''} ${settings.lastName || ''}`.trim() : (user.displayName || user.email?.split('@')[0] || 'User')}
                    </p>
                  </div>
                  <div className="relative">

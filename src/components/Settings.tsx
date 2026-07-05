@@ -33,7 +33,9 @@ import {
   Download,
   Upload,
   HardDrive,
-  FileText
+  FileText,
+  Search,
+  Languages
 } from 'lucide-react';
 import { StorageService } from '../services/storageService';
 import { HouseholdMember } from '../types';
@@ -45,6 +47,9 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const [settingsView, setSettingsView] = useState<'main' | 'legacy'>('main');
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [showAppearanceModal, setShowAppearanceModal] = useState(false);
+  const [showNotificationsModal, setShowNotificationsModal] = useState(false);
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
+  const [currencyModalSearchQuery, setCurrencyModalSearchQuery] = useState('');
   const { 
     settings, 
     updateSettings, 
@@ -93,6 +98,59 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const [showGoogleDriveModal, setShowGoogleDriveModal] = useState(false);
   const [showSDCardModal, setShowSDCardModal] = useState(false);
   const [showExportsModal, setShowExportsModal] = useState(false);
+
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    firstName: '',
+    lastName: ''
+  });
+
+  const openEditProfile = () => {
+    const defaultFirstName = settings.firstName || (user?.displayName ? user.displayName.split(' ')[0] : 'Garcia');
+    const defaultLastName = settings.lastName || (user?.displayName ? user.displayName.split(' ').slice(1).join(' ') : 'Rakkuy');
+    setProfileForm({
+      firstName: defaultFirstName,
+      lastName: defaultLastName
+    });
+    setShowEditProfileModal(true);
+  };
+
+  const handleSaveProfile = async () => {
+    const trimmedFirst = profileForm.firstName.trim();
+    const trimmedLast = profileForm.lastName.trim();
+
+    if (!trimmedFirst) {
+      addToast?.('First name is required', 'error');
+      return;
+    }
+
+    try {
+      const fullName = `${trimmedFirst} ${trimmedLast}`.trim();
+      await updateSettings({
+        firstName: trimmedFirst,
+        lastName: trimmedLast,
+        displayName: fullName
+      });
+
+      try {
+        const { auth } = await import('../lib/firebase');
+        if (auth.currentUser) {
+          const { updateProfile } = await import('firebase/auth');
+          await updateProfile(auth.currentUser, {
+            displayName: fullName
+          });
+        }
+      } catch (authErr) {
+        console.warn("Auth update profile skipped or failed:", authErr);
+      }
+
+      addToast?.('Profile updated successfully!', 'success');
+      setShowEditProfileModal(false);
+    } catch (err: any) {
+      console.error("Error saving profile details:", err);
+      addToast?.('Failed to save profile changes.', 'error');
+    }
+  };
 
   // SD Card Offline snapshots
   const [sdCardBackups, setSdCardBackups] = useState<any[]>(() => {
@@ -800,7 +858,11 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
           <div className="w-24 h-24 rounded-full overflow-hidden mb-3 border-[3px] border-surface-100 dark:border-surface-800 shadow-sm">
              <img src={user?.photoURL || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'} alt="Profile" className="w-full h-full object-cover" />
           </div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{user?.displayName || 'Garcia Rakkuy'}</h3>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+            {settings.firstName || settings.lastName
+              ? `${settings.firstName || ''} ${settings.lastName || ''}`.trim()
+              : (user?.displayName || settings.displayName || 'Garcia Rakkuy')}
+          </h3>
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">{user?.email || 'garciarakkuy233@gmail.com'}</p>
         </div>
 
@@ -811,14 +873,14 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
            <h3 className="font-bold text-[14px] text-slate-900 dark:text-white pl-2">Account Setting</h3>
            <div className="bg-white dark:bg-surface-900 rounded-3xl shadow-sm border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col">
              
-             <button onClick={() => setSettingsView('legacy')} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+             <button onClick={openEditProfile} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
                <div className="flex items-center gap-3.5">
                  <div className="text-slate-700 dark:text-slate-300">
                    <UserCheck size={22} strokeWidth={2} />
                  </div>
                  <div>
                    <p className="font-bold text-[15px] text-slate-900 dark:text-white">Edit Profile</p>
-                   <p className="text-[12px] text-slate-500">Theme, Layout & Apa Hayo</p>
+                   <p className="text-[12px] text-slate-500">Edit First Name, Last Name & View Email</p>
                  </div>
                </div>
                <ChevronRight size={18} className="text-slate-400" />
@@ -826,7 +888,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
 
              <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
 
-             <button className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+             <button onClick={() => setShowNotificationsModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
                <div className="flex items-center gap-3.5">
                  <div className="text-slate-700 dark:text-slate-300">
                    <Bell size={22} strokeWidth={2} />
@@ -864,14 +926,31 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
 
              <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
 
-             <button onClick={() => setShowCurrencyModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+             <button onClick={() => { setCurrencyModalSearchQuery(''); setShowCurrencyModal(true); }} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
                <div className="flex items-center gap-3.5">
                  <div className="text-slate-700 dark:text-slate-300">
                    <Globe size={22} strokeWidth={2} />
                  </div>
                  <div>
-                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Currency & Language</p>
-                   <p className="text-[12px] text-slate-500">{(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).code} - English</p>
+                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Currency</p>
+                   <p className="text-[12px] text-slate-500">
+                     {(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).code} - {(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).name} ({(CURRENCY_DATA[settings.currency || 'USD'] || CURRENCY_DATA['USD']).symbol})
+                   </p>
+                 </div>
+               </div>
+               <ChevronRight size={18} className="text-slate-400" />
+             </button>
+
+             <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
+
+             <button onClick={() => setShowLanguageModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+               <div className="flex items-center gap-3.5">
+                 <div className="text-slate-700 dark:text-slate-300">
+                   <Languages size={22} strokeWidth={2} />
+                 </div>
+                 <div>
+                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Language</p>
+                   <p className="text-[12px] text-slate-500">English (Default)</p>
                  </div>
                </div>
                <ChevronRight size={18} className="text-slate-400" />
@@ -998,8 +1077,24 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                     <X size={16} />
                   </button>
                 </div>
+                <div className="px-4 py-2 border-b border-slate-100 dark:border-surface-800 bg-slate-50/50 dark:bg-surface-900/50">
+                  <div className="relative">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                    <input
+                      type="text"
+                      placeholder="Search currency code, name, country..."
+                      value={currencyModalSearchQuery}
+                      onChange={(e) => setCurrencyModalSearchQuery(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2 bg-white dark:bg-surface-800 border border-slate-200 dark:border-surface-800 rounded-xl text-xs font-bold placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
                 <div className="p-2 overflow-y-auto custom-scrollbar flex-1">
                   {Object.values(CURRENCY_DATA)
+                    .filter(curr => 
+                      curr.code.toLowerCase().includes(currencyModalSearchQuery.toLowerCase()) ||
+                      curr.name.toLowerCase().includes(currencyModalSearchQuery.toLowerCase())
+                    )
                     .sort((a, b) => a.code.localeCompare(b.code))
                     .map(curr => (
                       <button
@@ -1011,10 +1106,16 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                         className={`w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors ${settings.currency === curr.code ? 'bg-primary/5 dark:bg-primary/10 text-primary' : 'text-slate-700 dark:text-slate-300'}`}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
-                            {curr.symbol}
+                          <span className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-surface-850 flex items-center justify-center text-lg shadow-sm">
+                            {curr.flag}
                           </span>
-                          <span className="font-bold text-sm">{curr.code}</span>
+                          <div className="text-left">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-extrabold text-xs text-slate-900 dark:text-white uppercase tracking-wider font-mono">{curr.code}</span>
+                              <span className="text-[11px] font-extrabold text-primary">({curr.symbol})</span>
+                            </div>
+                            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-tight mt-0.5">{curr.name}</p>
+                          </div>
                         </div>
                         {settings.currency === curr.code && <Check size={18} />}
                       </button>
@@ -1536,6 +1637,269 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                     >
                       <Moon size={24} />
                       <span className="font-bold text-sm">Dark</span>
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Notifications Modal */}
+        <AnimatePresence>
+          {showNotificationsModal && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+              <motion.div 
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col max-h-[85vh]"
+              >
+                <div className="p-4 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between sticky top-0 bg-white dark:bg-surface-900 z-10">
+                  <div className="flex items-center gap-2">
+                    <Bell size={20} className="text-primary" />
+                    <h3 className="font-bold text-lg text-slate-900 dark:text-white">Notifications</h3>
+                  </div>
+                  <button onClick={() => setShowNotificationsModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 hover:bg-slate-200 transition-colors">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-5 overflow-y-auto custom-scrollbar space-y-5 text-left font-sans">
+                  
+                  {/* Push Notifications Toggle */}
+                  <div className="flex items-center justify-between p-1.5">
+                    <div className="space-y-0.5 max-w-[80%]">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white">Push Notifications</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Receive instant push alerts for transactions, updates, and recurring bills</p>
+                    </div>
+                    <button 
+                      onClick={() => updateSettings({ pushNotificationsEnabled: !settings.pushNotificationsEnabled })}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.pushNotificationsEnabled ? 'bg-primary' : 'bg-slate-200 dark:bg-surface-800'}`}
+                    >
+                      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.pushNotificationsEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+
+                  <div className="h-[1px] bg-slate-100 dark:bg-surface-800" />
+
+                  {/* Budget Exceeded Alerts Toggle */}
+                  <div className="flex items-center justify-between p-1.5">
+                    <div className="space-y-0.5 max-w-[80%]">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white">Budget Overrun Alerts</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Notify when expenses exceed 80% or 100% of defined target category limits</p>
+                    </div>
+                    <button 
+                      onClick={() => updateSettings({ budgetAlertsEnabled: !settings.budgetAlertsEnabled })}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.budgetAlertsEnabled ? 'bg-primary' : 'bg-slate-200 dark:bg-surface-800'}`}
+                    >
+                      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.budgetAlertsEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+
+                  <div className="h-[1px] bg-slate-100 dark:bg-surface-800" />
+
+                  {/* Email Alerts Toggle */}
+                  <div className="flex items-center justify-between p-1.5">
+                    <div className="space-y-0.5 max-w-[80%]">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white">Email Digest & Summaries</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Receive weekly PDF statements, analytical digests, and CSV transaction reports</p>
+                    </div>
+                    <button 
+                      onClick={() => updateSettings({ emailAlertsEnabled: !settings.emailAlertsEnabled })}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.emailAlertsEnabled ? 'bg-primary' : 'bg-slate-200 dark:bg-surface-800'}`}
+                    >
+                      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.emailAlertsEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+
+                  <div className="h-[1px] bg-slate-100 dark:bg-surface-800" />
+
+                  {/* Daily Entry Reminder Toggle */}
+                  <div className="flex items-center justify-between p-1.5">
+                    <div className="space-y-0.5 max-w-[80%]">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white">Daily Ledger Reminders</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">Send an active reminder at 8:00 PM local time to enter today's pending bills</p>
+                    </div>
+                    <button 
+                      onClick={() => updateSettings({ dailyRemindersEnabled: !settings.dailyRemindersEnabled })}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.dailyRemindersEnabled ? 'bg-primary' : 'bg-slate-200 dark:bg-surface-800'}`}
+                    >
+                      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.dailyRemindersEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+
+                  <div className="pt-4 flex gap-3">
+                    <button
+                      onClick={() => {
+                        addToast?.('Notification preferences saved!', 'success');
+                        setShowNotificationsModal(false);
+                      }}
+                      className="flex-1 py-3 bg-primary hover:bg-opacity-90 text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5"
+                    >
+                      <CheckCircle2 size={14} />
+                      <span>Apply Preferences</span>
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Language Modal */}
+        <AnimatePresence>
+          {showLanguageModal && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+              <motion.div 
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col max-h-[85vh]"
+              >
+                <div className="p-4 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between sticky top-0 bg-white dark:bg-surface-900 z-10">
+                  <div className="flex items-center gap-2">
+                    <Languages size={20} className="text-primary" />
+                    <h3 className="font-bold text-lg text-slate-900 dark:text-white">Select Language</h3>
+                  </div>
+                  <button onClick={() => setShowLanguageModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 hover:bg-slate-200 transition-colors">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-3 overflow-y-auto custom-scrollbar flex-1 space-y-1.5">
+                  <button
+                    onClick={() => {
+                      addToast?.('Language updated to English', 'success');
+                      setShowLanguageModal(false);
+                    }}
+                    className="w-full flex items-center justify-between p-3.5 rounded-xl bg-primary/5 dark:bg-primary/10 text-primary border border-primary/20 transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
+                        🇺🇸
+                      </span>
+                      <div className="text-left">
+                        <p className="font-bold text-sm text-slate-900 dark:text-white">English (Default)</p>
+                        <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">System baseline language interface</p>
+                      </div>
+                    </div>
+                    <Check size={18} className="text-primary" />
+                  </button>
+
+                  <button
+                    disabled
+                    className="w-full flex items-center justify-between p-3.5 rounded-xl text-slate-400 dark:text-slate-500 transition-colors opacity-65 cursor-not-allowed"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
+                        🇪🇸
+                      </span>
+                      <div className="text-left">
+                        <p className="font-bold text-sm">Español</p>
+                        <p className="text-[10px] font-medium">Coming soon in next minor update</p>
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    disabled
+                    className="w-full flex items-center justify-between p-3.5 rounded-xl text-slate-400 dark:text-slate-500 transition-colors opacity-65 cursor-not-allowed"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
+                        🇫🇷
+                      </span>
+                      <div className="text-left">
+                        <p className="font-bold text-sm">Français</p>
+                        <p className="text-[10px] font-medium">Coming soon in next minor update</p>
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    disabled
+                    className="w-full flex items-center justify-between p-3.5 rounded-xl text-slate-400 dark:text-slate-500 transition-colors opacity-65 cursor-not-allowed"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
+                        🇩🇪
+                      </span>
+                      <div className="text-left">
+                        <p className="font-bold text-sm">Deutsch</p>
+                        <p className="text-[10px] font-medium">Coming soon in next minor update</p>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Edit Profile Modal */}
+        <AnimatePresence>
+          {showEditProfileModal && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+              <motion.div 
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col"
+              >
+                <div className="p-4 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between">
+                  <h3 className="font-bold text-lg text-slate-900 dark:text-white">Edit Profile</h3>
+                  <button onClick={() => setShowEditProfileModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 hover:bg-slate-200 transition-colors">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-5 space-y-4 text-left font-sans">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">First Name</label>
+                    <input
+                      type="text"
+                      value={profileForm.firstName}
+                      onChange={(e) => setProfileForm({ ...profileForm, firstName: e.target.value })}
+                      placeholder="Enter your first name"
+                      className="w-full px-3 py-2.5 bg-slate-50 dark:bg-surface-800 border border-slate-200 dark:border-surface-800 rounded-xl text-xs font-bold placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider font-mono">Last Name</label>
+                    <input
+                      type="text"
+                      value={profileForm.lastName}
+                      onChange={(e) => setProfileForm({ ...profileForm, lastName: e.target.value })}
+                      placeholder="Enter your last name"
+                      className="w-full px-3 py-2.5 bg-slate-50 dark:bg-surface-800 border border-slate-200 dark:border-surface-800 rounded-xl text-xs font-bold placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary text-slate-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider font-mono">Email Address (Read-Only)</label>
+                    <input
+                      type="text"
+                      value={user?.email || 'garciarakkuy233@gmail.com'}
+                      disabled
+                      className="w-full px-3 py-2.5 bg-slate-100 dark:bg-surface-850 border border-slate-200 dark:border-surface-800 rounded-xl text-xs font-medium text-slate-400 dark:text-slate-500 cursor-not-allowed select-all"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex gap-3">
+                    <button
+                      onClick={handleSaveProfile}
+                      className="flex-1 py-2.5 bg-primary hover:bg-opacity-90 text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer shadow-md flex items-center justify-center gap-1.5"
+                    >
+                      <Save size={14} />
+                      <span>Save Changes</span>
+                    </button>
+                    <button
+                      onClick={() => setShowEditProfileModal(false)}
+                      className="px-4 py-2.5 bg-slate-100 dark:bg-surface-800 hover:bg-slate-200 dark:hover:bg-surface-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Cancel
                     </button>
                   </div>
                 </div>

@@ -113,8 +113,13 @@ const getCleanUserProfile = (settings: any, email: string, tags: string[], displ
     tags: Array.isArray(tags) ? tags.map(t => String(t)) : [],
     lastActiveAt: new Date().toISOString(),
     displayName: settings.displayName || displayName || email.split('@')[0] || 'User',
+    firstName: settings.firstName || '',
+    lastName: settings.lastName || '',
     createdAt: settings.createdAt || new Date().toISOString(),
     budgetAlertsEnabled: typeof settings.budgetAlertsEnabled === 'boolean' ? settings.budgetAlertsEnabled : false,
+    pushNotificationsEnabled: typeof settings.pushNotificationsEnabled === 'boolean' ? settings.pushNotificationsEnabled : true,
+    emailAlertsEnabled: typeof settings.emailAlertsEnabled === 'boolean' ? settings.emailAlertsEnabled : false,
+    dailyRemindersEnabled: typeof settings.dailyRemindersEnabled === 'boolean' ? settings.dailyRemindersEnabled : true,
   };
 
   if (settings.lastUsedCurrency) {

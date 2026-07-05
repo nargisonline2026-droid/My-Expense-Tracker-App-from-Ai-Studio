@@ -107,6 +107,12 @@ export interface AppSettings {
   taxRates?: TaxRate[];
   firebaseSyncDisabled?: boolean;
   budgetAlertsEnabled?: boolean;
+  pushNotificationsEnabled?: boolean;
+  emailAlertsEnabled?: boolean;
+  dailyRemindersEnabled?: boolean;
+  firstName?: string;
+  lastName?: string;
+  displayName?: string;
 }
 
 export interface TaxReminder {
