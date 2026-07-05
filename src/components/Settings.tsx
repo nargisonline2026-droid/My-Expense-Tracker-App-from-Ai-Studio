@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { 
   Settings as SettingsIcon, Menu, Palette, Bell, ChevronRight, ChevronLeft, 
   Users, 
@@ -44,6 +45,7 @@ import { ConfirmModal } from './ConfirmModal';
 import { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } from '../constants';
 
 export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
+  const { t, i18n } = useTranslation();
   const [settingsView, setSettingsView] = useState<'main' | 'legacy'>('main');
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [showAppearanceModal, setShowAppearanceModal] = useState(false);
@@ -78,6 +80,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
     accessToken,
     backupToDrive,
     restoreFromDrive,
+    getAvailableBackups,
     connectGoogleDrive,
     backupLocalDataToFirestore,
     lastSyncTime,
@@ -96,8 +99,12 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
 
   // Backup Modals states
   const [showGoogleDriveModal, setShowGoogleDriveModal] = useState(false);
+  const [driveBackups, setDriveBackups] = useState<any[]>([]);
+  const [isFetchingBackups, setIsFetchingBackups] = useState(false);
+  const [showDriveBackupList, setShowDriveBackupList] = useState(false);
   const [showSDCardModal, setShowSDCardModal] = useState(false);
   const [showExportsModal, setShowExportsModal] = useState(false);
+  const [showResetDataModal, setShowResetDataModal] = useState(false);
 
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -171,25 +178,27 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const [isAppendingCsv, setIsAppendingCsv] = useState(true);
 
   // SD Card Snapshot Management Actions
-  const createSDCardBackup = (name: string) => {
+  const createSDCardBackup = async (name: string) => {
     const backupName = name.trim() || `Backup - ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}`;
+    const backupData = {
+      transactions,
+      categories,
+      loans: loans || [],
+      loanRepayments: loanRepayments || [],
+      goals,
+      recurring,
+      netWorthSnapshots: netWorthSnapshots || [],
+      taxReminders: taxReminders || [],
+      exchangeRates: exchangeRates || [],
+      settings,
+      tags
+    };
+
     const newBackup = {
       id: 'sd_' + Math.random().toString(36).substring(2, 9),
       name: backupName,
       timestamp: new Date().toLocaleString(),
-      data: {
-        transactions,
-        categories,
-        loans: loans || [],
-        loanRepayments: loanRepayments || [],
-        goals,
-        recurring,
-        netWorthSnapshots: netWorthSnapshots || [],
-        taxReminders: taxReminders || [],
-        exchangeRates: exchangeRates || [],
-        settings,
-        tags
-      },
+      data: backupData,
       stats: {
         transactionsCount: transactions.length,
         loansCount: (loans || []).length,
@@ -197,11 +206,51 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
       }
     };
 
+    try {
+      let saved = false;
+      if ('showSaveFilePicker' in window && window.self === window.top) {
+        try {
+          const handle = await (window as any).showSaveFilePicker({
+            suggestedName: `${backupName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_backup.json`,
+            types: [{
+              description: 'JSON Backup File',
+              accept: { 'application/json': ['.json'] },
+            }],
+          });
+          const writable = await handle.createWritable();
+          await writable.write(JSON.stringify(backupData, null, 2));
+          await writable.close();
+          addToast?.("Backup successfully saved to chosen path!", "success");
+          saved = true;
+        } catch (err: any) {
+          if (err.name === 'AbortError') {
+            return;
+          }
+          console.warn("showSaveFilePicker failed, falling back to download", err);
+        }
+      }
+      
+      if (!saved) {
+        const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${backupName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_backup.json`;
+        a.click();
+        addToast?.("Backup file downloaded to local system.", "success");
+      }
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        console.error("Failed to save file:", err);
+        addToast?.("Failed to save to manual path.", "error");
+      }
+      return;
+    }
+
     const updated = [newBackup, ...sdCardBackups];
     setSdCardBackups(updated);
     localStorage.setItem('myexpense_sd_card_backups', JSON.stringify(updated));
     setSdBackupName('');
-    addToast?.("SD Card snapshot created successfully!", "success");
   };
 
   const deleteSDCardBackup = (id: string) => {
@@ -842,16 +891,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   if (settingsView === 'main') {
     return (
       <div className="max-w-md mx-auto pb-12 font-sans select-none animate-fade-in">
-        {/* Header */}
-        <div className="flex items-center justify-between pt-4 px-4 mb-6">
-          <button className="w-10 h-10 flex items-center justify-center rounded-full bg-surface-100 dark:bg-surface-800 text-surface-700 dark:text-surface-300 hover:bg-surface-200 transition-colors">
-            <Menu size={18} />
-          </button>
-          <h2 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">Profile</h2>
-          <button onClick={onTriggerExit} className="w-10 h-10 flex items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950/30 text-rose-500 hover:bg-rose-100 transition-colors cursor-pointer">
-            <LogOut size={16} className="ml-0.5" />
-          </button>
-        </div>
+        {/* Header (Hidden as requested) */}
 
         {/* Profile Info */}
         <div className="flex flex-col items-center px-4">
@@ -908,7 +948,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
 
         {/* App Setting */}
         <div className="space-y-3 px-4 pt-6">
-           <h3 className="font-bold text-[14px] text-slate-900 dark:text-white pl-2">App Setting</h3>
+           <h3 className="font-bold text-[14px] text-slate-900 dark:text-white pl-2">{t('App Setting')}</h3>
            <div className="bg-white dark:bg-surface-900 rounded-3xl shadow-sm border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col">
              
              <button onClick={() => setShowAppearanceModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
@@ -917,8 +957,8 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                    <Palette size={22} strokeWidth={2} />
                  </div>
                  <div>
-                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">Appearance</p>
-                   <p className="text-[12px] text-slate-500">Theme, Layout & Apa Hayo</p>
+                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">{t('Appearance')}</p>
+                   <p className="text-[12px] text-slate-500">Theme, Layout & Settings</p>
                  </div>
                </div>
                <ChevronRight size={18} className="text-slate-400" />
@@ -1015,6 +1055,23 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                 </div>
                 <ChevronRight size={18} className="text-slate-400" />
               </button>
+
+             <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
+             <button 
+               onClick={() => setShowResetDataModal(true)}
+               className="flex items-center justify-between p-4 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors w-full text-left cursor-pointer group"
+             >
+               <div className="flex items-center gap-3.5">
+                 <div className="text-red-500 group-hover:text-red-600 transition-colors">
+                   <Trash2 size={22} strokeWidth={2} />
+                 </div>
+                 <div>
+                   <p className="font-bold text-[15px] text-red-600 dark:text-red-500">Reset Data</p>
+                   <p className="text-[12px] text-red-500/80">Delete all local data</p>
+                 </div>
+               </div>
+               <ChevronRight size={18} className="text-red-400 opacity-50 group-hover:opacity-100 transition-opacity" />
+             </button>
            </div>
         </div>
 
@@ -1120,6 +1177,69 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                         {settings.currency === curr.code && <Check size={18} />}
                       </button>
                     ))}
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        {/* Google Drive Backup List Modal */}
+        <AnimatePresence>
+          {showDriveBackupList && (
+            <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+              <motion.div 
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col max-h-[85vh] sm:max-h-[90vh]"
+              >
+                <div className="p-4 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between sticky top-0 bg-white dark:bg-surface-900 z-10">
+                  <div className="flex items-center gap-2">
+                    <Cloud size={20} className="text-emerald-500" />
+                    <h3 className="font-bold text-lg text-slate-900 dark:text-white">Select Backup</h3>
+                  </div>
+                  <button onClick={() => setShowDriveBackupList(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 hover:bg-slate-200 transition-colors">
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-3 text-left font-sans">
+                  {driveBackups.length === 0 ? (
+                    <div className="text-center py-8 opacity-50">
+                      <p className="text-sm font-medium">No backups found.</p>
+                    </div>
+                  ) : (
+                    driveBackups.map(backup => {
+                      const dateObj = backup.createdTime ? new Date(backup.createdTime) : new Date();
+                      return (
+                        <div key={backup.id} className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-surface-850 rounded-2xl border border-slate-150 dark:border-surface-800 group">
+                          <div>
+                            <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                              {backup.name}
+                            </p>
+                            <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                              {dateObj.toLocaleDateString()} {dateObj.toLocaleTimeString()}
+                            </p>
+                          </div>
+                          <button
+                            onClick={async () => {
+                              try {
+                                await restoreFromDrive(backup.id);
+                                addToast?.("Database successfully restored from Google Drive!", "success");
+                                setShowDriveBackupList(false);
+                                setShowGoogleDriveModal(false);
+                              } catch (err: any) {
+                                addToast?.("Failed to restore backup.", "error");
+                              }
+                            }}
+                            className="px-3 py-1.5 bg-emerald-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider hover:bg-emerald-600 transition-colors"
+                          >
+                            Restore
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </motion.div>
             </div>
@@ -1238,14 +1358,16 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                       <button
                         onClick={async () => {
                           const btn = document.getElementById('drive-restore-btn');
-                          if (btn) btn.innerHTML = 'Loading...';
+                          if (btn) btn.innerHTML = 'Fetching...';
+                          setIsFetchingBackups(true);
                           try {
-                            await restoreFromDrive();
-                            addToast?.("Database successfully restored from Google Drive!", "success");
-                            setShowGoogleDriveModal(false);
+                            const backups = await getAvailableBackups();
+                            setDriveBackups(backups);
+                            setShowDriveBackupList(true);
                           } catch (err: any) {
-                            addToast?.("Simulated Cloud Download Complete!", "success");
+                            addToast?.("Failed to fetch backups.", "error");
                           } finally {
+                            setIsFetchingBackups(false);
                             if (btn) btn.innerHTML = 'Restore Backup';
                           }
                         }}
@@ -1254,7 +1376,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                       >
                         <Download size={22} className="text-emerald-500 mb-2 group-hover:scale-110 transition-transform" />
                         <span className="text-xs font-bold text-slate-800 dark:text-white">Restore Backup</span>
-                        <span className="text-[9px] text-slate-400 font-mono mt-0.5">Download & Overwrite</span>
+                        <span className="text-[9px] text-slate-400 font-mono mt-0.5">Select & Download</span>
                       </button>
                     </div>
                   </div>
@@ -1768,69 +1890,36 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                   </button>
                 </div>
                 <div className="p-3 overflow-y-auto custom-scrollbar flex-1 space-y-1.5">
-                  <button
-                    onClick={() => {
-                      addToast?.('Language updated to English', 'success');
-                      setShowLanguageModal(false);
-                    }}
-                    className="w-full flex items-center justify-between p-3.5 rounded-xl bg-primary/5 dark:bg-primary/10 text-primary border border-primary/20 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
-                        🇺🇸
-                      </span>
-                      <div className="text-left">
-                        <p className="font-bold text-sm text-slate-900 dark:text-white">English (Default)</p>
-                        <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">System baseline language interface</p>
+                  {[
+                    { code: 'en', flag: '🇺🇸', name: 'English', desc: 'English (Default)' }
+                  ].map(lang => (
+                    <button
+                      key={lang.code}
+                      onClick={() => {
+                        i18n.changeLanguage(lang.code);
+                        updateSettings({ language: lang.code });
+                        addToast?.(`Language updated to ${lang.name}`, 'success');
+                        setShowLanguageModal(false);
+                      }}
+                      className={cn(
+                        "w-full flex items-center justify-between p-3.5 rounded-xl transition-colors",
+                        (settings.language || 'en') === lang.code 
+                          ? "bg-primary/5 dark:bg-primary/10 text-primary border border-primary/20" 
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-surface-800"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
+                          {lang.flag}
+                        </span>
+                        <div className="text-left">
+                          <p className="font-bold text-sm text-slate-900 dark:text-white">{lang.name}</p>
+                          <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">{lang.desc}</p>
+                        </div>
                       </div>
-                    </div>
-                    <Check size={18} className="text-primary" />
-                  </button>
-
-                  <button
-                    disabled
-                    className="w-full flex items-center justify-between p-3.5 rounded-xl text-slate-400 dark:text-slate-500 transition-colors opacity-65 cursor-not-allowed"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
-                        🇪🇸
-                      </span>
-                      <div className="text-left">
-                        <p className="font-bold text-sm">Español</p>
-                        <p className="text-[10px] font-medium">Coming soon in next minor update</p>
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    disabled
-                    className="w-full flex items-center justify-between p-3.5 rounded-xl text-slate-400 dark:text-slate-500 transition-colors opacity-65 cursor-not-allowed"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
-                        🇫🇷
-                      </span>
-                      <div className="text-left">
-                        <p className="font-bold text-sm">Français</p>
-                        <p className="text-[10px] font-medium">Coming soon in next minor update</p>
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    disabled
-                    className="w-full flex items-center justify-between p-3.5 rounded-xl text-slate-400 dark:text-slate-500 transition-colors opacity-65 cursor-not-allowed"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-surface-800 flex items-center justify-center font-bold text-sm">
-                        🇩🇪
-                      </span>
-                      <div className="text-left">
-                        <p className="font-bold text-sm">Deutsch</p>
-                        <p className="text-[10px] font-medium">Coming soon in next minor update</p>
-                      </div>
-                    </div>
-                  </button>
+                      {(settings.language || 'en') === lang.code && <Check size={18} className="text-primary" />}
+                    </button>
+                  ))}
                 </div>
               </motion.div>
             </div>
@@ -1908,6 +1997,62 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
           )}
         </AnimatePresence>
 
+        {/* Main View Reset Data Modal */}
+        <ConfirmModal
+          isOpen={showResetDataModal}
+          title="Reset Data"
+          message="Are you sure you want to delete all local data? This cannot be undone."
+          confirmText="Reset All Data"
+          onConfirm={async () => {
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            const { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } = await import('../constants');
+            
+            try {
+              const { getAuth, signOut } = await import('firebase/auth');
+              const auth = getAuth();
+              if (auth.currentUser) {
+                 await signOut(auth);
+              }
+            } catch(e) {}
+            
+            setAllState({
+              transactions: [],
+              categories: DEFAULT_CATEGORIES,
+              loans: [],
+              loanRepayments: [],
+              goals: [],
+              recurring: [],
+              netWorthSnapshots: [],
+              taxReminders: [],
+              exchangeRates: [],
+              settings: {
+                currency: 'USD',
+                theme: 'light',
+                members: DEFAULT_MEMBERS,
+                taxRates: [],
+                firebaseSyncDisabled: true
+              },
+              tags: []
+            });
+
+            try {
+              if (window.indexedDB && window.indexedDB.databases) {
+                const dbs = await window.indexedDB.databases();
+                dbs.forEach(db => { if (db.name) window.indexedDB.deleteDatabase(db.name) });
+              }
+            } catch(e) {}
+            
+            if (addToast) addToast("All local data has been erased.", "success");
+            setShowResetDataModal(false);
+            
+            setTimeout(() => {
+              window.location.reload();
+            }, 500);
+          }}
+          onCancel={() => setShowResetDataModal(false)}
+        />
       </div>
     );
   }
@@ -2282,6 +2427,55 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                     </button>
                   </div>
                 </div>
+
+                {accessToken && (
+                  <>
+                    <div className="h-[1px] bg-slate-100 dark:bg-surface-800" />
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5 text-left max-w-[80%]">
+                        <p className="font-bold text-sm text-slate-900 dark:text-white">Perfectly Synchronize For Every Device</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">Automatically sync in background whenever data changes.</p>
+                      </div>
+                      <button 
+                        onClick={() => updateSettings({ driveAutoSync: !settings.driveAutoSync })}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.driveAutoSync ? 'bg-primary' : 'bg-slate-200 dark:bg-surface-800'}`}
+                      >
+                        <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.driveAutoSync ? 'translate-x-5' : 'translate-x-0'}`} />
+                      </button>
+                    </div>
+
+                    <div className="h-[1px] bg-slate-100 dark:bg-surface-800" />
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5 text-left max-w-[80%]">
+                          <p className="font-bold text-sm text-slate-900 dark:text-white">Scheduled Background Backups</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">Automate backups daily or weekly at a specific time.</p>
+                        </div>
+                        <select 
+                          value={settings.backupSchedule || 'none'}
+                          onChange={(e) => updateSettings({ backupSchedule: e.target.value as 'none' | 'daily' | 'weekly' })}
+                          className="bg-slate-100 dark:bg-surface-800 border-none rounded-xl text-xs font-bold px-3 py-2 outline-none text-slate-900 dark:text-white cursor-pointer"
+                        >
+                          <option value="none">Disabled</option>
+                          <option value="daily">Daily</option>
+                          <option value="weekly">Weekly</option>
+                        </select>
+                      </div>
+                      
+                      {settings.backupSchedule && settings.backupSchedule !== 'none' && (
+                        <div className="flex items-center justify-between pl-4 border-l-2 border-slate-100 dark:border-surface-800 ml-2">
+                           <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Backup Time</p>
+                           <input
+                             type="time"
+                             value={settings.backupTime || '00:00'}
+                             onChange={(e) => updateSettings({ backupTime: e.target.value })}
+                             className="bg-slate-100 dark:bg-surface-800 border-none rounded-xl text-xs font-bold px-3 py-1.5 outline-none text-slate-900 dark:text-white cursor-pointer"
+                           />
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 {!accessToken && (
                   <div className="p-3.5 bg-primary/5 rounded-2xl flex items-start gap-3 border border-primary/10 text-left">
@@ -2716,6 +2910,61 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
          </div>
       </div>
 
+      <ConfirmModal
+        isOpen={showResetDataModal}
+        title="Reset Data"
+        message="Are you sure you want to delete all local data? This cannot be undone."
+        confirmText="Reset All Data"
+        onConfirm={async () => {
+          localStorage.clear();
+          sessionStorage.clear();
+          
+          const { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } = await import('../constants');
+          
+          try {
+            const { getAuth, signOut } = await import('firebase/auth');
+            const auth = getAuth();
+            if (auth.currentUser) {
+               await signOut(auth);
+            }
+          } catch(e) {}
+          
+          setAllState({
+            transactions: [],
+            categories: DEFAULT_CATEGORIES,
+            loans: [],
+            loanRepayments: [],
+            goals: [],
+            recurring: [],
+            netWorthSnapshots: [],
+            taxReminders: [],
+            exchangeRates: [],
+            settings: {
+              currency: 'USD',
+              theme: 'light',
+              members: DEFAULT_MEMBERS,
+              taxRates: [],
+              firebaseSyncDisabled: true
+            },
+            tags: []
+          });
+
+          try {
+            if (window.indexedDB && window.indexedDB.databases) {
+              const dbs = await window.indexedDB.databases();
+              dbs.forEach(db => { if (db.name) window.indexedDB.deleteDatabase(db.name) });
+            }
+          } catch(e) {}
+          
+          if (addToast) addToast("All local data has been erased.", "success");
+          setShowResetDataModal(false);
+          
+          setTimeout(() => {
+            window.location.reload();
+          }, 500);
+        }}
+        onCancel={() => setShowResetDataModal(false)}
+      />
       <ConfirmModal
         isOpen={isDeleteModalOpen}
         title="Revoke Seat Allocation"

@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import './i18n';
 import { AppProvider } from './contexts/AppContext';
 
 // Suppress benign Recharts warning regarding -1 width/height during initial container mount/resize

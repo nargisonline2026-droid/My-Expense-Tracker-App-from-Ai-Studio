@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { AppState, Transaction, Goal, RecurringTransaction, NetWorthSnapshot, Category, HouseholdMember, TaxReminder, ExchangeRate, Loan, LoanRepayment } from '../types';
 import { StorageService } from '../services/storageService';
 import { CurrencyService } from '../services/currencyService';
@@ -7,7 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { auth, googleProvider, googleDriveProvider, facebookProvider } from '../lib/firebase';
 import { User, onAuthStateChanged, signInWithPopup, signInWithEmailLink, isSignInWithEmailLink, sendSignInLinkToEmail, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, FacebookAuthProvider, sendPasswordResetEmail } from 'firebase/auth';
 import { FirebaseService } from '../services/FirebaseService';
-import { DriveService } from '../services/driveService';
+import { DriveService, DriveBackupFile } from '../services/driveService';
 
 export interface ToastMessage {
   id: string;
@@ -87,7 +87,9 @@ interface AppContextType extends AppState {
   addLoanRepayment: (r: Omit<LoanRepayment, 'id'>) => void;
   deleteLoanRepayment: (id: string) => void;
   backupToDrive: () => Promise<void>;
-  restoreFromDrive: () => Promise<void>;
+  restoreFromDrive: (fileId?: string) => Promise<void>;
+  getAvailableBackups: () => Promise<DriveBackupFile[]>;
+  loadBackupPreview: (fileId?: string) => Promise<any>;
   backupLocalDataToFirestore: () => Promise<void>;
   accessToken: string | null;
   lastSyncTime: string;
@@ -120,6 +122,11 @@ const getCleanUserProfile = (settings: any, email: string, tags: string[], displ
     pushNotificationsEnabled: typeof settings.pushNotificationsEnabled === 'boolean' ? settings.pushNotificationsEnabled : true,
     emailAlertsEnabled: typeof settings.emailAlertsEnabled === 'boolean' ? settings.emailAlertsEnabled : false,
     dailyRemindersEnabled: typeof settings.dailyRemindersEnabled === 'boolean' ? settings.dailyRemindersEnabled : true,
+    language: settings.language || 'en',
+    driveAutoSync: typeof settings.driveAutoSync === 'boolean' ? settings.driveAutoSync : false,
+    backupSchedule: settings.backupSchedule || 'none',
+    backupTime: settings.backupTime || '00:00',
+    lastScheduledBackupTime: settings.lastScheduledBackupTime || 0,
   };
 
   if (settings.lastUsedCurrency) {
@@ -559,6 +566,81 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       StorageService.save(state);
     }
   }, [state, user, state.settings.firebaseSyncDisabled]);
+
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  // Google Drive perfect background synchronization
+  useEffect(() => {
+    if (state.settings.driveAutoSync && accessToken) {
+      const handler = setTimeout(() => {
+        DriveService.saveBackup(accessToken, stateRef.current).catch(err => {
+          console.warn("Drive auto-sync failed:", err);
+        });
+      }, 5000); // 5 second debounce
+      return () => clearTimeout(handler);
+    }
+  }, [state, accessToken, state.settings.driveAutoSync]);
+
+  // Scheduled Google Drive Backup Background Worker
+  useEffect(() => {
+    if (!accessToken || state.settings.backupSchedule === 'none' || !state.settings.backupSchedule) return;
+    
+    const checkSchedule = async () => {
+      const now = new Date();
+      const scheduleTime = state.settings.backupTime || '00:00';
+      const [hours, minutes] = scheduleTime.split(':').map(Number);
+      
+      const lastBackupTime = state.settings.lastScheduledBackupTime || 0;
+      
+      // Calculate next backup time based on lastBackupTime and frequency
+      let nextBackupTime = lastBackupTime;
+      if (lastBackupTime === 0) {
+         // first time, just schedule for today at the given time
+         const todayTarget = new Date();
+         todayTarget.setHours(hours, minutes, 0, 0);
+         if (now.getTime() > todayTarget.getTime()) {
+           nextBackupTime = todayTarget.getTime(); // Past time today, run immediately
+         } else {
+           return;
+         }
+      } else {
+         const lastDate = new Date(lastBackupTime);
+         lastDate.setHours(hours, minutes, 0, 0);
+         
+         if (state.settings.backupSchedule === 'daily') {
+           nextBackupTime = lastDate.getTime() + 24 * 60 * 60 * 1000;
+         } else if (state.settings.backupSchedule === 'weekly') {
+           nextBackupTime = lastDate.getTime() + 7 * 24 * 60 * 60 * 1000;
+         }
+      }
+      
+      if (now.getTime() >= nextBackupTime) {
+        // Time to backup!
+        try {
+          await DriveService.saveBackup(accessToken, stateRef.current);
+          console.log("Scheduled backup completed at", new Date().toLocaleString());
+          // Update last backup time
+          setState(s => ({
+            ...s,
+            settings: {
+              ...s.settings,
+              lastScheduledBackupTime: now.getTime()
+            }
+          }));
+        } catch (error) {
+          console.error("Scheduled backup failed:", error);
+        }
+      }
+    };
+
+    checkSchedule();
+    const interval = setInterval(checkSchedule, 60 * 1000); // Check every minute
+    
+    return () => clearInterval(interval);
+  }, [state.settings.backupSchedule, state.settings.backupTime, accessToken, state.settings.lastScheduledBackupTime]);
 
   const signIn = async () => {
     if (authInProgress) {
@@ -1218,7 +1300,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const restoreFromDrive = async () => {
+  const getAvailableBackups = async () => {
+    if (!accessToken) {
+      throw new Error("Authentication token missing.");
+    }
+    return await DriveService.getAvailableBackups(accessToken);
+  };
+
+  const loadBackupPreview = async (fileId?: string) => {
+    if (!accessToken) {
+      throw new Error("Authentication token missing.");
+    }
+    return await DriveService.loadBackup(accessToken, fileId);
+  };
+
+  const restoreFromDrive = async (fileId?: string) => {
     if (!accessToken) {
       showNotification("Restore Failed", "Authentication token missing. Please sign in again.");
       return;
@@ -1333,6 +1429,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deleteLoanRepayment,
       backupToDrive,
       restoreFromDrive,
+      getAvailableBackups,
+      loadBackupPreview,
       connectGoogleDrive,
       backupLocalDataToFirestore,
       lastSyncTime

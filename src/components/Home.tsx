@@ -30,9 +30,11 @@ import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { TransactionModal } from './TransactionModal';
+import { useTranslation } from 'react-i18next';
 import { Transaction } from '../types';
 
 export function Home() {
+  const { t } = useTranslation();
   const { transactions, categories, settings } = useApp();
   const [isMounted, setIsMounted] = useState(false);
   
@@ -776,7 +778,7 @@ export function Home() {
               <h2 className="text-3xl sm:text-[32px] font-bold tracking-tight tabular-nums mb-0.5 sm:mb-1">
                  {balance >= 0 ? '+' : ''}{formatCurrency(balance, settings.currency).replace(/\.\d+$/, '')}
               </h2>
-              <p className="text-blue-100/90 font-medium text-xs sm:text-sm">Total Balance</p>
+              <p className="text-blue-100/90 font-medium text-xs sm:text-sm">{t('Total Balance', 'Total Balance')}</p>
            </div>
         </div>
 
@@ -785,7 +787,7 @@ export function Home() {
            <div className="grid grid-cols-3 gap-2 sm:gap-4">
               <div className="bg-emerald-50 dark:bg-emerald-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-emerald-200/50 dark:border-emerald-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
-                    <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">Income</p>
+                    <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">{t('Income', 'Income')}</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
                        <ArrowUpRight size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
@@ -811,7 +813,7 @@ export function Home() {
               
               <div className="bg-rose-50 dark:bg-rose-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-rose-200/50 dark:border-rose-900/30 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
-                    <p className="text-rose-500 font-bold text-[10px] sm:text-sm">Expenses</p>
+                    <p className="text-rose-500 font-bold text-[10px] sm:text-sm">{t('Expenses', 'Expenses')}</p>
                     <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 dark:bg-rose-950/20 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">
                        <TrendingDown size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
@@ -829,9 +831,9 @@ export function Home() {
            <div className="bg-surface-100 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-[0_5px_20px_-10px_rgba(0,0,0,0.05)] border border-surface-200">
               <h3 className="text-base sm:text-lg font-bold text-surface-900 tracking-tight mb-3 sm:mb-4">Comparison Chart</h3>
               <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-6">
-                 <span className="bg-[#10b981] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Income</span>
+                 <span className="bg-[#10b981] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">{t('Income', 'Income')}</span>
                  <span className="bg-[#386df6] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Cash</span>
-                 <span className="bg-[#ef4444] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">Expenses</span>
+                 <span className="bg-[#ef4444] text-white text-[9px] sm:text-[10px] font-bold px-2 sm:px-3 py-0.5 sm:py-1 rounded-full">{t('Expenses', 'Expenses')}</span>
               </div>
               
               <div className="h-[180px] sm:h-[200px] w-full relative">

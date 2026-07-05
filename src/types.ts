@@ -102,6 +102,8 @@ export interface TaxRate {
 export interface AppSettings {
   currency: string;
   theme: 'light' | 'dark';
+  language?: string;
+  driveAutoSync?: boolean;
   members: HouseholdMember[];
   lastUsedCurrency?: string;
   taxRates?: TaxRate[];
@@ -113,6 +115,9 @@ export interface AppSettings {
   firstName?: string;
   lastName?: string;
   displayName?: string;
+  backupSchedule?: 'none' | 'daily' | 'weekly';
+  backupTime?: string;
+  lastScheduledBackupTime?: number;
 }
 
 export interface TaxReminder {

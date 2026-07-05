@@ -27,6 +27,7 @@ import {
   Moon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { cn, formatCurrency } from './lib/utils';
 import { Home } from './components/Home';
 import { Transactions } from './components/Transactions';
@@ -50,6 +51,7 @@ import { ToastContainer } from './components/Toasts';
 type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calculation' | 'goals' | 'recurring' | 'categories' | 'splits' | 'currency-converter' | 'settings' | 'admin' | 'keep-notes';
 
 export default function App() {
+  const { t } = useTranslation();
   const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId, transactions, categories, updateSettings } = useApp();
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -170,17 +172,17 @@ export default function App() {
   }, []);
 
   const navigation = [
-    { id: 'dashboard', name: 'Home', icon: LayoutDashboard },
-    { id: 'transactions', name: 'Transactions', icon: ReceiptText },
-    { id: 'currency-converter', name: 'Currency Rate', icon: DollarSign },
-    { id: 'loan-manager', name: 'Loan Manager', icon: Users },
-    { id: 'tax-calculation', name: 'Tax Calculation', icon: Calculator },
-    { id: 'budgets', name: 'Budgets', icon: TrendingUp },
-    { id: 'categories', name: 'Categories', icon: Tag },
-    { id: 'goals', name: 'Goals', icon: Target },
-    { id: 'recurring', name: 'Subscription', icon: Repeat },
-    { id: 'settings', name: 'Settings', icon: SettingsIcon },
-    ...(isAdmin ? [{ id: 'admin', name: 'Admin / User Metrics', icon: Shield }] : []),
+    { id: 'dashboard', name: t('Dashboard', 'Home'), icon: LayoutDashboard },
+    { id: 'transactions', name: t('Transactions', 'Transactions'), icon: ReceiptText },
+    { id: 'currency-converter', name: t('Currency Rate', 'Currency Rate'), icon: DollarSign },
+    { id: 'loan-manager', name: t('Loan Manager', 'Loan Manager'), icon: Users },
+    { id: 'tax-calculation', name: t('Tax Calculation', 'Tax Calculation'), icon: Calculator },
+    { id: 'budgets', name: t('Budgets', 'Budgets'), icon: TrendingUp },
+    { id: 'categories', name: t('Categories', 'Categories'), icon: Tag },
+    { id: 'goals', name: t('Goals', 'Goals'), icon: Target },
+    { id: 'recurring', name: t('Subscription', 'Subscription'), icon: Repeat },
+    { id: 'settings', name: t('Settings', 'Settings'), icon: SettingsIcon },
+    ...(isAdmin ? [{ id: 'admin', name: t('Admin', 'Admin / User Metrics'), icon: Shield }] : []),
   ];
 
   const itemColors: Record<string, { icon: string, bg: string, hover: string }> = {
@@ -1122,8 +1124,8 @@ export default function App() {
             className="flex items-center justify-between w-full bg-surface-100 dark:bg-surface-200 text-surface-900 p-1.5 rounded-3xl border border-surface-300 shadow-2xl pointer-events-auto relative"
           >
             {[
-              { id: 'dashboard', icon: LayoutDashboard, label: 'Home' },
-              { id: 'transactions', icon: ReceiptText, label: 'Txns' },
+              { id: 'dashboard', icon: LayoutDashboard, label: t('Home', 'Home') },
+              { id: 'transactions', icon: ReceiptText, label: t('Txns', 'Txns') },
             ].map(item => (
               <button
                 key={item.id}
@@ -1159,8 +1161,8 @@ export default function App() {
             </div>
 
             {[
-              { id: 'loan-manager', icon: Users, label: 'Loan' },
-              { id: 'settings', icon: SettingsIcon, label: 'Menu' }
+              { id: 'loan-manager', icon: Users, label: t('Loan', 'Loan') },
+              { id: 'settings', icon: SettingsIcon, label: t('Menu', 'Menu') }
             ].map(item => (
               <button
                 key={item.id}
