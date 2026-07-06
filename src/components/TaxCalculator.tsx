@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { 
   Calculator, 
   Info, 
@@ -252,7 +254,7 @@ interface InvestmentState {
 }
 
 export function TaxCalculator() {
-  const { settings, taxReminders, addTaxReminder, updateTaxReminder, deleteTaxReminder, updateSettings } = useApp();
+  const { settings, taxReminders, addTaxReminder, updateTaxReminder, deleteTaxReminder, updateSettings, addToast } = useApp();
   const [isMounted, setIsMounted] = useState(false);
   
   useEffect(() => {
@@ -467,9 +469,47 @@ export function TaxCalculator() {
     });
   }, [calculations.totalGross, calculations.actualInvestment]);
 
-  // Quick helper to show toasts (visual cue)
-  const showMockActionToast = (msg: string) => {
-    alert(msg);
+  const handleExportPDF = () => {
+    try {
+      const doc = new jsPDF();
+      doc.text('Tax Calculation Report', 14, 20);
+      
+      const detailsData = [
+        ['Total Gross Salary', formatCurrency(calculations.totalGross, countryConfig.code)],
+        ['Total Investment', formatCurrency(calculations.actualInvestment, countryConfig.code)],
+        ['Taxable Income', formatCurrency(calculations.taxableIncome, countryConfig.code)],
+        ['Gross Tax', formatCurrency(calculations.grossTax, countryConfig.code)],
+        ['Investment Rebate', formatCurrency(calculations.rebate, countryConfig.code)],
+        ['Net Tax Payable', formatCurrency(calculations.netTax, countryConfig.code)],
+      ];
+
+      autoTable(doc, {
+        startY: 30,
+        head: [['Metric', 'Amount']],
+        body: detailsData,
+        theme: 'striped',
+        styles: { fontSize: 10 },
+        headStyles: { fillColor: [124, 77, 255] }
+      });
+
+      doc.save(`tax_report_${countryConfig.code}_${new Date().getTime()}.pdf`);
+      addToast?.('PDF Statement Downloaded Successfully!', 'success');
+    } catch (error) {
+      console.error('PDF generation error:', error);
+      addToast?.('Failed to generate PDF', 'error');
+    }
+  };
+
+  const handleShareLink = async () => {
+    try {
+      // In a real app, you might save state to backend and generate a shortlink
+      // For now, we copy the current URL to clipboard
+      await navigator.clipboard.writeText(window.location.href);
+      addToast?.('Shareable link copied to clipboard!', 'success');
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+      addToast?.('Failed to copy link', 'error');
+    }
   };
 
   return (
@@ -1082,13 +1122,13 @@ export function TaxCalculator() {
                   {/* Actions & Disclaimer */}
                   <div className="flex flex-col sm:flex-row gap-3 pt-2">
                     <button 
-                      onClick={() => showMockActionToast("PDF Statement Downloaded Successfully!")}
+                      onClick={handleExportPDF}
                       className="flex-1 py-3.5 bg-white dark:bg-surface-800 border border-surface-300 dark:border-surface-600 hover:border-[#7C4DFF] text-[#7C4DFF] rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
                     >
                       <FileText size={15} /> Save Report Statement
                     </button>
                     <button 
-                      onClick={() => showMockActionToast("Shareable link copied to clipboard!")}
+                      onClick={handleShareLink}
                       className="flex-1 py-3.5 bg-[#7C4DFF] hover:bg-[#651FFF] text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#7C4DFF]/20 cursor-pointer active:scale-98"
                     >
                       <Share2 size={15} /> Share Link

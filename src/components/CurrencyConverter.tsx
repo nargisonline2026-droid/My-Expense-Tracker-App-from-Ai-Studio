@@ -47,7 +47,7 @@ interface SavedConversion {
 export function CurrencyConverter() {
   const { exchangeRates, updateExchangeRates, settings, updateSettings, addToast } = useApp();
   const [amount, setAmount] = useState<string>('1');
-  const [fromCurrency, setFromCurrency] = useState<string>(settings.currency || 'USD');
+  const [fromCurrency, setFromCurrency] = useState<string>('USD');
   const [toCurrency, setToCurrency] = useState<string>('BDT');
   const [isLoading, setIsLoading] = useState(false);
   const [searchFrom, setSearchFrom] = useState('');

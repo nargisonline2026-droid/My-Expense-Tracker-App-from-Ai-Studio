@@ -32,7 +32,7 @@ import {
   UserCheck,
   LayoutDashboard
 } from 'lucide-react';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } from '../constants';
 import { Transaction, Loan, Goal, RecurringTransaction, TaxReminder, AppState } from '../types';
@@ -62,6 +62,8 @@ export function AdminPanel() {
     admobRealUnitId,
     applovinTestUnitId,
     applovinRealUnitId,
+    metaTestUnitId,
+    metaRealUnitId,
     updateAdUnitIds
   } = useApp();
 
@@ -84,6 +86,7 @@ export function AdminPanel() {
   const [userSearchText, setUserSearchText] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'admin' | 'user'>('all');
   const [userActivityFilter, setUserActivityFilter] = useState<'all' | 'online' | 'recent' | 'inactive'>('all');
+  const [confirmAction, setConfirmAction] = useState<{ userId: string, action: 'active' | 'disable' | 'banned' | 'delete' } | null>(null);
 
   useEffect(() => {
     // Elegant fallback simulation dataset for zero-configuration, offline, or guest testing
@@ -94,6 +97,7 @@ export function AdminPanel() {
         displayName: 'Nargis Sultana',
         currency: 'BDT',
         theme: 'dark',
+        status: 'active',
         lastActiveAt: new Date().toISOString(),
         createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
         members: DEFAULT_MEMBERS,
@@ -107,6 +111,7 @@ export function AdminPanel() {
         displayName: 'Learning BD',
         currency: 'USD',
         theme: 'light',
+        status: 'active',
         lastActiveAt: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
         createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString(),
         members: DEFAULT_MEMBERS,
@@ -120,6 +125,7 @@ export function AdminPanel() {
         displayName: 'Shafiqul Islam',
         currency: 'BDT',
         theme: 'light',
+        status: 'active',
         lastActiveAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
         createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
         members: [{ id: '1', name: 'Self', color: '#4F46E5' }, { id: '2', name: 'Family', color: '#10B981' }],
@@ -133,6 +139,7 @@ export function AdminPanel() {
         displayName: 'Nasrin Sabina',
         currency: 'USD',
         theme: 'dark',
+        status: 'disable',
         lastActiveAt: new Date(Date.now() - 22 * 60 * 60 * 1000).toISOString(),
         createdAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(),
         members: [{ id: '1', name: 'Nasrin', color: '#EC4899' }],
@@ -146,6 +153,7 @@ export function AdminPanel() {
         displayName: 'Tasnim Rahman',
         currency: 'BDT',
         theme: 'light',
+        status: 'banned',
         lastActiveAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
         createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
         members: DEFAULT_MEMBERS,
@@ -1045,26 +1053,50 @@ fun SmartAdBanner(
     return colors[Math.abs(hash) % colors.length];
   };
 
+  const handleManageUser = (userId: string, action: 'active' | 'disable' | 'banned' | 'delete') => {
+    setConfirmAction({ userId, action });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    try {
+      if (confirmAction.userId.startsWith('user_')) {
+        // Handle mock users locally
+        if (confirmAction.action === 'delete') {
+          setProfiles(prev => prev.filter(p => p.id !== confirmAction.userId));
+          addToast("User deleted successfully.", "success");
+        } else {
+          setProfiles(prev => prev.map(p => p.id === confirmAction.userId ? { ...p, status: confirmAction.action } : p));
+          addToast(`User marked as ${confirmAction.action} successfully.`, "success");
+        }
+      } else {
+        if (confirmAction.action === 'delete') {
+          await deleteDoc(doc(db, 'users', confirmAction.userId));
+          addToast("User deleted successfully.", "success");
+        } else {
+          await updateDoc(doc(db, 'users', confirmAction.userId), {
+            status: confirmAction.action
+          });
+          addToast(`User marked as ${confirmAction.action} successfully.`, "success");
+        }
+      }
+    } catch (e: any) {
+      addToast(`Error managing user: ${e.message}`, "error");
+    } finally {
+      setConfirmAction(null);
+    }
+  };
+
   return (
-    <div id="admin-panel-view" className="max-w-5xl mx-auto space-y-4 md:space-y-6 pb-12 font-sans">
+    <div id="admin-panel-view" className="max-w-5xl mx-auto w-full px-4 sm:px-6 space-y-4 md:space-y-6 pb-12 font-sans">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-surface-205 pb-6">
+      <div className="hidden flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-surface-205 pb-6">
         <div className="space-y-1">
           <h2 className="text-3xl md:text-4xl font-extrabold text-surface-900 tracking-tight flex items-center gap-3">
             <Shield className="text-primary w-9 h-9 shrink-0" />
-            <span>Admin Panel</span>
+            <span className="hidden">Manage Platform Users</span>
           </h2>
-          <p className="text-xs font-semibold text-surface-500 uppercase tracking-widest">
-            Simulate Android environments, monitor user state synchrony & counts
-          </p>
         </div>
-
-        {isAdmin && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 bg-emerald-50 px-3.5 py-2 rounded-2xl border border-emerald-100/60 grow-0 md:self-end">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span>Real-time Sync Stream Active</span>
-          </div>
-        )}
       </div>
 
       {/* CORE REQUEST COMPLIANCE: USER BASE METRICS & REAL-TIME ACTIVITY MONITOR */}
@@ -1073,8 +1105,7 @@ fun SmartAdBanner(
           <div className="flex items-center gap-3 text-surface-900">
             <Users size={22} className="text-primary shrink-0" />
             <div>
-              <h3 className="text-xl font-bold tracking-tight">User Metrics & Real-time Activity Panel</h3>
-              <p className="text-xs text-surface-500 font-medium">Observe dynamic live ledger nodes created through secure Firebase signups.</p>
+              <h3 className="text-xl font-bold tracking-tight">Manage Users</h3>
             </div>
           </div>
           
@@ -1085,111 +1116,107 @@ fun SmartAdBanner(
         </div>
 
         {/* METRIC BADGE STATS */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
           
           {/* Total Created Accounts */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-surface-450 font-bold uppercase tracking-widest leading-none font-mono">Created Accounts</span>
-              <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                <Users size={16} />
+              <span className="text-[9px] md:text-[10px] text-blue-700 dark:text-blue-400 font-bold uppercase tracking-widest leading-none font-mono">Total Users</span>
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <Users size={14} />
               </div>
             </div>
-            <div className="mt-4">
-              <p className="text-2xl font-black text-surface-900 leading-tight">{stats.total}</p>
-              <p className="text-[10px] text-surface-450 font-medium mt-1">Total database profiles registered</p>
+            <div className="mt-2 md:mt-4">
+              <p className="text-xl md:text-2xl font-black text-blue-800 dark:text-blue-300 leading-tight">{stats.total}</p>
+              <p className="text-[8px] md:text-[10px] text-blue-600/70 dark:text-blue-400/70 font-medium mt-0.5">Database profiles</p>
             </div>
           </div>
 
           {/* Active Now / Online */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-emerald-50/80 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-widest leading-none font-mono flex items-center gap-1">
+              <span className="text-[9px] md:text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-widest leading-none font-mono flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Active Now</span>
+                <span>Active</span>
               </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
-                <UserCheck size={16} />
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <UserCheck size={14} />
               </div>
             </div>
-            <div className="mt-4">
-              <p className="text-2xl font-black text-emerald-500 leading-tight">{stats.online}</p>
-              <p className="text-[10px] text-surface-450 font-medium mt-1">Active in last 15 minutes</p>
+            <div className="mt-2 md:mt-4">
+              <p className="text-xl md:text-2xl font-black text-emerald-800 dark:text-emerald-300 leading-tight">{stats.online}</p>
+              <p className="text-[8px] md:text-[10px] text-emerald-600/70 dark:text-emerald-400/70 font-medium mt-0.5">Last 15 minutes</p>
             </div>
           </div>
 
           {/* Recently Active */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-amber-50/80 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-amber-600 font-bold uppercase tracking-widest leading-none font-mono">Today</span>
-              <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                <Clock size={16} />
+              <span className="text-[9px] md:text-[10px] text-amber-700 dark:text-amber-400 font-bold uppercase tracking-widest leading-none font-mono">Today</span>
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                <Clock size={14} />
               </div>
             </div>
-            <div className="mt-4">
-              <p className="text-2xl font-black text-amber-500 leading-tight">{stats.recent}</p>
-              <p className="text-[10px] text-surface-450 font-medium mt-1">Active within 24 hours</p>
+            <div className="mt-2 md:mt-4">
+              <p className="text-xl md:text-2xl font-black text-amber-800 dark:text-amber-300 leading-tight">{stats.recent}</p>
+              <p className="text-[8px] md:text-[10px] text-amber-600/70 dark:text-amber-400/70 font-medium mt-0.5">Within 24 hours</p>
             </div>
           </div>
 
           {/* Administrators badge */}
-          <div className="card-professional p-5 flex flex-col justify-between hover:scale-[1.01] transition-all">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-indigo-50/80 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-indigo-600 font-bold uppercase tracking-widest leading-none font-mono">Admins role</span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
-                <Shield size={16} />
+              <span className="text-[9px] md:text-[10px] text-indigo-700 dark:text-indigo-400 font-bold uppercase tracking-widest leading-none font-mono">Admins</span>
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <Shield size={14} />
               </div>
             </div>
-            <div className="mt-4">
-              <p className="text-2xl font-black text-indigo-600 leading-tight">{stats.admins}</p>
-              <p className="text-[10px] text-surface-450 font-medium mt-1">Access verify parameters matches</p>
+            <div className="mt-2 md:mt-4">
+              <p className="text-xl md:text-2xl font-black text-indigo-800 dark:text-indigo-300 leading-tight">{stats.admins}</p>
+              <p className="text-[8px] md:text-[10px] text-indigo-600/70 dark:text-indigo-400/70 font-medium mt-0.5">Verify matches</p>
             </div>
           </div>
 
         </div>
 
         {/* INTERACTIVE CONTROLS: SEARCH & FILTER BAR */}
-        <div className="card-professional p-4 space-y-4 border border-surface-100">
-          <div className="flex flex-col md:flex-row md:items-center gap-4">
+        <div className="rounded-2xl bg-surface-50 dark:bg-surface-100 p-2 md:p-3 space-y-2 md:space-y-3 border border-surface-200 shadow-sm">
+          <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3">
             
             {/* Search inputs */}
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" />
               <input
                 type="text"
                 value={userSearchText}
                 onChange={(e) => setUserSearchText(e.target.value)}
-                placeholder="Search accounts by email address or display name..."
-                className="w-full h-11 pl-11 pr-4 bg-surface-50 border border-surface-200 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none rounded-2xl text-xs font-semibold text-surface-800 placeholder-surface-400 transition-all"
+                placeholder="Search accounts..."
+                className="w-full h-9 pl-9 pr-3 bg-white dark:bg-surface-200 border border-surface-200 focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none rounded-xl text-[11px] md:text-xs font-semibold text-surface-800 placeholder-surface-400 transition-all shadow-sm"
               />
             </div>
 
-            {/* Role Filter dropdown */}
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-surface-400 uppercase tracking-widest font-mono shrink-0">Role:</span>
+              {/* Role Filter dropdown */}
               <select
                 value={userRoleFilter}
                 onChange={(e) => setUserRoleFilter(e.target.value as any)}
-                className="h-11 px-3 bg-surface-50 border border-surface-200 focus:border-primary focus:outline-none rounded-2xl text-xs font-bold text-surface-700 cursor-pointer"
+                className="h-9 px-2 md:px-3 bg-white dark:bg-surface-200 border border-surface-200 focus:border-primary focus:outline-none rounded-xl text-[10px] md:text-xs font-bold text-surface-700 cursor-pointer shadow-sm flex-1 md:flex-none"
               >
                 <option value="all">All Roles</option>
                 <option value="user">Regular User</option>
-                <option value="admin">Administrators Only</option>
+                <option value="admin">Admins</option>
               </select>
-            </div>
 
-            {/* Activity query dropdown */}
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-surface-400 uppercase tracking-widest font-mono shrink-0">Activity:</span>
+              {/* Activity query dropdown */}
               <select
                 value={userActivityFilter}
                 onChange={(e) => setUserActivityFilter(e.target.value as any)}
-                className="h-11 px-3 bg-surface-50 border border-surface-200 focus:border-primary focus:outline-none rounded-2xl text-xs font-bold text-surface-700 cursor-pointer"
+                className="h-9 px-2 md:px-3 bg-white dark:bg-surface-200 border border-surface-200 focus:border-primary focus:outline-none rounded-xl text-[10px] md:text-xs font-bold text-surface-700 cursor-pointer shadow-sm flex-1 md:flex-none"
               >
-                <option value="all">Any Account Activity</option>
-                <option value="online">Online Now (15m)</option>
-                <option value="recent">Recently Active (24h)</option>
-                <option value="inactive">Inactive / Offline</option>
+                <option value="all">Any Activity</option>
+                <option value="online">Online (15m)</option>
+                <option value="recent">Recent (24h)</option>
+                <option value="inactive">Inactive</option>
               </select>
             </div>
 
@@ -1202,9 +1229,9 @@ fun SmartAdBanner(
                   setUserActivityFilter('all');
                   addToast("Cleared searching filter query!", "info", 1500, "Reset queries");
                 }}
-                className="h-11 px-4 bg-surface-200 hover:bg-surface-300 text-surface-700 border border-surface-300 rounded-2xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="h-9 px-3 bg-surface-200 hover:bg-surface-300 text-surface-700 border border-surface-300 rounded-xl text-[10px] md:text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
-                <RotateCcw size={13} />
+                <RotateCcw size={12} />
                 <span>Reset</span>
               </button>
             )}
@@ -1227,17 +1254,15 @@ fun SmartAdBanner(
               <table className="w-full text-left border-collapse font-sans">
                 <thead>
                   <tr className="bg-surface-50 dark:bg-surface-200/45 border-b border-surface-250/50">
-                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Account Holder Profile</th>
-                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Interactive Status</th>
-                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Details</th>
-                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Synced Workspace Node</th>
-                    <th className="p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono text-right font-mono">Actions</th>
+                    <th className="p-2 md:p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Account Holder Profile</th>
+                    <th className="p-2 md:p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Status</th>
+                    <th className="p-2 md:p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono text-right font-mono">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-200/40 dark:divide-surface-200/20">
                   {filteredProfiles.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-8 text-center text-xs text-surface-500 font-semibold uppercase tracking-wider font-mono">
+                      <td colSpan={3} className="p-8 text-center text-xs text-surface-500 font-semibold uppercase tracking-wider font-mono">
                         No accounts matches the filter query selectors.
                       </td>
                     </tr>
@@ -1254,77 +1279,79 @@ fun SmartAdBanner(
                           className="hover:bg-surface-50/60 transition-colors text-surface-900"
                         >
                           {/* Profile block */}
-                          <td className="p-4">
-                            <div className="flex items-center gap-3">
-                              <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarGradient(p.email)} flex items-center justify-center text-xs font-black uppercase shadow-sm shrink-0`}>
+                          <td className="p-2 md:p-4">
+                            <div className="flex items-center gap-2 md:gap-3">
+                              <div className={`w-8 h-8 md:w-9 md:h-9 rounded-full bg-gradient-to-br ${getAvatarGradient(p.email)} flex items-center justify-center text-xs font-black uppercase shadow-sm shrink-0 text-white`}>
                                 {(p.displayName || p.email || 'U').charAt(0)}
                               </div>
-                              <div>
-                                <p className="text-xs font-black text-surface-900 leading-none">{p.displayName}</p>
-                                <p className="text-[10px] font-mono text-surface-400 font-bold mt-1 leading-none">{p.email}</p>
+                              <div className="min-w-0">
+                                <p className="text-xs md:text-sm font-black text-surface-900 leading-none truncate">{p.displayName}</p>
+                                <p className="text-[9px] md:text-[10px] font-mono text-surface-400 font-bold mt-1 leading-none truncate">{p.email}</p>
                               </div>
                             </div>
                           </td>
 
-                          {/* Interactive status dot */}
-                          <td className="p-4">
-                            {isOnline ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-emerald-100/50">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                <span>Active Now / Online</span>
-                              </span>
-                            ) : isRecent ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-600 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-amber-100/50">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                                <span>Today / Active </span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface-100 text-surface-500 rounded-full text-[9px] font-extrabold uppercase tracking-wider border border-surface-200">
-                                <span className="w-1.5 h-1.5 rounded-full bg-surface-400 shrink-0" />
-                                <span>Offline</span>
-                              </span>
-                            )}
-                          </td>
-
-                          {/* details on settings */}
-                          <td className="p-4 text-xs font-semibold text-surface-650">
-                            <div className="space-y-1">
-                              <p className="leading-tight text-surface-500">Theme: <span className="font-bold text-surface-700 uppercase font-mono">{p.theme || 'light'}</span></p>
-                              <p className="leading-tight text-surface-500">Currency: <span className="font-bold text-surface-700 uppercase font-mono">{p.currency || 'USD'}</span></p>
-                            </div>
-                          </td>
-
-                          {/* synchronized items count */}
-                          <td className="p-4 text-[10px] font-mono text-surface-500 font-medium">
-                            <div className="flex flex-wrap gap-1.5">
-                              <span className="px-2 py-0.5 bg-surface-100 rounded-lg text-surface-600">
-                                🏠 {Array.isArray(p.members) ? p.members.length : DEFAULT_MEMBERS.length} members
-                              </span>
-                              <span className="px- py-0.5 bg-surface-100 rounded-lg text-surface-600">
-                                🏷️ {Array.isArray(p.tags) ? p.tags.length : (p.tagsCount || 0)} tags
-                              </span>
+                          {/* Interactive & Account status */}
+                          <td className="p-2 md:p-4">
+                            <div className="flex flex-col gap-1.5 md:gap-2 items-start">
+                              {/* Account status badge */}
+                              {p.status === 'banned' ? (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 md:px-2 bg-rose-100 text-rose-700 rounded-md text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-rose-200">
+                                  Banned
+                                </span>
+                              ) : p.status === 'disable' ? (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 md:px-2 bg-amber-100 text-amber-700 rounded-md text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-amber-200">
+                                  Disabled
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 md:px-2 bg-emerald-100 text-emerald-700 rounded-md text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-emerald-200">
+                                  Active
+                                </span>
+                              )}
+                              
+                              {/* Interactive status dot */}
+                              {isOnline ? (
+                                <span className="inline-flex items-center gap-1 md:gap-1.5 px-1.5 py-0.5 md:px-2.5 md:py-1 bg-emerald-50 text-emerald-600 rounded-full text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-emerald-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                  <span>Online</span>
+                                </span>
+                              ) : isRecent ? (
+                                <span className="inline-flex items-center gap-1 md:gap-1.5 px-1.5 py-0.5 md:px-2.5 md:py-1 bg-amber-50 text-amber-600 rounded-full text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-amber-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                                  <span>Today</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 md:gap-1.5 px-1.5 py-0.5 md:px-2.5 md:py-1 bg-surface-100 text-surface-600 rounded-full text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-surface-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-surface-400 shrink-0" />
+                                  <span>Offline</span>
+                                </span>
+                              )}
                             </div>
                           </td>
 
                           {/* actions actions */}
-                          <td className="p-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              {p.role === 'admin' ? (
-                                <span className="px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-xl text-[9px] font-extrabold uppercase tracking-wider flex items-center gap-1 border border-indigo-100">
-                                  <Shield size={10} />
-                                  <span>Admin Account</span>
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    addToast(`Simulated debugging connection to user node: ${p.displayName}`, 'info', 2505, 'User Node Inspect');
-                                  }}
-                                  className="px-3 py-1.5 bg-white hover:bg-surface-50 border border-surface-200 text-surface-700 hover:border-surface-350 rounded-xl text-[9px] font-bold uppercase transition-all cursor-pointer shadow-sm shrink-0"
-                                >
-                                  Inspect Session
-                                </button>
-                              )}
+                          <td className="p-2 md:p-4 text-right">
+                            <div className="flex items-center justify-end gap-1 md:gap-2">
+                                {p.role === 'admin' ? (
+                                  <span className="px-2 py-1 md:px-2.5 bg-indigo-100 text-indigo-700 rounded-lg text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider flex items-center gap-1 border border-indigo-200">
+                                    <Shield size={10} />
+                                    <span className="hidden sm:inline">Admin Account</span>
+                                    <span className="sm:hidden">Admin</span>
+                                  </span>
+                                ) : (
+                                  <div className="flex flex-wrap items-center justify-end gap-1 md:gap-1.5">
+                                    {(p.status === 'disable' || p.status === 'banned') && (
+                                      <button onClick={() => handleManageUser(p.id, 'active')} className="px-2 py-1 bg-emerald-500 text-white hover:bg-emerald-600 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Activate</button>
+                                    )}
+                                    {(p.status !== 'disable') && (
+                                      <button onClick={() => handleManageUser(p.id, 'disable')} className="px-2 py-1 bg-amber-500 text-white hover:bg-amber-600 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Disable</button>
+                                    )}
+                                    {(p.status !== 'banned') && (
+                                      <button onClick={() => handleManageUser(p.id, 'banned')} className="px-2 py-1 bg-rose-500 text-white hover:bg-rose-600 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Ban</button>
+                                    )}
+                                    <button onClick={() => handleManageUser(p.id, 'delete')} className="px-2 py-1 bg-red-600 text-white hover:bg-red-700 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Delete</button>
+                                  </div>
+                                )}
                             </div>
                           </td>
                         </tr>
@@ -1345,7 +1372,7 @@ fun SmartAdBanner(
       </section>
 
       {/* Dynamic Ad & RBAC Live Simulator Interface */}
-      <section className="space-y-6">
+      <section className="space-y-6 hidden">
         <div className="flex items-center gap-3 text-surface-900 px-1">
           <Smartphone size={20} className="text-primary" />
           <h3 className="text-xl font-bold tracking-tight">Interactive Target App Simulator</h3>
@@ -1393,7 +1420,7 @@ fun SmartAdBanner(
               {/* Toggle network for adNetwork global state */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-surface-700">Advertiser Partner Network</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     onClick={() => {
                       toggleAdNetwork('admob');
@@ -1420,13 +1447,26 @@ fun SmartAdBanner(
                   >
                     AppLovin MAX
                   </button>
+                  <button
+                    onClick={() => {
+                      toggleAdNetwork('meta');
+                      addToast('Partner Network switched to Meta Audience Network', 'success', 2000, 'Network Routing');
+                    }}
+                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
+                      adNetwork === 'meta' 
+                        ? 'bg-blue-600/15 border-blue-500/40 text-blue-800 dark:text-blue-400 font-extrabold' 
+                        : 'bg-surface-50 hover:bg-surface-100 border-surface-200 text-surface-500'
+                    }`}
+                  >
+                    Meta Ads
+                  </button>
                 </div>
               </div>
 
               {/* Toggle ad Mode global state */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-surface-700">Ad Monetization Mode</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <button
                     onClick={() => {
                       toggleAdMode('test');
@@ -1486,7 +1526,7 @@ fun SmartAdBanner(
                       />
                     </div>
                   </div>
-                ) : (
+                ) : adNetwork === 'applovin' ? (
                   <div className="space-y-2">
                     <div>
                       <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">AppLovin Test Zone ID</label>
@@ -1505,6 +1545,29 @@ fun SmartAdBanner(
                         value={applovinRealUnitId}
                         onChange={(e) => updateAdUnitIds({ applovinRealUnitId: e.target.value })}
                         placeholder="Enter AppLovin Real Zone Token"
+                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div>
+                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">Meta Ads Test Unit ID</label>
+                      <input
+                        type="text"
+                        value={metaTestUnitId}
+                        onChange={(e) => updateAdUnitIds({ metaTestUnitId: e.target.value })}
+                        placeholder="IMG_16_9_APP_INSTALL#YOUR_PLACEMENT_ID"
+                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">Meta Ads Real Unit ID</label>
+                      <input
+                        type="text"
+                        value={metaRealUnitId}
+                        onChange={(e) => updateAdUnitIds({ metaRealUnitId: e.target.value })}
+                        placeholder="YOUR_PLACEMENT_ID_REAL"
                         className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
                       />
                     </div>
@@ -1613,6 +1676,10 @@ fun SmartAdBanner(
                             ? adMode === 'test'
                               ? 'from-emerald-600 to-teal-600'
                               : 'from-rose-600 to-amber-600'
+                            : adNetwork === 'meta'
+                            ? adMode === 'test'
+                              ? 'from-blue-600 to-cyan-600'
+                              : 'from-blue-800 to-indigo-900'
                             : adMode === 'test'
                             ? 'from-indigo-600 to-violet-600'
                             : 'from-purple-600 to-fuchsia-600'
@@ -1623,9 +1690,11 @@ fun SmartAdBanner(
                             <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase font-sans tracking-wide border border-white/20 ${
                               adNetwork === 'admob'
                                 ? 'bg-emerald-800'
+                                : adNetwork === 'meta'
+                                ? 'bg-blue-900'
                                 : 'bg-indigo-950'
                             }`}>
-                              {adNetwork === 'admob' ? 'Google AdMob' : 'AppLovin MAX'}&nbsp;
+                              {adNetwork === 'admob' ? 'Google AdMob' : adNetwork === 'meta' ? 'Meta Ads' : 'AppLovin MAX'}&nbsp;
                               {adMode === 'test' ? 'Test Ad' : 'LIVE'}
                             </span>
                             <span className="text-[10px] font-bold opacity-90">
@@ -1633,6 +1702,10 @@ fun SmartAdBanner(
                                 ? adMode === 'test'
                                   ? 'Smart Banner'
                                   : 'Monetized Campaign Unit'
+                                : adNetwork === 'meta'
+                                ? adMode === 'test'
+                                  ? 'Audience Network Sandbox'
+                                  : 'Meta Ad Placement'
                                 : adMode === 'test'
                                 ? 'Verification Sandbox'
                                 : 'Direct Network Placement'}
@@ -1643,6 +1716,10 @@ fun SmartAdBanner(
                               ? adMode === 'test'
                                 ? 'Double your savings buffer! Get our automation budget module link now.'
                                 : 'Track budget with 100% precision. Try our automated sync interface today!'
+                              : adNetwork === 'meta'
+                              ? adMode === 'test'
+                                ? 'Meta Audience Network test event received successfully.'
+                                : 'Explore more tools for your financial workflow.'
                               : adMode === 'test'
                               ? 'AppLovin SDK v12.1.0 loaded successfully. Local mediation check is passing.'
                               : 'Download first-class mobile ledger partner app and earn BDT 100 reward credits!'}
@@ -1653,6 +1730,10 @@ fun SmartAdBanner(
                             ? adMode === 'test'
                               ? 'Install'
                               : 'Claim $500B'
+                            : adNetwork === 'meta'
+                            ? adMode === 'test'
+                              ? 'Verify'
+                              : 'Open'
                             : adMode === 'test'
                             ? 'Verify'
                             : 'Download'}
@@ -1708,68 +1789,6 @@ fun SmartAdBanner(
         </div>
       </section>
 
-      {/* Jetpack Compose Kotlin Architecture Hub Section */}
-      <section className="space-y-6">
-        <div className="flex items-center gap-3 text-surface-900 px-1">
-          <FileCode2 size={20} className="text-primary" />
-          <h3 className="text-xl font-bold tracking-tight">Android Kotlin Architecture Code Hub</h3>
-        </div>
-
-        <div className="card-professional p-0 overflow-hidden">
-          
-          {/* Code Selection Bar */}
-          <div className="bg-surface-100 p-2 border-b border-surface-200 flex flex-wrap gap-1">
-            {[
-              { id: 'auth_vm', label: 'AuthViewModel.kt' },
-              { id: 'admin_vm', label: 'AdminViewModel.kt' },
-              { id: 'compose_ui', label: 'AdminDashboardScreen.kt' },
-              { id: 'ad_observer', label: 'AdObserverComposables.kt' }
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveCodeTab(tab.id as any)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-                  activeCodeTab === tab.id 
-                    ? 'bg-white text-surface-900 shadow-sm border border-surface-200' 
-                    : 'text-surface-500 hover:text-surface-800'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Copy Bar */}
-          <div className="p-3 bg-white border-b border-surface-200/60 flex items-center justify-between text-xs font-medium text-surface-600 px-6">
-            <span className="font-mono text-[11px] text-surface-400">Target: Kotlin / Android Source (MVVM)</span>
-            <button
-              onClick={() => handleCopyCode(activeCodeTab, currentSnippet)}
-              className="px-3.5 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 hover:border-primary/45 rounded-lg font-bold flex items-center gap-1.5 active:scale-95 transition-all text-[11px]"
-            >
-              {copiedStates[activeCodeTab] ? (
-                <>
-                  <Check size={13} className="text-emerald-600" />
-                  <span className="text-emerald-600">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={13} />
-                  <span>Copy Source Code</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Source Display panel */}
-          <div className="p-6 bg-surface-900 overflow-x-auto max-h-[500px]">
-            <pre className="text-[12px] font-mono text-zinc-300 leading-relaxed overflow-x-auto select-text whitespace-pre">
-              {currentSnippet}
-            </pre>
-          </div>
-
-        </div>
-      </section>
-
       {/* Database Diagnostic Overview */}
       <section className="space-y-6">
         <div className="flex items-center gap-3 text-surface-900 px-1">
@@ -1816,7 +1835,7 @@ fun SmartAdBanner(
       </section>
 
       {/* Mock Ledger Simulation Engine */}
-      <section className="space-y-6">
+      <section className="space-y-6 hidden">
         <div className="flex items-center gap-3 text-surface-900 px-1">
           <Terminal size={20} className="text-primary" />
           <h3 className="text-xl font-bold tracking-tight">State Seeding & Ledger Simulation Engine</h3>
@@ -1872,7 +1891,7 @@ fun SmartAdBanner(
       </section>
 
       {/* Cloud Security & Auth Context */}
-      <section className="space-y-6">
+      <section className="space-y-6 hidden">
         <div className="flex items-center gap-3 text-surface-900 px-1">
           <KeyRound size={20} className="text-primary" />
           <h3 className="text-xl font-bold tracking-tight">Active Firebase Authentication context</h3>
@@ -1931,7 +1950,7 @@ fun SmartAdBanner(
       </section>
 
       {/* Network offline and simulation testing */}
-      <section className="space-y-6">
+      <section className="space-y-6 hidden">
         <div className="flex items-center gap-3 text-surface-900 px-1">
           <CloudLightning size={20} className="text-primary" />
           <h3 className="text-xl font-bold tracking-tight">Offline Recovery Simulations & Diagnostics</h3>
@@ -2024,7 +2043,7 @@ fun SmartAdBanner(
       </section>
 
       {/* Manual Helper helper functions */}
-      <div className="pt-10 flex items-center justify-center gap-3 text-surface-300">
+      <div className="pt-10 flex items-center justify-center gap-3 text-surface-300 hidden">
         <Shield size={16} />
         <span className="text-[10px] font-bold uppercase tracking-widest font-sans">SYSTEM DESTRUCTIVE BYPASS INTERACTION LAYER</span>
       </div>
@@ -2043,6 +2062,34 @@ fun SmartAdBanner(
         message="CRITICAL ACTION: Wiping entire local database storage representation. This action cannot be undone and resets the application to a blank state. Proceed?"
         onConfirm={confirmHardResetState}
         onCancel={() => setIsHardResetModalOpen(false)}
+      />
+
+      <ConfirmModal
+        isOpen={!!confirmAction}
+        title={
+          confirmAction?.action === 'delete' ? 'Delete User Account' :
+          confirmAction?.action === 'banned' ? 'Ban User Account' :
+          confirmAction?.action === 'disable' ? 'Disable User Account' :
+          'Activate User Account'
+        }
+        message={(() => {
+          const u = profiles.find(p => p.id === confirmAction?.userId);
+          const name = u?.displayName || u?.email || 'this user';
+          if (confirmAction?.action === 'delete') return `Are you sure you want to delete ${name}? This action cannot be undone and will permanently remove their profile.`;
+          if (confirmAction?.action === 'banned') return `Are you sure you want to ban ${name}? They will not be able to access their account.`;
+          if (confirmAction?.action === 'disable') return `Are you sure you want to disable ${name}? They will temporarily lose access to their account.`;
+          return `Are you sure you want to activate ${name}? They will regain full access to their account.`;
+        })()}
+        confirmText={
+          confirmAction?.action === 'delete' ? 'Delete' :
+          confirmAction?.action === 'banned' ? 'Banned' :
+          confirmAction?.action === 'disable' ? 'Disable' :
+          'Activate'
+        }
+        cancelText="Cancel"
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+        isDestructive={confirmAction?.action !== 'active'}
       />
     </div>
   );

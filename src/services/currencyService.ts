@@ -48,6 +48,6 @@ export const CurrencyService = {
     const now = new Date();
     const diffInHours = (now.getTime() - lastUpdated.getTime()) / (1000 * 60 * 60);
     
-    return diffInHours > 24; // Refresh every 24 hours
+    return diffInHours > 1; // Refresh every 1 hour
   }
 };

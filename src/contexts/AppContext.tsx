@@ -25,19 +25,23 @@ interface AppContextType extends AppState {
   enableLocalMode: (enabled: boolean) => void;
   isAdsEnabled: boolean;
   toggleAds: (val: boolean) => void;
-  adNetwork: 'admob' | 'applovin';
-  toggleAdNetwork: (val: 'admob' | 'applovin') => void;
+  adNetwork: 'admob' | 'applovin' | 'meta';
+  toggleAdNetwork: (val: 'admob' | 'applovin' | 'meta') => void;
   adMode: 'test' | 'real';
   toggleAdMode: (val: 'test' | 'real') => void;
   admobTestUnitId: string;
   admobRealUnitId: string;
   applovinTestUnitId: string;
   applovinRealUnitId: string;
+  metaTestUnitId: string;
+  metaRealUnitId: string;
   updateAdUnitIds: (keys: {
     admobTestUnitId?: string;
     admobRealUnitId?: string;
     applovinTestUnitId?: string;
     applovinRealUnitId?: string;
+    metaTestUnitId?: string;
+    metaRealUnitId?: string;
   }) => void;
   notificationError: string | null;
   notificationTitle: string | null;
@@ -159,9 +163,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsAdsEnabled(val);
   };
 
-  const [adNetwork, setAdNetwork] = useState<'admob' | 'applovin'>(() => {
+  const [adNetwork, setAdNetwork] = useState<'admob' | 'applovin' | 'meta'>(() => {
     const saved = window.localStorage.getItem('adNetwork');
-    return (saved === 'admob' || saved === 'applovin') ? saved : 'admob';
+    return (saved === 'admob' || saved === 'applovin' || saved === 'meta') ? saved : 'admob';
   });
 
   const [adMode, setAdMode] = useState<'test' | 'real'>(() => {
@@ -169,7 +173,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return (saved === 'test' || saved === 'real') ? saved : 'test';
   });
 
-  const toggleAdNetwork = (val: 'admob' | 'applovin') => {
+  const toggleAdNetwork = (val: 'admob' | 'applovin' | 'meta') => {
     window.localStorage.setItem('adNetwork', val);
     setAdNetwork(val);
   };
@@ -195,11 +199,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return window.localStorage.getItem('applovinRealUnitId') || 'applovin_real_banner_zone_8892';
   });
 
+  const [metaTestUnitId, setMetaTestUnitId] = useState<string>(() => {
+    return window.localStorage.getItem('metaTestUnitId') || 'IMG_16_9_APP_INSTALL#YOUR_PLACEMENT_ID';
+  });
+
+  const [metaRealUnitId, setMetaRealUnitId] = useState<string>(() => {
+    return window.localStorage.getItem('metaRealUnitId') || 'YOUR_PLACEMENT_ID_REAL';
+  });
+
   const updateAdUnitIds = (keys: {
     admobTestUnitId?: string;
     admobRealUnitId?: string;
     applovinTestUnitId?: string;
     applovinRealUnitId?: string;
+    metaTestUnitId?: string;
+    metaRealUnitId?: string;
   }) => {
     if (keys.admobTestUnitId !== undefined) {
       window.localStorage.setItem('admobTestUnitId', keys.admobTestUnitId || '');
@@ -216,6 +230,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (keys.applovinRealUnitId !== undefined) {
       window.localStorage.setItem('applovinRealUnitId', keys.applovinRealUnitId || '');
       setApplovinRealUnitId(keys.applovinRealUnitId || '');
+    }
+    if (keys.metaTestUnitId !== undefined) {
+      window.localStorage.setItem('metaTestUnitId', keys.metaTestUnitId || '');
+      setMetaTestUnitId(keys.metaTestUnitId || '');
+    }
+    if (keys.metaRealUnitId !== undefined) {
+      window.localStorage.setItem('metaRealUnitId', keys.metaRealUnitId || '');
+      setMetaRealUnitId(keys.metaRealUnitId || '');
     }
   };
 
@@ -414,6 +436,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const profile = await FirebaseService.getUserProfile(u.uid);
 
       if (profile) {
+        if (profile.status === 'banned' || profile.status === 'disable') {
+          const { signOut } = await import('firebase/auth');
+          await signOut(auth);
+          showNotification("Account Inactive", `Your account is currently ${profile.status === 'banned' ? 'banned' : 'disabled'}. Please contact support.`);
+          return;
+        }
+
         const welcomeCurrency = window.localStorage.getItem('welcome_currency');
         const finalCurrency = welcomeCurrency || profile.currency || currentCurrency;
         
@@ -1379,6 +1408,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       admobRealUnitId,
       applovinTestUnitId,
       applovinRealUnitId,
+      metaTestUnitId,
+      metaRealUnitId,
       updateAdUnitIds,
       notificationError,
       notificationTitle,

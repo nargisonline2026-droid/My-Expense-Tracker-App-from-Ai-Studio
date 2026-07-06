@@ -432,7 +432,7 @@ export function KeepNote() {
                 body: note.content ? note.content.substring(0, 50) + "..." : "You have a pending task.",
               });
             } else {
-              alert("Reminder: " + (note.title || "Pending Task"));
+              addToast?.("Reminder: " + (note.title || "Pending Task"), 'info');
             }
           }
         }

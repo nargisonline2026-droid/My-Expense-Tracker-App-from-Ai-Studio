@@ -42,7 +42,7 @@ import { TransactionModal } from './TransactionModal';
 import { ConfirmModal } from './ConfirmModal';
 
 export function Transactions() {
-  const { transactions, categories, settings, addTransaction, updateTransaction, deleteTransaction, bulkDeleteTransactions, bulkUpdateTransactions, tags: globalTags } = useApp();
+  const { transactions, categories, settings, addTransaction, updateTransaction, deleteTransaction, bulkDeleteTransactions, bulkUpdateTransactions, tags: globalTags, addToast } = useApp();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<TransactionType | 'all'>('all');
   const [filterCategory, setFilterCategory] = useState('all');
@@ -294,15 +294,15 @@ export function Transactions() {
         });
         
         if (importedCount > 0) {
-          alert(`Successfully imported ${importedCount} records.`);
+          addToast?.(`Successfully imported ${importedCount} records.`, 'success');
         } else {
-          alert("No valid records found. Ensure headers like 'Amount' and 'Category' exist.");
+          addToast?.("No valid records found. Ensure headers like 'Amount' and 'Category' exist.", 'error');
         }
         e.target.value = '';
       },
       error: (err) => {
         console.error("CSV Import Error:", err);
-        alert("Failed to parse CSV file.");
+        addToast?.("Failed to parse CSV file.", 'error');
       }
     });
   };
