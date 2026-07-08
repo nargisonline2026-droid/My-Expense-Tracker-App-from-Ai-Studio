@@ -38,6 +38,11 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
+      - name: Generate Gradle Wrapper JAR
+        run: |
+          cd android
+          gradle wrapper --gradle-version=8.0
+
       - name: Build Debug APK
         run: |
           cd android
