@@ -19,6 +19,12 @@ out/
 #  Uncomment the following line in case you need and you don't have the release build type files in your app
 # release/
 
+# These lines should NOT be in .gitignore
+gradle/wrapper/gradle-wrapper.jar
+gradle/wrapper/gradle-wrapper.properties
+gradlew
+gradlew.bat
+
 # Gradle files
 .gradle/
 build/
