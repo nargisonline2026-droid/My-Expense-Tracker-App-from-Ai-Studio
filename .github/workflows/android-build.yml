@@ -38,27 +38,29 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v2
+      - name: Get Signing Report (SHA-1 Fingerprint)
+        run: |
+          cd android
+          ./gradlew signingReport
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
-          
+
       - name: Build Release APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
-          
+
       - name: Build Release Bundle (AAB)
         run: |
           cd android
           chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
-          
+
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:

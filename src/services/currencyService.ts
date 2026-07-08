@@ -1,40 +1,35 @@
 import { ExchangeRate } from "../types";
 
-const PRIMARY_API = "https://open.er-api.com/v6/latest/USD";
-const FALLBACK_API = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json";
+const PROXY_API = "/api/currency";
 
 export const CurrencyService = {
   async fetchRates(): Promise<ExchangeRate[]> {
     try {
-      try {
-        const response = await fetch(PRIMARY_API);
-        if (!response.ok) throw new Error("Primary API failed");
-        const data = await response.json();
-        
-        if (data && data.result === "success") {
-          const lastUpdated = new Date(data.time_last_update_utc).toISOString();
-          return Object.entries(data.rates).map(([code, rate]) => ({
-            code: code.toUpperCase(),
-            rate: rate as number,
-            lastUpdated
-          }));
-        }
-      } catch (primaryError) {
-        console.warn("Primary API failed, trying fallback...", primaryError);
-        const response = await fetch(FALLBACK_API);
-        const data = await response.json();
-        
-        if (data && data.usd) {
-          const lastUpdated = new Date().toISOString();
-          const rates = Object.entries(data.usd).map(([code, rate]) => ({
-            code: code.toUpperCase(),
-            rate: rate as number,
-            lastUpdated
-          }));
-          return rates;
-        }
+      const response = await fetch(PROXY_API);
+      if (!response.ok) throw new Error("API proxy failed");
+      const data = await response.json();
+      
+      // Handle open.er-api.com format
+      if (data && data.result === "success" && data.rates) {
+        const lastUpdated = new Date(data.time_last_update_utc || Date.now()).toISOString();
+        return Object.entries(data.rates).map(([code, rate]) => ({
+          code: code.toUpperCase(),
+          rate: rate as number,
+          lastUpdated
+        }));
       }
-      throw new Error("Failed to fetch rates from all sources");
+      
+      // Handle fallback API format
+      if (data && data.usd) {
+        const lastUpdated = new Date().toISOString();
+        return Object.entries(data.usd).map(([code, rate]) => ({
+          code: code.toUpperCase(),
+          rate: rate as number,
+          lastUpdated
+        }));
+      }
+      
+      throw new Error("Invalid format from API proxy");
     } catch (error) {
       console.error("Currency fetch error:", error);
       throw error;

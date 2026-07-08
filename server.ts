@@ -455,6 +455,24 @@ app.post("/api/ai/anomalies", async (req, res) => {
   }
 });
 
+app.get("/api/currency", async (req, res) => {
+  try {
+    const response = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (!response.ok) throw new Error("API response not ok");
+    const data = await response.json();
+    res.json(data);
+  } catch (error) {
+    try {
+      const responseFallback = await fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json");
+      if (!responseFallback.ok) throw new Error("Fallback API response not ok");
+      const dataFallback = await responseFallback.json();
+      res.json(dataFallback);
+    } catch (fallbackError) {
+      res.status(500).json({ error: "Failed to fetch currency data" });
+    }
+  }
+});
+
 // Vite middleware for development
 async function setupServer() {
   if (process.env.NODE_ENV !== "production") {

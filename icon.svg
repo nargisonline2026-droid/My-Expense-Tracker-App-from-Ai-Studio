@@ -1,0 +1,37 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="512" height="512" rx="100" fill="#0c1240" />
+  
+  <!-- Gradients -->
+  <defs>
+    <linearGradient id="circleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a821e8" />
+      <stop offset="50%" stop-color="#2d52ff" />
+      <stop offset="100%" stop-color="#0de2e5" />
+    </linearGradient>
+    <linearGradient id="bar1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#a821e8" />
+      <stop offset="100%" stop-color="#6916cf" />
+    </linearGradient>
+    <linearGradient id="bar2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2d52ff" />
+      <stop offset="100%" stop-color="#1933c0" />
+    </linearGradient>
+    <linearGradient id="bar3" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0de2e5" />
+      <stop offset="100%" stop-color="#07a1b3" />
+    </linearGradient>
+  </defs>
+
+  <!-- Circular Arrow (Left part) -->
+  <path d="M 256 90 A 166 166 0 1 0 422 256" fill="none" stroke="url(#circleGrad)" stroke-width="40" stroke-linecap="round" />
+  
+  <!-- Upward Arrow (Right part) -->
+  <path d="M 230 400 Q 380 380 430 180" fill="none" stroke="url(#circleGrad)" stroke-width="40" stroke-linecap="round" />
+  <polygon points="430,150 400,200 460,200" fill="#0de2e5" />
+
+  <!-- Bars -->
+  <rect x="170" y="260" width="40" height="120" rx="10" fill="url(#bar1)" />
+  <rect x="236" y="200" width="40" height="180" rx="10" fill="url(#bar2)" />
+  <rect x="302" y="160" width="40" height="160" rx="10" fill="url(#bar3)" />
+</svg>
