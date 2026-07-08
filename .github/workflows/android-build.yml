@@ -38,17 +38,6 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
-      
-      - name: Build with Gradle
-        run: ./gradlew build
-
-      - name: Get Signing Report (SHA-1 Fingerprint)
-        run: |
-          cd android
-          ./gradlew signingReport
-
       - name: Build Debug APK
         run: |
           cd android
