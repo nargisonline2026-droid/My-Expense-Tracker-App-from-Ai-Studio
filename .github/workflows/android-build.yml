@@ -38,29 +38,24 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
-      - name: Generate Gradle Wrapper JAR
-        run: |
-          cd android
-          gradle wrapper --gradle-version=8.0
-
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
-
+          
       - name: Build Release APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
-
+          
       - name: Build Release Bundle (AAB)
         run: |
           cd android
           chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
-
+          
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
