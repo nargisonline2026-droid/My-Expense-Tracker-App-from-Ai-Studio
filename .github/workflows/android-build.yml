@@ -41,7 +41,9 @@ jobs:
 
       - name: Build Android App
         run: cd android && ./gradlew build
-  
+      - name: Generate Gradle Wrapper
+        working-directory: ./android
+        run: gradle wrapper
 
       - name: Capacitor Sync
         run: npx cap sync android
