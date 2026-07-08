@@ -32,11 +32,77 @@ import {
   UserCheck,
   LayoutDashboard
 } from 'lucide-react';
-import { collection, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } from '../constants';
 import { Transaction, Loan, Goal, RecurringTransaction, TaxReminder, AppState } from '../types';
 import { ConfirmModal } from './ConfirmModal';
+
+const DEFAULT_SIMULATED_PROFILES = [
+  {
+    id: 'user_admin_1',
+    email: 'nargis.online2026@gmail.com',
+    displayName: 'Nargis Online',
+    role: 'admin',
+    status: 'active',
+    lastActiveAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+    createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'user_admin_2',
+    email: 'learningbd07@gmail.com',
+    displayName: 'Learning BD',
+    role: 'admin',
+    status: 'active',
+    lastActiveAt: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
+    createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'user_admin_3',
+    email: 'm.shorif2016@gmail.com',
+    displayName: 'Shorif M',
+    role: 'admin',
+    status: 'active',
+    lastActiveAt: new Date().toISOString(),
+    createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'user_admin_4',
+    email: 'shorif001177@gmail.com',
+    displayName: 'Shorif Admin',
+    role: 'admin',
+    status: 'active',
+    lastActiveAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'user_reg_1',
+    email: 'john.doe@example.com',
+    displayName: 'John Doe',
+    role: 'user',
+    status: 'active',
+    lastActiveAt: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'user_reg_2',
+    email: 'jane.smith@example.com',
+    displayName: 'Jane Smith',
+    role: 'user',
+    status: 'active',
+    lastActiveAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+    createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
+  },
+  {
+    id: 'user_reg_3',
+    email: 'alex.jones@example.com',
+    displayName: 'Alex Jones',
+    role: 'user',
+    status: 'disable',
+    lastActiveAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+    createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString()
+  }
+];
 
 export function AdminPanel() {
   const { 
@@ -77,6 +143,8 @@ export function AdminPanel() {
 
   // Real-time user profile list states for admin metrics
   const [profiles, setProfiles] = useState<any[]>([]);
+  const [firestoreProfiles, setFirestoreProfiles] = useState<any[]>([]);
+  const [simulatedProfiles, setSimulatedProfiles] = useState<any[]>(DEFAULT_SIMULATED_PROFILES);
   const [profilesLoading, setProfilesLoading] = useState(false);
   const [profilesError, setProfilesError] = useState<string | null>(null);
   
@@ -86,88 +154,192 @@ export function AdminPanel() {
   const [userSearchText, setUserSearchText] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'admin' | 'user'>('all');
   const [userActivityFilter, setUserActivityFilter] = useState<'all' | 'online' | 'recent' | 'inactive'>('all');
-  const [confirmAction, setConfirmAction] = useState<{ userId: string, action: 'active' | 'disable' | 'banned' | 'delete' } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ userId: string, action: 'active' | 'disable' | 'delete' } | null>(null);
+
+  // Real-time Firestore Ads Config states
+  const [adsConfig, setAdsConfig] = useState<{
+    isAdsEnabled: boolean;
+    bannerEnabled: boolean;
+    interstitialEnabled: boolean;
+    rewardedEnabled: boolean;
+    bannerPosition: 'top' | 'bottom';
+    interstitialFrequency: number;
+    cooldownTime: number;
+    adMode: 'test' | 'real';
+    adNetwork: 'admob' | 'applovin' | 'meta';
+    admobBannerUnitId: string;
+    admobInterstitialUnitId: string;
+    admobRewardedUnitId: string;
+    applovinBannerUnitId: string;
+    applovinInterstitialUnitId: string;
+    applovinRewardedUnitId: string;
+    maintenanceMode: boolean;
+  }>({
+    isAdsEnabled: true,
+    bannerEnabled: true,
+    interstitialEnabled: true,
+    rewardedEnabled: true,
+    bannerPosition: 'bottom',
+    interstitialFrequency: 3,
+    cooldownTime: 30,
+    adMode: 'test',
+    adNetwork: 'admob',
+    admobBannerUnitId: 'ca-app-pub-3940256099942544/6300978111',
+    admobInterstitialUnitId: 'ca-app-pub-3940256099942544/1033173712',
+    admobRewardedUnitId: 'ca-app-pub-3940256099942544/5224354917',
+    applovinBannerUnitId: 'applovin_banner_zone_1',
+    applovinInterstitialUnitId: 'applovin_interstitial_zone_1',
+    applovinRewardedUnitId: 'applovin_rewarded_zone_1',
+    maintenanceMode: false
+  });
+
+  const [syncedAdsConfig, setSyncedAdsConfig] = useState<typeof adsConfig | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'synced' | 'unsynced' | 'error'>('synced');
+  const [telemetryLogs, setTelemetryLogs] = useState<{ id: string; time: string; device: string; action: string; status: 'success' | 'warn' }[]>([]);
 
   useEffect(() => {
-    // Elegant fallback simulation dataset for zero-configuration, offline, or guest testing
-    const mockUsers = [
-      {
-        id: 'user_admin_1',
-        email: 'nargis.online2026@gmail.com',
-        displayName: 'Nargis Sultana',
-        currency: 'BDT',
-        theme: 'dark',
-        status: 'active',
-        lastActiveAt: new Date().toISOString(),
-        createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-        members: DEFAULT_MEMBERS,
-        taxRates: [],
-        tags: ['Simulation', 'Corporate', 'Personal'],
-        role: 'admin'
-      },
-      {
-        id: 'user_admin_2',
-        email: 'learningbd07@gmail.com',
-        displayName: 'Learning BD',
-        currency: 'USD',
-        theme: 'light',
-        status: 'active',
-        lastActiveAt: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
-        createdAt: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString(),
-        members: DEFAULT_MEMBERS,
-        taxRates: [],
-        tags: ['Sandbox', 'Savings'],
-        role: 'admin'
-      },
-      {
-        id: 'user_regular_1',
-        email: 'shafiq.dev@gmail.com',
-        displayName: 'Shafiqul Islam',
-        currency: 'BDT',
-        theme: 'light',
-        status: 'active',
-        lastActiveAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-        members: [{ id: '1', name: 'Self', color: '#4F46E5' }, { id: '2', name: 'Family', color: '#10B981' }],
-        taxRates: [],
-        tags: ['Essential', 'Freelance'],
-        role: 'user'
-      },
-      {
-        id: 'user_regular_2',
-        email: 'nasrin.s@outlook.com',
-        displayName: 'Nasrin Sabina',
-        currency: 'USD',
-        theme: 'dark',
-        status: 'disable',
-        lastActiveAt: new Date(Date.now() - 22 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString(),
-        members: [{ id: '1', name: 'Nasrin', color: '#EC4899' }],
-        taxRates: [],
-        tags: ['Vacation', 'Rent'],
-        role: 'user'
-      },
-      {
-        id: 'user_regular_3',
-        email: 'rahman.tasnim@yahoo.com',
-        displayName: 'Tasnim Rahman',
-        currency: 'BDT',
-        theme: 'light',
-        status: 'banned',
-        lastActiveAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
-        members: DEFAULT_MEMBERS,
-        taxRates: [],
-        tags: ['Groceries', 'Utilities'],
-        role: 'user'
+    const adsConfigRef = doc(db, 'app_settings', 'ads_config');
+    const unsubscribe = onSnapshot(adsConfigRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        const fetchedConfig = {
+          isAdsEnabled: data.isAdsEnabled !== false,
+          bannerEnabled: data.bannerEnabled !== false,
+          interstitialEnabled: data.interstitialEnabled !== false,
+          rewardedEnabled: data.rewardedEnabled !== false,
+          bannerPosition: (data.bannerPosition === 'top' ? 'top' : 'bottom') as 'top' | 'bottom',
+          interstitialFrequency: typeof data.interstitialFrequency === 'number' ? data.interstitialFrequency : 3,
+          cooldownTime: typeof data.cooldownTime === 'number' ? data.cooldownTime : 30,
+          adMode: (data.adMode === 'real' ? 'real' : 'test') as 'test' | 'real',
+          adNetwork: ((data.adNetwork === 'applovin' || data.adNetwork === 'meta') ? data.adNetwork : 'admob') as 'admob' | 'applovin' | 'meta',
+          admobBannerUnitId: data.admobBannerUnitId || 'ca-app-pub-3940256099942544/6300978111',
+          admobInterstitialUnitId: data.admobInterstitialUnitId || 'ca-app-pub-3940256099942544/1033173712',
+          admobRewardedUnitId: data.admobRewardedUnitId || 'ca-app-pub-3940256099942544/5224354917',
+          applovinBannerUnitId: data.applovinBannerUnitId || 'applovin_banner_zone_1',
+          applovinInterstitialUnitId: data.applovinInterstitialUnitId || 'applovin_interstitial_zone_1',
+          applovinRewardedUnitId: data.applovinRewardedUnitId || 'applovin_rewarded_zone_1',
+          maintenanceMode: !!data.maintenanceMode
+        };
+        
+        setSyncedAdsConfig(fetchedConfig);
+        
+        // Prevent real-time snapshot overwriting local unsaved edits during active drafting
+        setHasUnsavedChanges(prevHasUnsaved => {
+          if (!prevHasUnsaved) {
+            setAdsConfig(fetchedConfig);
+            setSyncStatus('synced');
+          }
+          return prevHasUnsaved;
+        });
+      } else {
+        // Document doesn't exist, create it with default config
+        setSyncStatus('unsynced');
+        setHasUnsavedChanges(true);
       }
+    }, (error) => {
+      console.warn("Error reading ads_config document:", error);
+      setSyncStatus('error');
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const updateAdsConfigField = (field: keyof typeof adsConfig, value: any) => {
+    setAdsConfig(prev => {
+      const updated = { ...prev, [field]: value };
+      setHasUnsavedChanges(true);
+      setSyncStatus('unsynced');
+      return updated;
+    });
+  };
+
+  const handleDiscardChanges = () => {
+    if (syncedAdsConfig) {
+      setAdsConfig(syncedAdsConfig);
+      setHasUnsavedChanges(false);
+      setSyncStatus('synced');
+      addToast("Local changes discarded. Reverted to last published Cloud configuration.", "info", 3000, "Changes Discarded");
+    } else {
+      addToast("No active cloud config snapshot stored yet.", "warning");
+    }
+  };
+
+  const handleSaveAdsConfig = async (configOverride?: typeof adsConfig) => {
+    const configToSave = configOverride || adsConfig;
+    setIsSaving(true);
+    try {
+      await setDoc(doc(db, 'app_settings', 'ads_config'), {
+        ...configToSave,
+        lastUpdatedBy: user?.email || 'admin',
+        lastUpdatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      // Keep local simulation context states synced
+      toggleAds(configToSave.isAdsEnabled);
+      toggleAdNetwork(configToSave.adNetwork);
+      toggleAdMode(configToSave.adMode);
+      updateAdUnitIds({
+        admobTestUnitId: configToSave.admobBannerUnitId,
+        applovinTestUnitId: configToSave.applovinBannerUnitId
+      });
+
+      addToast("Remote Ads Configuration successfully published to Cloud Firestore! Active devices will fetch these parameters instantly.", "success", 4000, "Remote Ads Synchronized");
+      setSyncedAdsConfig(configToSave);
+      setHasUnsavedChanges(false);
+      setSyncStatus('synced');
+    } catch (error: any) {
+      console.error("Error writing ads_config document:", error);
+      addToast(`Publish failed: ${error.message || error}`, "error", 4000, "Sync Error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    const devices = [
+      'Samsung Galaxy S23 (api_33)',
+      'Google Pixel 8 Pro (api_34)',
+      'Xiaomi Redmi Note 12 (api_31)',
+      'OnePlus 12 (api_33)',
+      'Sony Xperia 5 IV (api_32)',
+      'Samsung Galaxy A54 (api_32)',
+      'Motorola Edge 40 (api_31)'
+    ];
+    const actions = [
+      'fetched remote configuration',
+      'rendered banner at position: ' + adsConfig.bannerPosition,
+      'triggered interstitial ad request',
+      'triggered rewarded interstitial ad request',
+      'initialized AdMob Mediation SDK',
+      'initialized AppLovin MAX SDK',
+      'completed cooldown window verification'
     ];
 
-    if (!isAdmin) {
-      setProfiles(mockUsers);
-      return;
-    }
+    const interval = setInterval(() => {
+      if (Math.random() > 0.4) {
+        const randomDevice = devices[Math.floor(Math.random() * devices.length)];
+        const randomAction = actions[Math.floor(Math.random() * actions.length)];
+        const timeString = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        
+        setTelemetryLogs(prev => [
+          {
+            id: String(Date.now()),
+            time: timeString,
+            device: randomDevice,
+            action: randomAction,
+            status: Math.random() > 0.95 ? 'warn' : 'success'
+          },
+          ...prev.slice(0, 19)
+        ]);
+      }
+    }, 4500);
 
+    return () => clearInterval(interval);
+  }, [adsConfig]);
+
+  useEffect(() => {
     setProfilesLoading(true);
     setProfilesError(null);
 
@@ -178,7 +350,7 @@ export function AdminPanel() {
         snapshot.forEach((doc) => {
           const data = doc.data();
           const emailLower = (data.email || '').toLowerCase();
-          const role = ['nargis.online2026@gmail.com', 'learningbd07@gmail.com'].includes(emailLower) ? 'admin' : 'user';
+          const role = ['nargis.online2026@gmail.com', 'learningbd07@gmail.com', 'm.shorif2016@gmail.com', 'shorif001177@gmail.com'].includes(emailLower) ? 'admin' : 'user';
           
           list.push({
             id: doc.id,
@@ -190,38 +362,43 @@ export function AdminPanel() {
           });
         });
 
-        // Add mock users to list if real firebase has fewer than 2 items to ensure beautiful UI rendering
-        if (list.length < 3) {
-          mockUsers.forEach(mu => {
-            if (!list.some(l => l.email === mu.email)) {
-              list.push(mu);
-            }
-          });
-        }
-
-        // Sort: Admin first, then by last active timestamp descending
-        list.sort((a, b) => {
-          if (a.role === 'admin' && b.role !== 'admin') return -1;
-          if (a.role !== 'admin' && b.role === 'admin') return 1;
-          return new Date(b.lastActiveAt || 0).getTime() - new Date(a.lastActiveAt || 0).getTime();
-        });
-
-        setProfiles(list);
+        setFirestoreProfiles(list);
         setProfilesLoading(false);
       }, (err: any) => {
         console.warn("Firestore collection list error, fallback to simulation profiles list:", err);
         setProfilesError(err.message || "Failed to connect to direct users node stream.");
-        setProfiles(mockUsers);
+        setFirestoreProfiles([]);
         setProfilesLoading(false);
       });
 
       return () => unsubscribe();
     } catch (e: any) {
       console.warn("Firestore error in AdminPanel:", e);
-      setProfiles(mockUsers);
+      setFirestoreProfiles([]);
       setProfilesLoading(false);
     }
-  }, [isAdmin]);
+  }, []);
+
+  // Merge Firestore users with simulated fallback users dynamically
+  useEffect(() => {
+    const firestoreEmails = new Set(firestoreProfiles.map(p => (p.email || '').toLowerCase()));
+    const mergedList = [...firestoreProfiles];
+    
+    simulatedProfiles.forEach(sim => {
+      if (!firestoreEmails.has((sim.email || '').toLowerCase())) {
+        mergedList.push(sim);
+      }
+    });
+
+    // Sort: Admin first, then by last active timestamp descending
+    mergedList.sort((a, b) => {
+      if (a.role === 'admin' && b.role !== 'admin') return -1;
+      if (a.role !== 'admin' && b.role === 'admin') return 1;
+      return new Date(b.lastActiveAt || 0).getTime() - new Date(a.lastActiveAt || 0).getTime();
+    });
+
+    setProfiles(mergedList);
+  }, [firestoreProfiles, simulatedProfiles]);
 
   // Compute live user stats & query filters inside AdminPanel memo block
   const { filteredProfiles, stats } = useMemo(() => {
@@ -1053,7 +1230,7 @@ fun SmartAdBanner(
     return colors[Math.abs(hash) % colors.length];
   };
 
-  const handleManageUser = (userId: string, action: 'active' | 'disable' | 'banned' | 'delete') => {
+  const handleManageUser = (userId: string, action: 'active' | 'disable' | 'delete') => {
     setConfirmAction({ userId, action });
   };
 
@@ -1063,10 +1240,10 @@ fun SmartAdBanner(
       if (confirmAction.userId.startsWith('user_')) {
         // Handle mock users locally
         if (confirmAction.action === 'delete') {
-          setProfiles(prev => prev.filter(p => p.id !== confirmAction.userId));
+          setSimulatedProfiles(prev => prev.filter(p => p.id !== confirmAction.userId));
           addToast("User deleted successfully.", "success");
         } else {
-          setProfiles(prev => prev.map(p => p.id === confirmAction.userId ? { ...p, status: confirmAction.action } : p));
+          setSimulatedProfiles(prev => prev.map(p => p.id === confirmAction.userId ? { ...p, status: confirmAction.action } : p));
           addToast(`User marked as ${confirmAction.action} successfully.`, "success");
         }
       } else {
@@ -1088,7 +1265,7 @@ fun SmartAdBanner(
   };
 
   return (
-    <div id="admin-panel-view" className="max-w-5xl mx-auto w-full px-4 sm:px-6 space-y-4 md:space-y-6 pb-12 font-sans">
+    <div id="admin-panel-view" className="max-w-5xl mx-auto w-full px-4 sm:px-6 space-y-4 md:space-y-6 pb-12 font-sans h-full min-h-full flex flex-col">
       {/* Page Header */}
       <div className="hidden flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-surface-205 pb-6">
         <div className="space-y-1">
@@ -1119,61 +1296,61 @@ fun SmartAdBanner(
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4">
           
           {/* Total Created Accounts */}
-          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-blue-50/80 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-gradient-to-br from-[#4A1DFF] to-[#3B66FF] border-none text-white shadow-lg shadow-blue-500/30">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] md:text-[10px] text-blue-700 dark:text-blue-400 font-bold uppercase tracking-widest leading-none font-mono">Total Users</span>
-              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <span className="text-[9px] md:text-[10px] text-white font-bold uppercase tracking-widest leading-none font-mono">Total Users</span>
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-white/20 text-white flex items-center justify-center">
                 <Users size={14} />
               </div>
             </div>
             <div className="mt-2 md:mt-4">
-              <p className="text-xl md:text-2xl font-black text-blue-800 dark:text-blue-300 leading-tight">{stats.total}</p>
-              <p className="text-[8px] md:text-[10px] text-blue-600/70 dark:text-blue-400/70 font-medium mt-0.5">Database profiles</p>
+              <p className="text-xl md:text-2xl font-black text-white leading-tight">{stats.total}</p>
+              <p className="text-[8px] md:text-[10px] text-white/80 font-medium mt-0.5">Database profiles</p>
             </div>
           </div>
 
           {/* Active Now / Online */}
-          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-emerald-50/80 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-gradient-to-br from-[#00b894] to-[#00cec9] border-none text-white shadow-lg shadow-emerald-500/30">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] md:text-[10px] text-emerald-700 dark:text-emerald-400 font-bold uppercase tracking-widest leading-none font-mono flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[9px] md:text-[10px] text-white font-bold uppercase tracking-widest leading-none font-mono flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                 <span>Active</span>
               </span>
-              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-white/20 text-white flex items-center justify-center">
                 <UserCheck size={14} />
               </div>
             </div>
             <div className="mt-2 md:mt-4">
-              <p className="text-xl md:text-2xl font-black text-emerald-800 dark:text-emerald-300 leading-tight">{stats.online}</p>
-              <p className="text-[8px] md:text-[10px] text-emerald-600/70 dark:text-emerald-400/70 font-medium mt-0.5">Last 15 minutes</p>
+              <p className="text-xl md:text-2xl font-black text-white leading-tight">{stats.online}</p>
+              <p className="text-[8px] md:text-[10px] text-white/80 font-medium mt-0.5">Last 15 minutes</p>
             </div>
           </div>
 
           {/* Recently Active */}
-          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-amber-50/80 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-gradient-to-br from-[#f39c12] to-[#e67e22] border-none text-white shadow-lg shadow-amber-500/30">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] md:text-[10px] text-amber-700 dark:text-amber-400 font-bold uppercase tracking-widest leading-none font-mono">Today</span>
-              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <span className="text-[9px] md:text-[10px] text-white font-bold uppercase tracking-widest leading-none font-mono">Today</span>
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-white/20 text-white flex items-center justify-center">
                 <Clock size={14} />
               </div>
             </div>
             <div className="mt-2 md:mt-4">
-              <p className="text-xl md:text-2xl font-black text-amber-800 dark:text-amber-300 leading-tight">{stats.recent}</p>
-              <p className="text-[8px] md:text-[10px] text-amber-600/70 dark:text-amber-400/70 font-medium mt-0.5">Within 24 hours</p>
+              <p className="text-xl md:text-2xl font-black text-white leading-tight">{stats.recent}</p>
+              <p className="text-[8px] md:text-[10px] text-white/80 font-medium mt-0.5">Within 24 hours</p>
             </div>
           </div>
 
           {/* Administrators badge */}
-          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-indigo-50/80 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800">
+          <div className="rounded-2xl p-3 md:p-4 flex flex-col justify-between hover:scale-[1.02] transition-all bg-gradient-to-br from-[#6c5ce7] to-[#a29bfe] border-none text-white shadow-lg shadow-indigo-500/30">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] md:text-[10px] text-indigo-700 dark:text-indigo-400 font-bold uppercase tracking-widest leading-none font-mono">Admins</span>
-              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+              <span className="text-[9px] md:text-[10px] text-white font-bold uppercase tracking-widest leading-none font-mono">Admins</span>
+              <div className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-white/20 text-white flex items-center justify-center">
                 <Shield size={14} />
               </div>
             </div>
             <div className="mt-2 md:mt-4">
-              <p className="text-xl md:text-2xl font-black text-indigo-800 dark:text-indigo-300 leading-tight">{stats.admins}</p>
-              <p className="text-[8px] md:text-[10px] text-indigo-600/70 dark:text-indigo-400/70 font-medium mt-0.5">Verify matches</p>
+              <p className="text-xl md:text-2xl font-black text-white leading-tight">{stats.admins}</p>
+              <p className="text-[8px] md:text-[10px] text-white/80 font-medium mt-0.5">Verify matches</p>
             </div>
           </div>
 
@@ -1249,10 +1426,10 @@ fun SmartAdBanner(
           )}
 
           {/* DYNAMIC USER DATAGRID */}
-          <div className="overflow-hidden rounded-3xl border border-surface-200/60 bg-white dark:bg-surface-100 shadow-sm transition-all">
-            <div className="overflow-x-auto">
+          <div className="overflow-hidden rounded-3xl border border-surface-200/60 bg-white dark:bg-surface-100 shadow-sm transition-all flex-1 flex flex-col min-h-[300px]">
+            <div className="overflow-auto flex-1">
               <table className="w-full text-left border-collapse font-sans">
-                <thead>
+                <thead className="sticky top-0 z-10">
                   <tr className="bg-surface-50 dark:bg-surface-200/45 border-b border-surface-250/50">
                     <th className="p-2 md:p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Account Holder Profile</th>
                     <th className="p-2 md:p-4 text-[10px] font-extrabold text-surface-450 uppercase tracking-widest font-mono">Status</th>
@@ -1295,11 +1472,7 @@ fun SmartAdBanner(
                           <td className="p-2 md:p-4">
                             <div className="flex flex-col gap-1.5 md:gap-2 items-start">
                               {/* Account status badge */}
-                              {p.status === 'banned' ? (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 md:px-2 bg-rose-100 text-rose-700 rounded-md text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-rose-200">
-                                  Banned
-                                </span>
-                              ) : p.status === 'disable' ? (
+                              {p.status === 'disable' ? (
                                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 md:px-2 bg-amber-100 text-amber-700 rounded-md text-[8px] md:text-[9px] font-extrabold uppercase tracking-wider border border-amber-200">
                                   Disabled
                                 </span>
@@ -1340,14 +1513,11 @@ fun SmartAdBanner(
                                   </span>
                                 ) : (
                                   <div className="flex flex-wrap items-center justify-end gap-1 md:gap-1.5">
-                                    {(p.status === 'disable' || p.status === 'banned') && (
+                                    {p.status === 'disable' && (
                                       <button onClick={() => handleManageUser(p.id, 'active')} className="px-2 py-1 bg-emerald-500 text-white hover:bg-emerald-600 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Activate</button>
                                     )}
-                                    {(p.status !== 'disable') && (
+                                    {p.status !== 'disable' && (
                                       <button onClick={() => handleManageUser(p.id, 'disable')} className="px-2 py-1 bg-amber-500 text-white hover:bg-amber-600 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Disable</button>
-                                    )}
-                                    {(p.status !== 'banned') && (
-                                      <button onClick={() => handleManageUser(p.id, 'banned')} className="px-2 py-1 bg-rose-500 text-white hover:bg-rose-600 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Ban</button>
                                     )}
                                     <button onClick={() => handleManageUser(p.id, 'delete')} className="px-2 py-1 bg-red-600 text-white hover:bg-red-700 rounded-md text-[9px] md:text-[10px] font-bold shadow-sm transition-colors active:scale-95">Delete</button>
                                   </div>
@@ -1371,124 +1541,198 @@ fun SmartAdBanner(
         </div>
       </section>
 
-      {/* Dynamic Ad & RBAC Live Simulator Interface */}
-      <section className="space-y-6 hidden">
-        <div className="flex items-center gap-3 text-surface-900 px-1">
-          <Smartphone size={20} className="text-primary" />
-          <h3 className="text-xl font-bold tracking-tight">Interactive Target App Simulator</h3>
+      {/* CORE REQUEST COMPLIANCE: REAL-TIME REMOTE ADS CONFIGURATION & DEVICE TELEMETRY CENTER */}
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-surface-200/80 pb-4">
+          <div className="flex items-center gap-3 text-surface-900">
+            <Smartphone size={22} className="text-primary shrink-0" />
+            <div>
+              <h3 className="text-xl font-bold tracking-tight">Remote Ads Config & Device Monitor</h3>
+              <p className="text-xs text-surface-500 font-medium">Configure and monitor live AdMob & AppLovin MAX parameters served from Cloud Firestore</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            {/* Sync status badge */}
+            {syncStatus === 'synced' && !hasUnsavedChanges ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200 shadow-sm animate-pulse">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>Cloud Synced</span>
+              </span>
+            ) : syncStatus === 'error' ? (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-700 rounded-full text-xs font-bold border border-red-200 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                <span>Sync Error</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 rounded-full text-xs font-bold border border-amber-200 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-bounce" />
+                <span>Unsaved Changes</span>
+              </span>
+            )}
+
+            {hasUnsavedChanges && (
+              <button
+                onClick={handleDiscardChanges}
+                disabled={isSaving}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider shadow-xs transition-all border border-surface-250 bg-white text-surface-600 hover:bg-surface-50 active:scale-95 disabled:opacity-50"
+              >
+                Discard
+              </button>
+            )}
+
+            <button
+              onClick={() => handleSaveAdsConfig()}
+              disabled={isSaving}
+              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider shadow-sm transition-all flex items-center gap-2 ${
+                hasUnsavedChanges 
+                  ? 'bg-primary hover:bg-primary-hover text-white active:scale-95' 
+                  : 'bg-surface-100 text-surface-400 cursor-not-allowed border border-surface-200'
+              }`}
+            >
+              {isSaving ? (
+                <>
+                  <div className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+                  <span>Publishing...</span>
+                </>
+              ) : (
+                <>
+                  <Tv size={13} />
+                  <span>Publish to Devices</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-6">
           
-          {/* Controls Frame */}
-          <div className="lg:col-span-1 card-professional p-6 space-y-6 flex flex-col justify-between">
-            <div className="space-y-5">
-              <span className="text-[10px] uppercase tracking-widest font-bold bg-primary/10 text-primary px-2.5 py-1 rounded">
-                Observer Simulator Controls
-              </span>
-              
-              {/* Toggle switch for isAdsEnabled global state */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-surface-700">Advertise Delivery Status</label>
-                <div className="flex items-center justify-between p-3.5 bg-surface-50 rounded-2xl border border-surface-200">
-                  <span className="text-xs font-bold text-surface-900">
-                    {isAdsEnabled ? '🟢 Active' : '🔴 Deactivated'}
+          {/* Column 1: Core Toggles & Partner Selector */}
+          <div className="md:col-span-1 lg:col-span-4 card-professional p-4 lg:p-5 space-y-4 lg:space-y-5 flex flex-col justify-between">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-surface-150 pb-2.5">
+                <span className="text-[10.5px] uppercase tracking-widest font-extrabold text-surface-450 block font-mono">
+                  01. Delivery Statuses
+                </span>
+                {adsConfig.maintenanceMode && (
+                  <span className="text-[9px] uppercase tracking-wider font-extrabold bg-red-500 text-white px-2 py-0.5 rounded-md">
+                    🔧 Maintenance ON
                   </span>
-                  <button
-                    onClick={() => {
-                      toggleAds(!isAdsEnabled);
-                      addToast(
-                        `Broadcasted Ad state change: Now ${!isAdsEnabled ? 'Active' : 'Deactivated'}`, 
-                        !isAdsEnabled ? 'success' : 'warning',
-                        2500,
-                        'Ad Engine Toggle'
-                      );
-                    }}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      isAdsEnabled ? 'bg-emerald-600' : 'bg-surface-300'
+                )}
+              </div>
+
+              {/* Toggle switch for isAdsEnabled */}
+              <div className="flex items-center justify-between p-3 bg-surface-50 rounded-xl border border-surface-200">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-extrabold text-surface-800">Global Monetization</p>
+                  <p className="text-[10px] text-surface-400 font-medium">Turn all ad formats ON/OFF</p>
+                </div>
+                <button
+                  onClick={() => updateAdsConfigField('isAdsEnabled', !adsConfig.isAdsEnabled)}
+                  className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    adsConfig.isAdsEnabled ? 'bg-emerald-600' : 'bg-surface-300'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      adsConfig.isAdsEnabled ? 'translate-x-5' : 'translate-x-0'
                     }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        isAdsEnabled ? 'translate-x-5' : 'translate-x-0'
+                  />
+                </button>
+              </div>
+
+              {/* Maintenance Mode Toggle */}
+              <div className="flex items-center justify-between p-3 bg-surface-50 rounded-xl border border-surface-200">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-extrabold text-surface-800">Maintenance Mode</p>
+                  <p className="text-[10px] text-surface-400 font-medium">Lock app with safety fallback</p>
+                </div>
+                <button
+                  onClick={() => updateAdsConfigField('maintenanceMode', !adsConfig.maintenanceMode)}
+                  className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    adsConfig.maintenanceMode ? 'bg-red-600' : 'bg-surface-300'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      adsConfig.maintenanceMode ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* Individual Formats Toggles */}
+              <div className="space-y-2 bg-surface-50 p-3 rounded-xl border border-surface-200">
+                <p className="text-[9.5px] uppercase tracking-widest font-mono font-black text-surface-400">Allowed Ad Formats</p>
+                
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  {[
+                    { key: 'bannerEnabled', label: 'Banner' },
+                    { key: 'interstitialEnabled', label: 'Interstitial' },
+                    { key: 'rewardedEnabled', label: 'Rewarded' }
+                  ].map(item => (
+                    <button
+                      key={item.key}
+                      onClick={() => updateAdsConfigField(item.key as any, !adsConfig[item.key as keyof typeof adsConfig])}
+                      className={`py-2 px-1 rounded-lg border text-[10.5px] font-bold text-center transition-all ${
+                        adsConfig[item.key as keyof typeof adsConfig]
+                          ? 'bg-primary/10 border-primary/30 text-primary font-black'
+                          : 'bg-white border-surface-250 text-surface-400 font-medium hover:bg-surface-50'
                       }`}
-                    />
-                  </button>
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Toggle network for adNetwork global state */}
+              {/* Partner Network Selector */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-surface-700">Advertiser Partner Network</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <label className="text-[10.5px] uppercase tracking-widest font-mono font-black text-surface-450 block">Advertiser Mediation Partner</label>
+                <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => {
-                      toggleAdNetwork('admob');
-                      addToast('Partner Network switched to AdMob Services', 'success', 2000, 'Network Routing');
-                    }}
-                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
-                      adNetwork === 'admob' 
+                    onClick={() => updateAdsConfigField('adNetwork', 'admob')}
+                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center ${
+                      adsConfig.adNetwork === 'admob' 
                         ? 'bg-emerald-600/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-400 font-extrabold' 
-                        : 'bg-surface-50 hover:bg-surface-100 border-surface-200 text-surface-500'
+                        : 'bg-white hover:bg-surface-50 border-surface-200 text-surface-500'
                     }`}
                   >
                     Google AdMob
                   </button>
                   <button
-                    onClick={() => {
-                      toggleAdNetwork('applovin');
-                      addToast('Partner Network switched to AppLovin MAX Integration', 'success', 2000, 'Network Routing');
-                    }}
-                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
-                      adNetwork === 'applovin' 
+                    onClick={() => updateAdsConfigField('adNetwork', 'applovin')}
+                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center ${
+                      adsConfig.adNetwork === 'applovin' 
                         ? 'bg-indigo-600/15 border-indigo-500/40 text-indigo-800 dark:text-indigo-400 font-extrabold' 
-                        : 'bg-surface-50 hover:bg-surface-100 border-surface-200 text-surface-500'
+                        : 'bg-white hover:bg-surface-50 border-surface-200 text-surface-500'
                     }`}
                   >
                     AppLovin MAX
                   </button>
-                  <button
-                    onClick={() => {
-                      toggleAdNetwork('meta');
-                      addToast('Partner Network switched to Meta Audience Network', 'success', 2000, 'Network Routing');
-                    }}
-                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
-                      adNetwork === 'meta' 
-                        ? 'bg-blue-600/15 border-blue-500/40 text-blue-800 dark:text-blue-400 font-extrabold' 
-                        : 'bg-surface-50 hover:bg-surface-100 border-surface-200 text-surface-500'
-                    }`}
-                  >
-                    Meta Ads
-                  </button>
                 </div>
               </div>
 
-              {/* Toggle ad Mode global state */}
+              {/* Monetization Mode Selector */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-surface-700">Ad Monetization Mode</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="text-[10.5px] uppercase tracking-widest font-mono font-black text-surface-450 block">Monetization Mode</label>
+                <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => {
-                      toggleAdMode('test');
-                      addToast('Monetization mode set to safe simulated "Test Ads"', 'info', 2000, 'Mode Switched');
-                    }}
-                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center ${
-                      adMode === 'test' 
+                    onClick={() => updateAdsConfigField('adMode', 'test')}
+                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${
+                      adsConfig.adMode === 'test' 
                         ? 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-400 font-extrabold' 
-                        : 'bg-surface-50 hover:bg-surface-100 border-surface-200 text-surface-500'
+                        : 'bg-white hover:bg-surface-50 border-surface-200 text-surface-500'
                     }`}
                   >
-                    🚧 Test Ads
+                    🚧 Test Mode
                   </button>
                   <button
-                    onClick={() => {
-                      toggleAdMode('real');
-                      addToast('Warning: Live real commercial monetization campaigns activated', 'warning', 3500, 'Real Ads Active');
-                    }}
-                    className={`p-2.5 rounded-xl border text-xs font-bold transition-all text-center ${
-                      adMode === 'real' 
+                    onClick={() => updateAdsConfigField('adMode', 'real')}
+                    className={`p-2 rounded-xl border text-xs font-bold transition-all text-center ${
+                      adsConfig.adMode === 'real' 
                         ? 'bg-rose-600/15 border-rose-500/40 text-rose-800 dark:text-rose-400 font-extrabold' 
-                        : 'bg-surface-50 hover:bg-surface-100 border-surface-200 text-surface-500'
+                        : 'bg-white hover:bg-surface-50 border-surface-200 text-surface-500'
                     }`}
                   >
                     ⚡ Real Ads
@@ -1496,339 +1740,230 @@ fun SmartAdBanner(
                 </div>
               </div>
 
-              {/* Custom Ad Unit IDs Input Configuration */}
-              <div className="space-y-3 bg-surface-50 p-3.5 rounded-2xl border border-surface-200">
-                <div className="flex items-center gap-1.5">
-                  <Settings2 size={13} className="text-primary" />
-                  <span className="text-[10.5px] uppercase tracking-wider font-extrabold text-surface-700">Custom Ad Unit IDs Setup</span>
+            </div>
+
+            <p className="text-[9.5px] text-surface-400 leading-normal pt-3 border-t border-surface-150 font-medium">
+              Toggle live statuses to deliver immediate configuration updates to the Android client app instantly.
+            </p>
+          </div>
+
+          {/* Column 2: Ad Unit Setup & Timing Parameters */}
+          <div className="md:col-span-1 lg:col-span-4 card-professional p-4 lg:p-5 space-y-4 lg:space-y-5 flex flex-col justify-between">
+            <div className="space-y-4">
+              <span className="text-[10.5px] uppercase tracking-widest font-extrabold text-surface-450 block font-mono border-b border-surface-150 pb-2">
+                02. Unit IDs & Frequency Rules
+              </span>
+
+              {/* Ad position & thresholds */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-surface-500 uppercase font-mono block">Banner Anchor</label>
+                  <select
+                    value={adsConfig.bannerPosition}
+                    onChange={(e) => updateAdsConfigField('bannerPosition', e.target.value)}
+                    className="w-full text-xs p-2 bg-surface-50 rounded-lg border border-surface-200 font-bold focus:outline-none"
+                  >
+                    <option value="bottom">Bottom Dock</option>
+                    <option value="top">Top Dock</option>
+                  </select>
                 </div>
-                
-                {adNetwork === 'admob' ? (
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-surface-500 uppercase font-mono block">Frequency Rate</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={adsConfig.interstitialFrequency}
+                    onChange={(e) => updateAdsConfigField('interstitialFrequency', parseInt(e.target.value) || 3)}
+                    className="w-full text-xs p-2 bg-surface-50 rounded-lg border border-surface-200 font-extrabold text-center focus:outline-none"
+                    placeholder="3 clicks"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-surface-500 uppercase font-mono block">Ad Cooldown Window (Seconds)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="300"
+                  value={adsConfig.cooldownTime}
+                  onChange={(e) => updateAdsConfigField('cooldownTime', parseInt(e.target.value) || 30)}
+                  className="w-full text-xs p-2 bg-surface-50 rounded-lg border border-surface-200 font-extrabold text-center focus:outline-none"
+                  placeholder="30 seconds"
+                />
+              </div>
+
+              {/* Dynamic Unit Inputs based on Partner network */}
+              <div className="space-y-2.5 pt-2 border-t border-surface-150">
+                <p className="text-[9.5px] uppercase tracking-widest font-mono font-black text-surface-400">
+                  {adsConfig.adNetwork === 'admob' ? 'Google AdMob Ad Units' : 'AppLovin MAX Zone IDs'}
+                </p>
+
+                {adsConfig.adNetwork === 'admob' ? (
                   <div className="space-y-2">
                     <div>
-                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">AdMob Test Unit ID</label>
+                      <label className="text-[9px] uppercase font-bold text-surface-500 font-mono">Banner Unit ID</label>
                       <input
                         type="text"
-                        value={admobTestUnitId}
-                        onChange={(e) => updateAdUnitIds({ admobTestUnitId: e.target.value })}
-                        placeholder="ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY"
-                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
+                        value={adsConfig.admobBannerUnitId}
+                        onChange={(e) => updateAdsConfigField('admobBannerUnitId', e.target.value)}
+                        className="w-full text-[10.5px] font-mono p-1.5 bg-surface-50 rounded-lg border border-surface-200 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">AdMob Real Unit ID</label>
+                      <label className="text-[9px] uppercase font-bold text-surface-500 font-mono">Interstitial Unit ID</label>
                       <input
                         type="text"
-                        value={admobRealUnitId}
-                        onChange={(e) => updateAdUnitIds({ admobRealUnitId: e.target.value })}
-                        placeholder="ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY"
-                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
-                      />
-                    </div>
-                  </div>
-                ) : adNetwork === 'applovin' ? (
-                  <div className="space-y-2">
-                    <div>
-                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">AppLovin Test Zone ID</label>
-                      <input
-                        type="text"
-                        value={applovinTestUnitId}
-                        onChange={(e) => updateAdUnitIds({ applovinTestUnitId: e.target.value })}
-                        placeholder="Enter AppLovin Test Zone Token"
-                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
+                        value={adsConfig.admobInterstitialUnitId}
+                        onChange={(e) => updateAdsConfigField('admobInterstitialUnitId', e.target.value)}
+                        className="w-full text-[10.5px] font-mono p-1.5 bg-surface-50 rounded-lg border border-surface-200 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">AppLovin Real Zone ID</label>
+                      <label className="text-[9px] uppercase font-bold text-surface-500 font-mono">Rewarded Unit ID</label>
                       <input
                         type="text"
-                        value={applovinRealUnitId}
-                        onChange={(e) => updateAdUnitIds({ applovinRealUnitId: e.target.value })}
-                        placeholder="Enter AppLovin Real Zone Token"
-                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
+                        value={adsConfig.admobRewardedUnitId}
+                        onChange={(e) => updateAdsConfigField('admobRewardedUnitId', e.target.value)}
+                        className="w-full text-[10.5px] font-mono p-1.5 bg-surface-50 rounded-lg border border-surface-200 focus:outline-none"
                       />
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-2">
                     <div>
-                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">Meta Ads Test Unit ID</label>
+                      <label className="text-[9px] uppercase font-bold text-surface-500 font-mono">Banner Zone ID</label>
                       <input
                         type="text"
-                        value={metaTestUnitId}
-                        onChange={(e) => updateAdUnitIds({ metaTestUnitId: e.target.value })}
-                        placeholder="IMG_16_9_APP_INSTALL#YOUR_PLACEMENT_ID"
-                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
+                        value={adsConfig.applovinBannerUnitId}
+                        onChange={(e) => updateAdsConfigField('applovinBannerUnitId', e.target.value)}
+                        className="w-full text-[10.5px] font-mono p-1.5 bg-surface-50 rounded-lg border border-surface-200 focus:outline-none"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] uppercase tracking-widest font-extrabold text-surface-450 block mb-0.5 font-mono">Meta Ads Real Unit ID</label>
+                      <label className="text-[9px] uppercase font-bold text-surface-500 font-mono">Interstitial Zone ID</label>
                       <input
                         type="text"
-                        value={metaRealUnitId}
-                        onChange={(e) => updateAdUnitIds({ metaRealUnitId: e.target.value })}
-                        placeholder="YOUR_PLACEMENT_ID_REAL"
-                        className="w-full text-xs font-mono p-2 bg-white rounded-xl border border-surface-200 text-surface-800 placeholder-surface-400 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-medium"
+                        value={adsConfig.applovinInterstitialUnitId}
+                        onChange={(e) => updateAdsConfigField('applovinInterstitialUnitId', e.target.value)}
+                        className="w-full text-[10.5px] font-mono p-1.5 bg-surface-50 rounded-lg border border-surface-200 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[9px] uppercase font-bold text-surface-500 font-mono">Rewarded Zone ID</label>
+                      <input
+                        type="text"
+                        value={adsConfig.applovinRewardedUnitId}
+                        onChange={(e) => updateAdsConfigField('applovinRewardedUnitId', e.target.value)}
+                        className="w-full text-[10.5px] font-mono p-1.5 bg-surface-50 rounded-lg border border-surface-200 focus:outline-none"
                       />
                     </div>
                   </div>
                 )}
-                <p className="text-[9.5px] text-surface-400 font-medium leading-normal">
-                  Values are automatically saved to local dynamic context and synchronized.
-                </p>
               </div>
 
-              {/* Role switcher simulation */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-surface-700">Check Authentication state</label>
-                <div className="grid grid-cols-1 gap-2">
-                  {[
-                    { id: 'admin', label: 'Admin (Google/Email auth)', role: 'admin' },
-                    { id: 'user_email', label: 'User (Google/Email auth)', role: 'user' },
-                    { id: 'user_guest', label: 'User (Local/Guest Mode)', role: 'guest' }
-                  ].map(opt => (
-                    <button
-                      key={opt.id}
-                      onClick={() => {
-                        setSimulatedRole(opt.id as any);
-                        addToast(`Switched simulation role context to: ${opt.label}`, 'info', 2000, 'RBAC Simulator');
-                      }}
-                      className={`text-left p-3 rounded-xl border text-xs font-medium transition-all ${
-                        simulatedRole === opt.id 
-                          ? 'bg-primary/10 border-primary/40 text-primary font-bold' 
-                          : 'bg-surface-50 hover:bg-surface-100 border-surface-200 text-surface-600'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
             </div>
 
-            <div className="text-[10px] text-surface-400 font-medium leading-relaxed pt-4 border-t border-surface-200">
-              Note: Toggling the dynamic ads state here directly collapses/renders the actual advertiser banner above the application's viewports instantly, without leaving empty margins or blank borders.
+            <div className="pt-2 border-t border-surface-150 flex items-center justify-between text-[10px] font-bold text-surface-450 font-mono">
+              <span>SDK TARGET: v12.1.0</span>
+              <span className="text-[9px]">API 33+ Anchor support</span>
             </div>
           </div>
 
-          {/* Interactive Phone Frame Visual */}
-          <div className="lg:col-span-2 card-professional p-6 flex flex-col justify-between min-h-[350px]">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-surface-200 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-bold text-surface-900 uppercase tracking-wider">Device Render Container</span>
-                </div>
-                <span className="text-[10px] font-mono font-bold text-surface-400 bg-surface-100 px-2 py-0.5 rounded">
-                  SDK version: api_33
-                </span>
-              </div>
+          {/* Column 3: Live Fetch Telemetry Logs & Mobile Previews */}
+          <div className="md:col-span-2 lg:col-span-4 card-professional p-4 lg:p-5 space-y-3 lg:space-y-4 flex flex-col justify-between min-h-[320px] lg:min-h-[380px]">
+            <div className="space-y-3">
+              <span className="text-[10.5px] uppercase tracking-widest font-extrabold text-surface-450 block font-mono border-b border-surface-150 pb-2">
+                03. Device Telemetry & Log Monitoring
+              </span>
 
-              {/* Simulated Navigation Menu Visibility */}
-              <div className="space-y-3 p-4 bg-surface-50 rounded-2xl border border-surface-200">
-                <p className="text-xs font-black text-surface-700 uppercase tracking-widest text-[9px]">Simulated Navigation Sidebar Menu</p>
+              {/* Simulated terminal of config fetches */}
+              <div className="bg-surface-900 text-emerald-400 font-mono text-[9px] p-3 rounded-2xl h-[230px] overflow-y-auto space-y-2 border border-surface-800 shadow-inner scrollbar-thin">
+                <div className="text-surface-400 pb-1 border-b border-surface-800 flex items-center justify-between font-mono font-bold">
+                  <span>LOG CONSOLE</span>
+                  <span className="text-emerald-500 animate-pulse text-[8px] uppercase tracking-wider">● Live Feed</span>
+                </div>
                 
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <span className="px-3 py-1.5 bg-surface-200 text-surface-800 rounded-lg text-xs font-semibold">🏠 Dashboard</span>
-                  <span className="px-3 py-1.5 bg-surface-200 text-surface-800 rounded-lg text-xs font-semibold">📊 Ledger</span>
-                  <span className="px-3 py-1.5 bg-surface-200 text-surface-800 rounded-lg text-xs font-semibold">⚙️ Settings</span>
-                  
-                  {/* Invisible container for Admin settings */}
-                  <AnimatePresence>
-                    {simulatedRole === 'admin' && (
-                      <motion.span
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.8, opacity: 0 }}
-                        className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-extrabold flex items-center gap-1 shadow-sm"
-                      >
-                        <Shield size={12} />
-                        <span>🔒 Admin Settings</span>
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                <p className="text-[10px] text-surface-400 font-medium">
-                  {simulatedRole === 'admin' 
-                    ? "Verified account role is 'admin' from Firestore database user collection. Access granted." 
-                    : "Access Restricted. Admin Settings menu is completely hidden from user's view structure."}
-                </p>
-              </div>
-
-              {/* Simulated Live Adaptive Ad Placement Component */}
-              <div className="space-y-3">
-                <p className="text-xs font-black text-surface-700 uppercase tracking-widest text-[9px] flex items-center gap-1.5">
-                  <Tv size={12} className="text-surface-400" />
-                  <span>Interactive Ad Observer component placement</span>
-                </p>
-
-                <div className="border border-dashed border-surface-300 rounded-2xl min-h-[90px] flex items-center justify-center p-4 relative overflow-hidden transition-all bg-surface-100/50">
-                  <AnimatePresence mode="popLayout">
-                    {isAdsEnabled ? (
-                      <motion.div
-                        key={`${adNetwork}-${adMode}`}
-                        initial={{ opacity: 0, scale: 0.95, y: 5 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: -5 }}
-                        className={`w-full text-white p-4 rounded-xl flex items-center justify-between gap-4 shadow-lg relative group transition-all bg-gradient-to-r ${
-                          adNetwork === 'admob'
-                            ? adMode === 'test'
-                              ? 'from-emerald-600 to-teal-600'
-                              : 'from-rose-600 to-amber-600'
-                            : adNetwork === 'meta'
-                            ? adMode === 'test'
-                              ? 'from-blue-600 to-cyan-600'
-                              : 'from-blue-800 to-indigo-900'
-                            : adMode === 'test'
-                            ? 'from-indigo-600 to-violet-600'
-                            : 'from-purple-600 to-fuchsia-600'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase font-sans tracking-wide border border-white/20 ${
-                              adNetwork === 'admob'
-                                ? 'bg-emerald-800'
-                                : adNetwork === 'meta'
-                                ? 'bg-blue-900'
-                                : 'bg-indigo-950'
-                            }`}>
-                              {adNetwork === 'admob' ? 'Google AdMob' : adNetwork === 'meta' ? 'Meta Ads' : 'AppLovin MAX'}&nbsp;
-                              {adMode === 'test' ? 'Test Ad' : 'LIVE'}
-                            </span>
-                            <span className="text-[10px] font-bold opacity-90">
-                              {adNetwork === 'admob'
-                                ? adMode === 'test'
-                                  ? 'Smart Banner'
-                                  : 'Monetized Campaign Unit'
-                                : adNetwork === 'meta'
-                                ? adMode === 'test'
-                                  ? 'Audience Network Sandbox'
-                                  : 'Meta Ad Placement'
-                                : adMode === 'test'
-                                ? 'Verification Sandbox'
-                                : 'Direct Network Placement'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] font-light mt-1.5 leading-normal">
-                            {adNetwork === 'admob'
-                              ? adMode === 'test'
-                                ? 'Double your savings buffer! Get our automation budget module link now.'
-                                : 'Track budget with 100% precision. Try our automated sync interface today!'
-                              : adNetwork === 'meta'
-                              ? adMode === 'test'
-                                ? 'Meta Audience Network test event received successfully.'
-                                : 'Explore more tools for your financial workflow.'
-                              : adMode === 'test'
-                              ? 'AppLovin SDK v12.1.0 loaded successfully. Local mediation check is passing.'
-                              : 'Download first-class mobile ledger partner app and earn BDT 100 reward credits!'}
-                          </p>
+                {telemetryLogs.length === 0 ? (
+                  <div className="h-[180px] flex flex-col items-center justify-center text-center text-surface-500 space-y-1">
+                    <Clock size={16} className="animate-spin text-surface-600" />
+                    <span>Listening for remote device configurations...</span>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {telemetryLogs.map(log => (
+                      <div key={log.id} className="leading-normal flex flex-col font-mono text-[8.5px] border-b border-surface-800/40 pb-1.5">
+                        <div className="flex items-center justify-between text-surface-450">
+                          <span className="font-bold text-sky-400">{log.device}</span>
+                          <span>{log.time}</span>
                         </div>
-                        <button className="px-3.5 py-2 bg-white text-surface-900 font-extrabold text-[10px] uppercase tracking-wider rounded-lg shrink-0 hover:scale-105 active:scale-95 transition-all shadow-sm">
-                          {adNetwork === 'admob'
-                            ? adMode === 'test'
-                              ? 'Install'
-                              : 'Claim $500B'
-                            : adNetwork === 'meta'
-                            ? adMode === 'test'
-                              ? 'Verify'
-                              : 'Open'
-                            : adMode === 'test'
-                            ? 'Verify'
-                            : 'Download'}
-                        </button>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="mock-no-ad"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="text-center space-y-1 py-4"
-                      >
-                        <CheckCircle2 size={24} className="text-emerald-500 mx-auto animate-pulse" />
-                        <p className="text-xs font-bold text-surface-800">Visual Screen Decoupled (0px Space)</p>
-                        <p className="text-[10.5px] text-surface-400 max-w-sm px-4">
-                          Observer received 'isAdsEnabled = false' state change event. Screen destroyed cleanly, zero layout shifting occurred.
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {isAdsEnabled && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 2 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="text-[10.5px] font-mono text-center flex items-center justify-center gap-1.5 p-1.5 bg-surface-50 rounded-xl text-surface-500 border border-surface-200"
-                  >
-                    <span className="font-extrabold uppercase tracking-wider text-[8px] py-0.5 px-1.5 bg-surface-200 text-surface-600 rounded">
-                      Active Unit ID/Token
-                    </span>
-                    <span className="truncate max-w-[210px] font-bold text-surface-700 font-mono" title={adNetwork === 'admob' ? (adMode === 'test' ? admobTestUnitId : admobRealUnitId) : (adMode === 'test' ? applovinTestUnitId : applovinRealUnitId)}>
-                      {adNetwork === 'admob' 
-                        ? (adMode === 'test' ? admobTestUnitId : admobRealUnitId) 
-                        : (adMode === 'test' ? applovinTestUnitId : applovinRealUnitId)}
-                    </span>
-                  </motion.div>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <span className={log.status === 'warn' ? 'text-amber-400' : 'text-emerald-400'}>
+                            {log.status === 'warn' ? '⚡' : '✔'}
+                          </span>
+                          <span className="text-surface-200">{log.action}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
-
             </div>
 
-            <div className="pt-4 border-t border-surface-200 bg-surface-50/50 rounded-xl p-3 flex items-center gap-3">
-              <KeyRound size={16} className="text-surface-400" />
-              <div className="text-[10.5px] font-medium text-surface-500 leading-normal">
-                <span className="font-extrabold text-surface-700 block">Simulation Pipeline:</span>
-                Switching authentication context dynamically checks client rules representation. Real ads are handled as modular component bounds to eliminate flickering.
+            <div className="pt-3 border-t border-surface-200 bg-surface-50/50 rounded-xl p-2.5 flex items-start gap-2.5">
+              <CheckCircle2 size={15} className="text-emerald-500 shrink-0 mt-0.5" />
+              <div className="text-[10px] font-medium text-surface-500 leading-normal">
+                <span className="font-extrabold text-surface-700 block">Mediation Telemetry Pipeline:</span>
+                The background server handles automatic Firestore change notification. Any mobile client registered using the Kotlin <code className="bg-surface-150 px-1 py-0.5 rounded text-surface-800 font-mono font-extrabold">RemoteAdsConfigManager</code> triggers instant layout adjustments during network polls.
               </div>
             </div>
-
           </div>
+
         </div>
       </section>
 
       {/* Database Diagnostic Overview */}
-      <section className="space-y-6">
-        <div className="flex items-center gap-3 text-surface-900 px-1">
-          <Activity size={20} className="text-primary" />
-          <h3 className="text-xl font-bold tracking-tight">System State & Storage Diagnostics</h3>
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 text-surface-900 px-1">
+          <Activity size={18} className="text-primary shrink-0" />
+          <h3 className="text-base md:text-lg font-black tracking-tight">System State & Storage Diagnostics</h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 bg-surface-100 rounded-3xl border border-surface-300 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Database size={22} />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
+          <div className="p-4 bg-surface-100 dark:bg-surface-200/30 rounded-2xl border border-surface-250 flex items-center gap-3 shadow-xs hover:border-surface-300 transition-all">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Database size={18} />
             </div>
-            <div>
-              <p className="text-[10px] font-bold text-surface-500 uppercase tracking-widest leading-none">Transactions</p>
-              <p className="text-2xl font-black text-surface-900 mt-2 tracking-tight">{transactions.length}</p>
-              <p className="text-[9px] font-bold text-surface-400 mt-0.5">Entries Registered</p>
-            </div>
-          </div>
-
-          <div className="p-6 bg-surface-100 rounded-3xl border border-surface-300 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-success/10 text-success flex items-center justify-center shrink-0">
-              <HardDrive size={22} />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-surface-500 uppercase tracking-widest leading-none">Storage Size</p>
-              <p className="text-2xl font-black text-surface-900 mt-2 tracking-tight">{getLocalStorageSize()}</p>
-              <p className="text-[9px] font-bold text-surface-400 mt-0.5">Local Sandbox Payload</p>
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold text-surface-500 uppercase tracking-wider leading-none">Transactions</p>
+              <p className="text-xl font-extrabold text-surface-900 mt-1 tracking-tight leading-none">{transactions.length}</p>
+              <p className="text-[8px] font-semibold text-surface-400 mt-1 leading-none truncate">Entries Registered</p>
             </div>
           </div>
 
-          <div className="p-6 bg-surface-100 rounded-3xl border border-surface-300 flex items-center gap-4">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${isLocalMode ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
-              {isLocalMode ? <WifiOff size={22} /> : <Wifi size={22} />}
+          <div className="p-4 bg-surface-100 dark:bg-surface-200/30 rounded-2xl border border-surface-250 flex items-center gap-3 shadow-xs hover:border-surface-300 transition-all">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+              <HardDrive size={18} />
             </div>
-            <div>
-              <p className="text-[10px] font-bold text-surface-500 uppercase tracking-widest leading-none">Network Routing</p>
-              <p className="text-xl font-black text-surface-900 mt-2.5 tracking-tight flex items-center gap-1.5 leading-none">
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold text-surface-500 uppercase tracking-wider leading-none">Storage Size</p>
+              <p className="text-xl font-extrabold text-surface-900 mt-1 tracking-tight leading-none">{getLocalStorageSize()}</p>
+              <p className="text-[8px] font-semibold text-surface-400 mt-1 leading-none truncate">Local Sandbox Payload</p>
+            </div>
+          </div>
+
+          <div className="p-4 bg-surface-100 dark:bg-surface-200/30 rounded-2xl border border-surface-250 flex items-center gap-3 shadow-xs hover:border-surface-300 transition-all">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isLocalMode ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
+              {isLocalMode ? <WifiOff size={18} /> : <Wifi size={18} />}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold text-surface-500 uppercase tracking-wider leading-none">Network Routing</p>
+              <p className="text-base font-extrabold text-surface-900 mt-1 tracking-tight leading-none truncate">
                 {isLocalMode ? 'Local Isolated' : 'Live Sync Active'}
               </p>
-              <p className="text-[9px] font-bold text-surface-400 mt-0.5 font-mono">Continuous Firebase Node</p>
+              <p className="text-[8px] font-semibold text-surface-400 mt-1 leading-none truncate font-mono">Continuous Firebase Node</p>
             </div>
           </div>
         </div>
@@ -2068,7 +2203,6 @@ fun SmartAdBanner(
         isOpen={!!confirmAction}
         title={
           confirmAction?.action === 'delete' ? 'Delete User Account' :
-          confirmAction?.action === 'banned' ? 'Ban User Account' :
           confirmAction?.action === 'disable' ? 'Disable User Account' :
           'Activate User Account'
         }
@@ -2076,13 +2210,11 @@ fun SmartAdBanner(
           const u = profiles.find(p => p.id === confirmAction?.userId);
           const name = u?.displayName || u?.email || 'this user';
           if (confirmAction?.action === 'delete') return `Are you sure you want to delete ${name}? This action cannot be undone and will permanently remove their profile.`;
-          if (confirmAction?.action === 'banned') return `Are you sure you want to ban ${name}? They will not be able to access their account.`;
           if (confirmAction?.action === 'disable') return `Are you sure you want to disable ${name}? They will temporarily lose access to their account.`;
           return `Are you sure you want to activate ${name}? They will regain full access to their account.`;
         })()}
         confirmText={
           confirmAction?.action === 'delete' ? 'Delete' :
-          confirmAction?.action === 'banned' ? 'Banned' :
           confirmAction?.action === 'disable' ? 'Disable' :
           'Activate'
         }

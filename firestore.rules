@@ -205,5 +205,10 @@ service cloud.firestore {
         allow delete: if isOwner(userId) && id is string && id.size() <= 128;
       }
     }
+
+    match /app_settings/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
   }
 }

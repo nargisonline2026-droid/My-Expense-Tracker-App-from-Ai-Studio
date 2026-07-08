@@ -785,41 +785,41 @@ export function Home() {
         {/* Overlapping Summary Cards */}
         <div className="px-4 sm:px-6 -mt-12 sm:-mt-16 relative z-10 max-w-2xl mx-auto">
            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-              <div className="bg-emerald-50 dark:bg-emerald-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-emerald-200/50 dark:border-emerald-900/30 flex flex-col justify-between">
+              <div className="bg-white dark:bg-surface-800 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_8px_30px_-5px_rgba(0,0,0,0.1)] border border-surface-200 dark:border-surface-700 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
-                    <p className="text-[#10b981] font-bold text-[10px] sm:text-sm">{t('Income', 'Income')}</p>
-                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/20 text-emerald-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                    <p className="text-emerald-600 dark:text-emerald-400 font-bold text-[10px] sm:text-sm">{t('Income', 'Income')}</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 hidden sm:flex">
                        <ArrowUpRight size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
                  </div>
-                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 tracking-tight truncate">{formatCurrency(totalIncome, settings.currency).replace(/\.\d+$/, '')}</h3>
-                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-400 mt-0.5 sm:mt-2">
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 dark:text-white tracking-tight truncate">{formatCurrency(totalIncome, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-500 dark:text-surface-400 mt-0.5 sm:mt-2">
                     {monthTransactions.filter(t => t.type === 'income').length} Txns
                  </p>
               </div>
 
-              <div className="bg-blue-50 dark:bg-blue-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-blue-200/50 dark:border-blue-900/30 flex flex-col justify-between">
+              <div className="bg-white dark:bg-surface-800 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_8px_30px_-5px_rgba(0,0,0,0.1)] border border-surface-200 dark:border-surface-700 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
-                    <p className="text-[#386df6] font-bold text-[10px] sm:text-sm">Cash</p>
-                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-50 dark:bg-blue-950/20 text-blue-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                    <p className="text-blue-600 dark:text-blue-400 font-bold text-[10px] sm:text-sm">Cash</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 hidden sm:flex">
                        <CreditCard size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
                  </div>
-                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 tracking-tight truncate">{formatCurrency(totalCash, settings.currency).replace(/\.\d+$/, '')}</h3>
-                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-400 mt-0.5 sm:mt-2">
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 dark:text-white tracking-tight truncate">{formatCurrency(totalCash, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-500 dark:text-surface-400 mt-0.5 sm:mt-2">
                     {monthTransactions.filter(t => t.type === 'cash').length} Txns
                  </p>
               </div>
               
-              <div className="bg-rose-50 dark:bg-rose-950/20 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_15px_40px_-10px_rgba(0,0,0,0.1)] border border-rose-200/50 dark:border-rose-900/30 flex flex-col justify-between">
+              <div className="bg-white dark:bg-surface-800 rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_8px_30px_-5px_rgba(0,0,0,0.1)] border border-surface-200 dark:border-surface-700 flex flex-col justify-between">
                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-0 mb-1 sm:mb-0">
-                    <p className="text-rose-500 font-bold text-[10px] sm:text-sm">{t('Expenses', 'Expenses')}</p>
-                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-50 dark:bg-rose-950/20 text-rose-500 flex items-center justify-center shrink-0 hidden sm:flex">
+                    <p className="text-rose-600 dark:text-rose-400 font-bold text-[10px] sm:text-sm">{t('Expenses', 'Expenses')}</p>
+                    <div className="w-5 h-5 sm:w-8 sm:h-8 rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 hidden sm:flex">
                        <TrendingDown size={12} className="sm:w-4 sm:h-4" strokeWidth={3} />
                     </div>
                  </div>
-                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 tracking-tight truncate">{formatCurrency(totalExpenses, settings.currency).replace(/\.\d+$/, '')}</h3>
-                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-400 mt-0.5 sm:mt-2">
+                 <h3 className="text-[13px] sm:text-2xl font-bold text-surface-900 dark:text-white tracking-tight truncate">{formatCurrency(totalExpenses, settings.currency).replace(/\.\d+$/, '')}</h3>
+                 <p className="text-[9px] sm:text-[10px] font-medium text-surface-500 dark:text-surface-400 mt-0.5 sm:mt-2">
                     {monthTransactions.filter(t => t.type === 'expense').length} Txns
                  </p>
               </div>

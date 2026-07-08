@@ -478,9 +478,9 @@ export function TaxCalculator() {
         ['Total Gross Salary', formatCurrency(calculations.totalGross, countryConfig.code)],
         ['Total Investment', formatCurrency(calculations.actualInvestment, countryConfig.code)],
         ['Taxable Income', formatCurrency(calculations.taxableIncome, countryConfig.code)],
-        ['Gross Tax', formatCurrency(calculations.grossTax, countryConfig.code)],
+        ['Gross Tax', formatCurrency(calculations.totalTaxPayable, countryConfig.code)],
         ['Investment Rebate', formatCurrency(calculations.rebate, countryConfig.code)],
-        ['Net Tax Payable', formatCurrency(calculations.netTax, countryConfig.code)],
+        ['Net Tax Payable', formatCurrency(calculations.netTaxPayable, countryConfig.code)],
       ];
 
       autoTable(doc, {

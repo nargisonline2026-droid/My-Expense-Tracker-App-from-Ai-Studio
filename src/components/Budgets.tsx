@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
+import { ConfirmModal } from './ConfirmModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { TrendingUp, Edit2, Check, X, Filter, Plus, ChevronDown, AlertCircle, Sparkles } from 'lucide-react';
 import { Category } from '../types';
@@ -32,6 +33,7 @@ export function Budgets() {
   const [targetCategoryId, setTargetCategoryId] = useState('');
   const [targetBudgetVal, setTargetBudgetVal] = useState('0');
   const [isSelectOpen, setIsSelectOpen] = useState(false);
+  const [removeConfirmId, setRemoveConfirmId] = useState<string | null>(null);
   
   const d = new Date();
   const currentMonthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -225,9 +227,7 @@ export function Budgets() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    if(window.confirm('Are you sure you want to remove this budget limit?')) {
-                      updateCategory(cat.id, { budget: 0 });
-                    }
+                    setRemoveConfirmId(cat.id);
                   }}
                   className="absolute right-0 top-1/2 -translate-y-1/2 text-rose-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 transition-all p-1.5 hover:bg-rose-50 rounded-lg hidden sm:flex items-center justify-center -mr-2"
                   title="Remove Budget Limit"
@@ -593,6 +593,21 @@ export function Budgets() {
           );
         })()}
       </AnimatePresence>
+
+      <ConfirmModal
+        isOpen={!!removeConfirmId}
+        title="Remove Budget Limit"
+        message="Are you sure you want to remove this budget limit? This category will no longer have a maximum target limit."
+        confirmText="Remove"
+        cancelText="Cancel"
+        onConfirm={() => {
+          if (removeConfirmId) {
+            updateCategory(removeConfirmId, { budget: 0 });
+          }
+        }}
+        onCancel={() => setRemoveConfirmId(null)}
+        isDestructive={true}
+      />
     </div>
   );
 }

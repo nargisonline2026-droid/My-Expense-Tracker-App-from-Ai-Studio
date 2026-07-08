@@ -1348,11 +1348,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       showNotification("Restore Failed", "Authentication token missing. Please sign in again.");
       return;
     }
-    if (!window.confirm("This will overwrite all current data with the backup from Google Drive. Continue?")) {
-      return;
-    }
     try {
-      const data = await DriveService.loadBackup(accessToken);
+      const data = await DriveService.loadBackup(accessToken, fileId);
       if (data) {
         setState(data);
         showNotification("Success", "Data restored from Google Drive successfully!");
@@ -1385,7 +1382,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isAdmin = !!(user?.email && ['nargis.online2026@gmail.com', 'learningbd07@gmail.com'].includes(user.email.toLowerCase()));
+  const isAdmin = !!(user?.email && ['nargis.online2026@gmail.com', 'learningbd07@gmail.com', 'm.shorif2016@gmail.com', 'shorif001177@gmail.com'].includes(user.email.toLowerCase()));
 
   return (
     <AppContext.Provider value={{

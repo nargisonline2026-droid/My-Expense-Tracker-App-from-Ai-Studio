@@ -210,9 +210,36 @@
         "color": { "type": "string" }
       },
       "required": ["color"]
+    },
+    "AdsConfig": {
+      "title": "Ads Config",
+      "description": "Remote ads and maintenance configuration for AdMob/AppLovin",
+      "type": "object",
+      "properties": {
+        "isAdsEnabled": { "type": "boolean" },
+        "bannerEnabled": { "type": "boolean" },
+        "interstitialEnabled": { "type": "boolean" },
+        "rewardedEnabled": { "type": "boolean" },
+        "bannerPosition": { "type": "string" },
+        "interstitialFrequency": { "type": "integer" },
+        "cooldownTime": { "type": "integer" },
+        "adMode": { "type": "string" },
+        "adNetwork": { "type": "string" },
+        "admobBannerUnitId": { "type": "string" },
+        "admobInterstitialUnitId": { "type": "string" },
+        "admobRewardedUnitId": { "type": "string" },
+        "applovinBannerUnitId": { "type": "string" },
+        "applovinInterstitialUnitId": { "type": "string" },
+        "applovinRewardedUnitId": { "type": "string" },
+        "maintenanceMode": { "type": "boolean" }
+      }
     }
   },
   "firestore": {
+    "/app_settings/{id}": {
+      "schema": "AdsConfig",
+      "description": "Global application configuration settings including ads parameters"
+    },
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "Users personal settings and tags"

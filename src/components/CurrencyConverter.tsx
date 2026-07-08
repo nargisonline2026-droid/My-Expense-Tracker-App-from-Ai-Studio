@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { CurrencyService } from '../services/currencyService';
+import { ConfirmModal } from './ConfirmModal';
 import { 
   ArrowRightLeft, 
   RefreshCw, 
@@ -60,6 +61,7 @@ export function CurrencyConverter() {
   const [copiedRate, setCopiedRate] = useState<boolean>(false);
   const [copiedValue, setCopiedValue] = useState<boolean>(false);
   const [noteText, setNoteText] = useState<string>('');
+  const [showClearConfirm, setShowClearConfirm] = useState<boolean>(false);
   
   // Saved Conversions Bookmarks list
   const [savedConversions, setSavedConversions] = useState<SavedConversion[]>(() => {
@@ -696,13 +698,7 @@ export function CurrencyConverter() {
 
                 {savedConversions.length > 0 && (
                   <button
-                    onClick={() => {
-                      if (confirm("Clear all bookmarked calculations?")) {
-                        setSavedConversions([]);
-                        localStorage.removeItem('myexpense_saved_conversions');
-                        addToast?.('Cleared all bookmarks', 'info');
-                      }
-                    }}
+                    onClick={() => setShowClearConfirm(true)}
                     className="text-[10px] font-black uppercase text-red-500 hover:text-red-600 transition-colors cursor-pointer font-mono"
                   >
                     Clear All
@@ -938,6 +934,21 @@ export function CurrencyConverter() {
           </div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        isOpen={showClearConfirm}
+        title="Clear Bookmarks"
+        message="Are you sure you want to clear all bookmarked calculations? This action cannot be undone."
+        confirmText="Clear All"
+        cancelText="Cancel"
+        onConfirm={() => {
+          setSavedConversions([]);
+          localStorage.removeItem('myexpense_saved_conversions');
+          addToast?.('Cleared all bookmarks', 'info');
+        }}
+        onCancel={() => setShowClearConfirm(false)}
+        isDestructive={true}
+      />
     </div>
   );
 }

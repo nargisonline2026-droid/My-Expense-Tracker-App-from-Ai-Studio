@@ -105,6 +105,20 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const [showSDCardModal, setShowSDCardModal] = useState(false);
   const [showExportsModal, setShowExportsModal] = useState(false);
   const [showResetDataModal, setShowResetDataModal] = useState(false);
+  const [genericConfirm, setGenericConfirm] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    cancelText?: string;
+    onConfirm: () => void;
+    isDestructive?: boolean;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
 
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -261,11 +275,19 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   };
 
   const restoreSDCardBackup = (backup: any) => {
-    if (confirm(`Restore data from "${backup.name}"? This will overwrite your current active database.`)) {
-      setAllState(backup.data);
-      addToast?.(`Successfully restored database to "${backup.name}"!`, "success");
-      setShowSDCardModal(false);
-    }
+    setGenericConfirm({
+      isOpen: true,
+      title: "Restore Backup Snapshot",
+      message: `Are you sure you want to restore data from "${backup.name}"? This will overwrite your current active database and cannot be undone.`,
+      confirmText: "Restore",
+      cancelText: "Cancel",
+      isDestructive: false,
+      onConfirm: () => {
+        setAllState(backup.data);
+        addToast?.(`Successfully restored database to "${backup.name}"!`, "success");
+        setShowSDCardModal(false);
+      }
+    });
   };
 
   const downloadSDCardBackupFile = (backup: any) => {
@@ -304,12 +326,20 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
 
   const executeJsonImport = () => {
     if (!importJsonPreview) return;
-    if (confirm("Restore this configuration? This will replace your offline and online transactions, categories, and targets.")) {
-      setAllState(importJsonPreview);
-      addToast?.("Data restored successfully from JSON!", "success");
-      setImportJsonPreview(null);
-      setShowExportsModal(false);
-    }
+    setGenericConfirm({
+      isOpen: true,
+      title: "Import JSON Backup",
+      message: "Are you sure you want to restore this configuration? This will completely replace your offline and online transactions, categories, and targets.",
+      confirmText: "Restore",
+      cancelText: "Cancel",
+      isDestructive: true,
+      onConfirm: () => {
+        setAllState(importJsonPreview);
+        addToast?.("Data restored successfully from JSON!", "success");
+        setImportJsonPreview(null);
+        setShowExportsModal(false);
+      }
+    });
   };
 
   // CSV Export Action
@@ -1222,15 +1252,25 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                             </p>
                           </div>
                           <button
-                            onClick={async () => {
-                              try {
-                                await restoreFromDrive(backup.id);
-                                addToast?.("Database successfully restored from Google Drive!", "success");
-                                setShowDriveBackupList(false);
-                                setShowGoogleDriveModal(false);
-                              } catch (err: any) {
-                                addToast?.("Failed to restore backup.", "error");
-                              }
+                            onClick={() => {
+                              setGenericConfirm({
+                                isOpen: true,
+                                title: "Restore Google Drive Backup",
+                                message: `Are you sure you want to restore the backup "${backup.name}" from Google Drive? This will overwrite your current active database and cannot be undone.`,
+                                confirmText: "Restore Backup",
+                                cancelText: "Cancel",
+                                isDestructive: true,
+                                onConfirm: async () => {
+                                  try {
+                                    await restoreFromDrive(backup.id);
+                                    addToast?.("Database successfully restored from Google Drive!", "success");
+                                    setShowDriveBackupList(false);
+                                    setShowGoogleDriveModal(false);
+                                  } catch (err: any) {
+                                    addToast?.("Failed to restore backup.", "error");
+                                  }
+                                }
+                              });
                             }}
                             className="px-3 py-1.5 bg-emerald-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider hover:bg-emerald-600 transition-colors"
                           >
@@ -2411,11 +2451,19 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                     </button>
                     <button 
                       type="button"
-                      onClick={async () => {
-                        if (confirm("Restore snapshot from Google Drive? This will replace any local offline configurations.")) {
-                          await restoreFromDrive();
-                          addToast?.('Imported from personal Drive successfully', 'success');
-                        }
+                      onClick={() => {
+                        setGenericConfirm({
+                          isOpen: true,
+                          title: "Restore from Google Drive",
+                          message: "Restore snapshot from Google Drive? This will replace any local offline configurations.",
+                          confirmText: "Restore",
+                          cancelText: "Cancel",
+                          isDestructive: false,
+                          onConfirm: async () => {
+                            await restoreFromDrive();
+                            addToast?.('Imported from personal Drive successfully', 'success');
+                          }
+                        });
                       }}
                       disabled={!accessToken}
                       className={cn(
@@ -2567,15 +2615,24 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                    <button
                      type="button"
                      onClick={async () => {
-                       if (confirm("Restore the complete June 2026 standard sandbox dataset? This will replace your current offline and online configurations with the June 2026 golden copy.")) {
-                         try {
-                           const juneData = generateJune2026Data();
-                           await handleApplyRestore({ name: "June 2026 Golden Sandbox", data: juneData });
-                           addToast?.("June 2026 ledger data restored successfully!", "success");
-                         } catch (e: any) {
-                           addToast?.(`Restore failed: ${e.message}`, 'error');
+                       setGenericConfirm({
+                         isOpen: true,
+                         title: "Rollback to June 2026",
+                         message: "Restore the complete June 2026 standard sandbox dataset? This will replace your current offline and online configurations with the June 2026 golden copy.",
+                         confirmText: "Restore Sandbox",
+                         cancelText: "Cancel",
+                         isDestructive: false,
+                         onConfirm: async () => {
+                           try {
+                             const juneData = generateJune2026Data();
+                             await handleApplyRestore({ name: "June 2026 Golden Sandbox", data: juneData });
+                             addToast?.("June 2026 ledger data restored successfully!", "success");
+                           } catch (e: any) {
+                             addToast?.(`Restore failed: ${e.message}`, 'error');
+                           }
                          }
-                       }
+                       });
+
                      }}
                      className="w-full flex items-center justify-center gap-1.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest transition-all cursor-pointer shadow-sm"
                    >
@@ -2638,10 +2695,18 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                            <div className="flex items-center gap-1.5 shrink-0">
                              <button
                                type="button"
-                               onClick={async () => {
-                                 if (confirm(`Restore the complete database checkpoint "${point.name}"? This will replace your current active ledger.`)) {
-                                   await handleApplyRestore(point);
-                                 }
+                               onClick={() => {
+                                 setGenericConfirm({
+                                   isOpen: true,
+                                   title: "Restore Checkpoint",
+                                   message: `Restore the complete database checkpoint "${point.name}"? This will replace your current active ledger and cannot be undone.`,
+                                   confirmText: "Restore Checkpoint",
+                                   cancelText: "Cancel",
+                                   isDestructive: false,
+                                   onConfirm: async () => {
+                                     await handleApplyRestore(point);
+                                   }
+                                 });
                                }}
                                className="px-2 py-1 bg-primary/10 hover:bg-primary text-primary hover:text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer"
                                title="Restore checkpoint data"
@@ -2979,6 +3044,19 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
           setIsDeleteModalOpen(false);
           setMemberToDelete(null);
         }}
+      />
+      <ConfirmModal
+        isOpen={genericConfirm.isOpen}
+        title={genericConfirm.title}
+        message={genericConfirm.message}
+        confirmText={genericConfirm.confirmText}
+        cancelText={genericConfirm.cancelText}
+        isDestructive={genericConfirm.isDestructive}
+        onConfirm={async () => {
+          await genericConfirm.onConfirm();
+          setGenericConfirm(prev => ({ ...prev, isOpen: false }));
+        }}
+        onCancel={() => setGenericConfirm(prev => ({ ...prev, isOpen: false }))}
       />
     </div>
   );
