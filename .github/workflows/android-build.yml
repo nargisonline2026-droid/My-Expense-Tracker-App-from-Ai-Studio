@@ -40,6 +40,9 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x ./gradlew
+      
+      - name: Build with Gradle
+        run: ./gradlew build
 
       - name: Get Signing Report (SHA-1 Fingerprint)
         run: |
