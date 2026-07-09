@@ -1714,7 +1714,102 @@ export function KeepNote() {
                 NOTE_COLORS.find(c => c.value === editingNote.color)?.bg
               )}
             >
-              <div className="space-y-4">
+              {/* Top Right Floating Toolbar */}
+              <div className={cn(
+                "absolute top-4 right-4 z-30 flex items-center gap-1 shrink-0 p-1 rounded-lg border shadow-sm backdrop-blur-md transition-colors",
+                editingNote.imageUrl 
+                  ? "bg-black/50 border-white/20 text-white shadow-black/20" 
+                  : "bg-surface-50/50 dark:bg-surface-800/80 border-surface-200/50 dark:border-surface-700/50 text-surface-500"
+              )}>
+                {/* Convert to list layout switcher */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (editingNote.todos && editingNote.todos.length > 0) {
+                      const flatText = editingNote.todos.map(t => t.text).join('\n');
+                      setEditingNote({ ...editingNote, todos: [], content: flatText });
+                    } else {
+                      const items = editingNote.content.split('\n')
+                        .filter(txt => txt.trim().length > 0)
+                        .map((val, idx) => ({ id: `${idx}_${Date.now()}`, text: val.trim(), completed: false }));
+                      setEditingNote({ ...editingNote, todos: items, content: '' });
+                    }
+                  }}
+                  className={cn(
+                    "p-1.5 rounded-md transition-colors",
+                    (editingNote.todos && editingNote.todos.length > 0) 
+                      ? (editingNote.imageUrl ? "bg-white/20 text-white" : "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400") 
+                      : (editingNote.imageUrl ? "hover:bg-white/20 text-white/80 hover:text-white" : "hover:text-surface-900 dark:hover:text-surface-200 hover:bg-white dark:hover:bg-surface-700")
+                  )}
+                  title="Toggle Layout List"
+                >
+                  <CheckSquare2 size={15} />
+                </button>
+                <div className={cn("w-[1px] h-4 mx-0.5", editingNote.imageUrl ? "bg-white/20" : "bg-surface-200 dark:bg-surface-700")}></div>
+                
+                <button 
+                  type="button"
+                  onClick={() => {
+                    const updated = { 
+                      ...editingNote, 
+                      archived: !editingNote.archived,
+                      isPinned: editingNote.archived ? editingNote.isPinned : false
+                    };
+                    setEditingNote(updated);
+                  }}
+                  className={cn(
+                    "p-1.5 rounded-md transition-colors",
+                    editingNote.archived 
+                      ? (editingNote.imageUrl ? "bg-amber-500/40 text-amber-100" : "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400") 
+                      : (editingNote.imageUrl ? "hover:bg-white/20 text-white/80 hover:text-white" : "hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20")
+                  )}
+                  title={editingNote.archived ? "Unarchive Note" : "Archive Note"}
+                >
+                  <Archive size={15} />
+                </button>
+
+                <button 
+                  type="button"
+                  onClick={() => { triggerDeleteNote(editingNote.id); setEditingNote(null); }}
+                  className={cn(
+                    "p-1.5 rounded-md transition-colors",
+                    editingNote.imageUrl ? "hover:bg-rose-500/40 text-white/80 hover:text-white" : "hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 text-surface-500"
+                  )}
+                  title="Delete note"
+                >
+                  <Trash2 size={15} />
+                </button>
+                
+                <div className={cn("w-[1px] h-4 mx-0.5", editingNote.imageUrl ? "bg-white/20" : "bg-surface-200 dark:bg-surface-700")}></div>
+                
+                <button 
+                  onClick={() => setEditingNote({ ...editingNote, isPinned: !editingNote.isPinned })}
+                  className={cn(
+                    "p-1.5 rounded-md transition-colors",
+                    editingNote.isPinned 
+                      ? (editingNote.imageUrl ? "bg-white/20 text-white" : "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400") 
+                      : (editingNote.imageUrl ? "hover:bg-white/20 text-white/80 hover:text-white" : "hover:text-surface-900 hover:bg-white dark:hover:bg-surface-700 text-surface-500")
+                  )}
+                  title="Toggle Pin"
+                >
+                  <Pin size={15} className={cn(editingNote.isPinned ? "fill-current" : "")} />
+                </button>
+
+                <div className={cn("w-[1px] h-4 mx-0.5", editingNote.imageUrl ? "bg-white/20" : "bg-surface-200 dark:bg-surface-700")}></div>
+
+                <button 
+                  onClick={() => setEditingNote(null)}
+                  className={cn(
+                    "p-1.5 rounded-md transition-colors",
+                    editingNote.imageUrl ? "hover:bg-white/20 text-white/80 hover:text-white" : "hover:bg-surface-200 dark:hover:bg-surface-700 text-surface-500 hover:text-surface-900 dark:hover:text-surface-200"
+                  )}
+                  title="Close"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className={cn("space-y-4", !editingNote.imageUrl && "pt-8")}>
                 {/* Active Cover Header */}
                 {editingNote.imageUrl && (
                   <div className="w-full h-40 -mx-6 -mt-6 mb-4 relative overflow-hidden group">
@@ -1722,10 +1817,10 @@ export function KeepNote() {
                     <button
                       type="button"
                       onClick={() => setEditingNote({ ...editingNote, imageUrl: "" })}
-                      className="absolute top-3 right-3 p-1.5 bg-black/60 text-white rounded-full hover:bg-black/85 transition-colors z-20"
+                      className="absolute top-4 left-4 p-1.5 bg-black/60 text-white rounded-full hover:bg-black/85 transition-colors z-20"
                       title="Remove Header Cover"
                     >
-                      <X size={14} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 )}
@@ -1737,7 +1832,7 @@ export function KeepNote() {
                   </div>
                 )}
 
-                {/* Title and Toolbar */}
+                {/* Title */}
                 <div className="flex justify-between items-center gap-3 mb-2">
                   <input 
                     type="text" 
@@ -1746,70 +1841,6 @@ export function KeepNote() {
                     className="w-full bg-transparent font-black text-xl focus:outline-none focus:ring-0 select-text tracking-tight"
                     placeholder="Title"
                   />
-                  <div className="flex items-center gap-1 shrink-0 bg-surface-50/50 dark:bg-surface-800/80 p-1 rounded-lg border border-surface-200/50 dark:border-surface-700/50 shadow-sm">
-                    {/* Convert to list layout switcher */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (editingNote.todos && editingNote.todos.length > 0) {
-                          const flatText = editingNote.todos.map(t => t.text).join('\n');
-                          setEditingNote({ ...editingNote, todos: [], content: flatText });
-                        } else {
-                          const items = editingNote.content.split('\n')
-                            .filter(txt => txt.trim().length > 0)
-                            .map((val, idx) => ({ id: `${idx}_${Date.now()}`, text: val.trim(), completed: false }));
-                          setEditingNote({ ...editingNote, todos: items, content: '' });
-                        }
-                      }}
-                      className={cn(
-                        "p-1.5 rounded-md transition-colors",
-                        (editingNote.todos && editingNote.todos.length > 0) ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400" : "text-surface-500 hover:text-surface-900 dark:hover:text-surface-200 hover:bg-white dark:hover:bg-surface-700"
-                      )}
-                      title="Toggle Layout List"
-                    >
-                      <CheckSquare2 size={15} />
-                    </button>
-                    <div className="w-[1px] h-4 bg-surface-200 dark:bg-surface-700 mx-0.5"></div>
-                    <button 
-                      type="button"
-                      onClick={() => {
-                        const updated = { 
-                          ...editingNote, 
-                          archived: !editingNote.archived,
-                          isPinned: editingNote.archived ? editingNote.isPinned : false
-                        };
-                        setEditingNote(updated);
-                      }}
-                      className={cn(
-                        "p-1.5 rounded-md transition-colors",
-                        editingNote.archived 
-                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" 
-                          : "text-surface-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-                      )}
-                      title={editingNote.archived ? "Unarchive Note" : "Archive Note"}
-                    >
-                      <Archive size={15} />
-                    </button>
-                    <button 
-                      type="button"
-                      onClick={() => { triggerDeleteNote(editingNote.id); setEditingNote(null); }}
-                      className="p-1.5 text-surface-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-md transition-colors"
-                      title="Delete note"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                    <div className="w-[1px] h-4 bg-surface-200 dark:bg-surface-700 mx-0.5"></div>
-                    <button 
-                      onClick={() => setEditingNote({ ...editingNote, isPinned: !editingNote.isPinned })}
-                      className={cn(
-                        "p-1.5 rounded-md transition-colors",
-                        editingNote.isPinned ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400" : "text-surface-500 hover:text-surface-900 hover:bg-white dark:hover:bg-surface-700"
-                      )}
-                      title="Toggle Pin"
-                    >
-                      <Pin size={15} className={cn(editingNote.isPinned ? "fill-current" : "")} />
-                    </button>
-                  </div>
                 </div>
 
                 {/* Text Content vs Checklist Items */}

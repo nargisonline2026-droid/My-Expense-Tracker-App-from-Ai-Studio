@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import About from './About';
 import { formatCurrency, cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -46,7 +47,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_MEMBERS } from '../constants';
 
 export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const { t, i18n } = useTranslation();
-  const [settingsView, setSettingsView] = useState<'main' | 'legacy'>('main');
+  const [settingsView, setSettingsView] = useState<'main' | 'legacy' | 'about'>('main');
   const [showCurrencyModal, setShowCurrencyModal] = useState(false);
   const [showAppearanceModal, setShowAppearanceModal] = useState(false);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
@@ -918,6 +919,10 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   };
 
 
+  if (settingsView === 'about') {
+    return <About onBack={() => setSettingsView('main')} />;
+  }
+
   if (settingsView === 'main') {
     return (
       <div className="max-w-md mx-auto pb-12 font-sans select-none animate-fade-in">
@@ -1131,11 +1136,17 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
 
              <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
 
-             <button className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+             {/* Hidden About Developer as requested */}
+             <button className="hidden items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
                <div>
-                 <p className="font-bold text-[15px] text-slate-900 dark:text-white">Version</p>
-                 <p className="text-[12px] text-slate-500">11.3</p>
+                 <p className="font-bold text-[15px] text-slate-900 dark:text-white">About Developer</p>
                </div>
+               <ChevronRight size={18} className="text-slate-400" />
+             </button>
+
+             {/* New Developer button */}
+             <button onClick={() => setSettingsView('about')} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+               <p className="font-bold text-[15px] text-slate-900 dark:text-white">Developer</p>
                <ChevronRight size={18} className="text-slate-400" />
              </button>
            </div>
@@ -1779,7 +1790,7 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                 </div>
                 <div className="p-4 space-y-4">
                   <p className="text-sm font-bold text-slate-500">Theme Preference</p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3">
                     <button
                       onClick={() => {
                         updateSettings({ theme: 'light' });
@@ -1789,16 +1800,6 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                     >
                       <Sun size={24} />
                       <span className="font-bold text-sm">Light</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        updateSettings({ theme: 'dark' });
-                        document.documentElement.classList.add('dark');
-                      }}
-                      className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${settings.theme === 'dark' ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 dark:border-surface-700 text-slate-600 dark:text-slate-400 hover:border-primary/50'}`}
-                    >
-                      <Moon size={24} />
-                      <span className="font-bold text-sm">Dark</span>
                     </button>
                   </div>
                 </div>

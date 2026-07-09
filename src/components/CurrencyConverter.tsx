@@ -6,7 +6,6 @@ import {
   ArrowRightLeft, 
   RefreshCw, 
   TrendingUp, 
-  TrendingDown, 
   Globe,
   Clock,
   ChevronDown,
@@ -25,14 +24,6 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { getCurrencyInfo } from '../lib/currencies';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  Tooltip, 
-  ResponsiveContainer 
-} from 'recharts';
 
 interface SavedConversion {
   id: string;
@@ -91,7 +82,7 @@ export function CurrencyConverter() {
     try {
       const rates = await CurrencyService.fetchRates();
       updateExchangeRates(rates);
-      addToast?.('Exchange rates updated successfully', 'success');
+      // Toast removed as requested
     } catch (error) {
       console.error("Manual refresh failed:", error);
       addToast?.('Failed to fetch latest exchange rates', 'error');
@@ -138,50 +129,6 @@ export function CurrencyConverter() {
              (info.name || '').toLowerCase().includes(searchLower);
     }).slice(0, 50);
   };
-
-  // Deterministic 30-Day simulated historical trend
-  const chartData = useMemo(() => {
-    const data = [];
-    const hashString = `${fromCurrency}-${toCurrency}`;
-    let hash = 0;
-    for (let i = 0; i < hashString.length; i++) {
-      hash = hashString.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    
-    const today = new Date();
-    for (let i = 29; i >= 0; i--) {
-      const date = new Date(today);
-      date.setDate(today.getDate() - i);
-      
-      const dayFactor = i / 30;
-      const wave = Math.sin(dayFactor * Math.PI * 3 + hash) * 0.012 + 
-                   Math.cos(dayFactor * Math.PI * 5 - hash) * 0.006;
-      
-      const drift = (hash % 12) / 1200 * (15 - i);
-      const rateVal = currentRate * (1 + wave + drift);
-      
-      data.push({
-        date: date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-        rate: parseFloat(rateVal.toFixed(5))
-      });
-    }
-    return data;
-  }, [fromCurrency, toCurrency, currentRate]);
-
-  // Insights analytics stats
-  const stats = useMemo(() => {
-    if (chartData.length === 0) return { min: 0, max: 0, avg: 0, change: 0 };
-    const rates = chartData.map(d => d.rate);
-    const min = Math.min(...rates);
-    const max = Math.max(...rates);
-    const avg = rates.reduce((a, b) => a + b, 0) / rates.length;
-    
-    const startRate = rates[0];
-    const endRate = rates[rates.length - 1];
-    const change = ((endRate - startRate) / startRate) * 100;
-    
-    return { min, max, avg, change };
-  }, [chartData]);
 
   // Keypad controls
   const handleKeypadPress = (val: string) => {
@@ -326,17 +273,6 @@ export function CurrencyConverter() {
                 <div className="flex items-center gap-1.5 bg-blue-600/10 text-blue-600 dark:text-blue-400 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
                   <Sparkles size={10} />
                   <span>Real-Time Rates</span>
-                </div>
-                
-                {/* Simulated 24h trend badge */}
-                <div className={cn(
-                  "flex items-center gap-1 text-[11px] font-bold font-mono px-2 py-0.5 rounded-lg",
-                  stats.change >= 0 
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" 
-                    : "bg-red-500/10 text-red-600 dark:text-red-400"
-                )}>
-                  {stats.change >= 0 ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
-                  <span>{stats.change >= 0 ? '+' : ''}{stats.change.toFixed(2)}% (24h)</span>
                 </div>
               </div>
 
@@ -568,81 +504,8 @@ export function CurrencyConverter() {
           {/* Column 2 (Right Side) - Visual Chart, Reference grids & Bookmarked log */}
           <div className="lg:col-span-5 space-y-4">
 
-            {/* Historical Fluctuation Area Chart Card */}
-            <div className="bg-gray-50 dark:bg-gray-900/50 rounded-2xl p-4 sm:p-5 border border-gray-200 dark:border-gray-800 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <TrendingUp size={15} className="text-blue-600" />
-                  <h3 className="text-xs font-black uppercase tracking-widest text-gray-700 dark:text-gray-300 font-mono">
-                    30-Day Volatility Plot
-                  </h3>
-                </div>
+            {/* Historical Fluctuation Area Chart Card - Removed to not show demo data */}
 
-                <span className="text-[10px] font-mono font-bold bg-white dark:bg-black border border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-400 px-2 py-0.5 rounded-lg uppercase">
-                  {fromCurrency} / {toCurrency}
-                </span>
-              </div>
-
-              {/* Chart Plot */}
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chartData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-                    <defs>
-                      <linearGradient id="colorRate" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15}/>
-                        <stop offset="95%" stopColor="#2563eb" stopOpacity={0.01}/>
-                      </linearGradient>
-                    </defs>
-                    <XAxis 
-                      dataKey="date" 
-                      tick={{ fill: '#475569', fontSize: 9, fontWeight: 'bold' }} 
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis 
-                      domain={['auto', 'auto']}
-                      hide={true}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#000',
-                        borderRadius: '12px',
-                        border: '1px solid #333',
-                        color: '#fff',
-                        fontSize: '10px',
-                        fontWeight: 'bold',
-                        fontFamily: 'monospace'
-                      }}
-                      formatter={(value: any) => [`${value} ${toCurrency}`, 'Rate']}
-                    />
-                    <Area 
-                      type="monotone" 
-                      dataKey="rate" 
-                      stroke="#2563eb" 
-                      strokeWidth={2} 
-                      fillOpacity={1} 
-                      fill="url(#colorRate)" 
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-
-              {/* Stats Metadata Dashboard */}
-              <div className="grid grid-cols-3 gap-2 border-t border-gray-200 dark:border-gray-800 pt-3">
-                <div className="text-left space-y-0.5">
-                  <p className="text-[9px] uppercase font-black text-gray-500 dark:text-gray-400 font-mono">30D Low</p>
-                  <p className="text-xs font-black text-black dark:text-white font-mono">{stats.min.toFixed(4)}</p>
-                </div>
-                <div className="text-left space-y-0.5">
-                  <p className="text-[9px] uppercase font-black text-gray-500 dark:text-gray-400 font-mono">30D Avg</p>
-                  <p className="text-xs font-black text-black dark:text-white font-mono">{stats.avg.toFixed(4)}</p>
-                </div>
-                <div className="text-left space-y-0.5">
-                  <p className="text-[9px] uppercase font-black text-gray-500 dark:text-gray-400 font-mono">30D High</p>
-                  <p className="text-xs font-black text-black dark:text-white font-mono">{stats.max.toFixed(4)}</p>
-                </div>
-              </div>
-            </div>
 
             {/* Quick Conversion Reference Grid Card */}
             <div className="bg-gray-50 dark:bg-gray-900/50 rounded-2xl p-4 sm:p-5 border border-gray-200 dark:border-gray-800 shadow-sm space-y-3">

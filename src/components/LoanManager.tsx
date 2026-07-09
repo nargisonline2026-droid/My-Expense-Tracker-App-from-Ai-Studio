@@ -27,7 +27,9 @@ import {
   PlusCircle,
   ChevronRight,
   Grid,
-  LayoutList
+  LayoutList,
+  Bell,
+  User
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../contexts/AppContext';
@@ -50,73 +52,33 @@ export function LoanManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isCompactView, setIsCompactView] = useState(true);
 
-  // Interest Calculator state
-  const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
-  const [calcPrincipal, setCalcPrincipal] = useState('10000');
-  const [calcRate, setCalcRate] = useState('8.5');
-  const [calcTenure, setCalcTenure] = useState('12');
-  const [calcTenureType, setCalcTenureType] = useState<'MONTHS' | 'YEARS'>('MONTHS');
-  const [calcInterestType, setCalcInterestType] = useState<'EMI' | 'SIMPLE'>('EMI');
-
   // Input states for form drafting (to auto-fill from calculator)
   const [formPersonName, setFormPersonName] = useState('');
   const [formDueDate, setFormDueDate] = useState('');
   const [formAmount, setFormAmount] = useState('');
   const [formNotes, setFormNotes] = useState('');
   const [formIsSettled, setFormIsSettled] = useState(false);
+  const [formReminder, setFormReminder] = useState(true);
 
-  // Real-time Interest Calculation Model
-  const calculatorResults = useMemo(() => {
-    const P = parseFloat(calcPrincipal) || 0;
-    const annualR = parseFloat(calcRate) || 0;
-    const T = parseFloat(calcTenure) || 0;
+  const summaryTotals = useMemo(() => {
+    let lentTotal = 0;
+    let borrowedTotal = 0;
     
-    const totalMonths = calcTenureType === 'YEARS' ? T * 12 : T;
-    const totalYears = calcTenureType === 'YEARS' ? T : T / 12;
-
-    if (P <= 0 || annualR <= 0 || totalMonths <= 0) {
-      return {
-        monthlyPayment: 0,
-        totalInterest: 0,
-        totalPayable: P,
-        principalPercent: 100,
-        interestPercent: 0
-      };
-    }
-
-    let monthlyPayment = 0;
-    let totalInterest = 0;
-    let totalPayable = 0;
-
-    if (calcInterestType === 'EMI') {
-      const r = annualR / 12 / 100;
-      if (r === 0) {
-        monthlyPayment = P / totalMonths;
-        totalPayable = P;
-        totalInterest = 0;
-      } else {
-        monthlyPayment = P * r * Math.pow(1 + r, totalMonths) / (Math.pow(1 + r, totalMonths) - 1);
-        totalPayable = monthlyPayment * totalMonths;
-        totalInterest = totalPayable - P;
+    loans.forEach(loan => {
+      if (!loan.isSettled) {
+        const repayments = loanRepayments.filter(r => r.loanId === loan.id);
+        const totalRepaid = repayments.reduce((sum, r) => sum + r.amount, 0);
+        const remainingBalance = loan.totalAmount - totalRepaid;
+        if (loan.type === 'LENT') {
+          lentTotal += remainingBalance;
+        } else {
+          borrowedTotal += remainingBalance;
+        }
       }
-    } else {
-      totalInterest = (P * annualR * totalYears) / 100;
-      totalPayable = P + totalInterest;
-      monthlyPayment = totalPayable / totalMonths;
-    }
+    });
 
-    const sum = totalPayable || 1;
-    const principalPercent = (P / sum) * 100;
-    const interestPercent = (totalInterest / sum) * 100;
-
-    return {
-      monthlyPayment,
-      totalInterest,
-      totalPayable,
-      principalPercent,
-      interestPercent
-    };
-  }, [calcPrincipal, calcRate, calcTenure, calcTenureType, calcInterestType]);
+    return { LENT: lentTotal, BORROWED: borrowedTotal };
+  }, [loans, loanRepayments]);
 
   // Loan Processing
   const processedLoans = useMemo(() => {
@@ -179,295 +141,7 @@ export function LoanManager() {
   };
 
   return (
-    <div id="loan-manager-container" className="space-y-3 pb-24 md:pb-8">
-      {/* Header & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 card-professional p-3 sm:p-4">
-        <div>
-          <span className="text-[9px] font-black uppercase tracking-widest text-primary bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/15">Lending & Borrowing Ledger</span>
-          <h2 id="loan-manager-title" className="text-2xl font-black text-surface-900 tracking-tight mt-1 hidden">Loan Manager</h2>
-        </div>
-        <button
-          onClick={() => setIsCalculatorOpen(!isCalculatorOpen)}
-          className={cn(
-            "flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-[9px] sm:text-[10px] font-black uppercase tracking-widest border transition-all cursor-pointer select-none active:scale-95",
-            isCalculatorOpen 
-              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm hover:brightness-105" 
-              : "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 hover:text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:border-indigo-800 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
-          )}
-        >
-          <Calculator size={15} strokeWidth={2.5} />
-          {isCalculatorOpen ? 'Hide Calculator' : 'Interest Calculator'}
-        </button>
-      </div>
-
-      {/* Dedicated Loan Interest Calculator */}
-      <AnimatePresence>
-        {isCalculatorOpen && (
-          <motion.div
-            id="interest-calculator-panel"
-            initial={{ opacity: 0, height: 0, y: -15 }}
-            animate={{ opacity: 1, height: "auto", y: 0 }}
-            exit={{ opacity: 0, height: 0, y: -15 }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="overflow-hidden"
-          >
-            <div className="card-professional p-3.5 sm:p-4 bg-surface-100 dark:bg-surface-100 border border-surface-300 dark:border-surface-200/40 rounded-xl space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8.5 h-8.5 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
-                    <Calculator size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-black text-surface-900 tracking-tight">Interest Calculator</h3>
-                    <p className="text-[8.5px] font-bold text-surface-500 uppercase tracking-widest mt-0.5">Simple & reducing-balance emi simulation</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => setIsCalculatorOpen(false)}
-                  className="p-1 px-1.5 hover:bg-surface-200 dark:hover:bg-surface-300 rounded-lg transition-all text-surface-400 hover:text-surface-900 cursor-pointer"
-                >
-                  <X size={14} strokeWidth={2.5} />
-                </button>
-              </div>
-
-              {/* Calculator Form & Results Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                
-                {/* Inputs Area - Col 7 */}
-                <div className="lg:col-span-12 xl:col-span-7 space-y-3.5">
-                  {/* Selectors for Type */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Interest Method</label>
-                      <div className="flex p-0.5 bg-surface-200 dark:bg-surface-300 rounded-lg border border-surface-300/60 dark:border-surface-400/20">
-                        <button
-                          type="button"
-                          onClick={() => setCalcInterestType('EMI')}
-                          className={cn(
-                            "flex-1 text-center py-1 rounded text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer",
-                            calcInterestType === 'EMI' 
-                              ? "bg-primary text-white shadow-sm font-black" 
-                              : "text-surface-600 hover:text-primary hover:bg-primary/5"
-                          )}
-                        >
-                          Reducing (EMI)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCalcInterestType('SIMPLE')}
-                          className={cn(
-                            "flex-1 text-center py-1 rounded text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer",
-                            calcInterestType === 'SIMPLE' 
-                              ? "bg-primary text-white shadow-sm font-black" 
-                              : "text-surface-600 hover:text-primary hover:bg-primary/5"
-                          )}
-                        >
-                          Simple
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Tenure Unit</label>
-                      <div className="flex p-0.5 bg-surface-200 dark:bg-surface-300 rounded-lg border border-surface-300/60 dark:border-surface-400/20">
-                        <button
-                          type="button"
-                          onClick={() => setCalcTenureType('MONTHS')}
-                          className={cn(
-                            "flex-1 text-center py-1 rounded text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer",
-                            calcTenureType === 'MONTHS' 
-                              ? "bg-primary text-white shadow-sm font-black" 
-                              : "text-surface-600 hover:text-primary hover:bg-primary/5"
-                          )}
-                        >
-                          Months
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCalcTenureType('YEARS')}
-                          className={cn(
-                            "flex-1 text-center py-1 rounded text-[9px] font-black uppercase tracking-wider transition-all cursor-pointer",
-                            calcTenureType === 'YEARS' 
-                              ? "bg-primary text-white shadow-sm font-black" 
-                              : "text-surface-600 hover:text-primary hover:bg-primary/5"
-                          )}
-                        >
-                          Years
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Calculator Input Fields */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {/* Principal Amount */}
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Principal</label>
-                      <div className="relative">
-                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-primary font-black text-xs">
-                          {getCurrencySymbol(settings.currency)}
-                        </div>
-                        <input
-                          type="number"
-                          step="any"
-                          value={calcPrincipal}
-                          onChange={(e) => setCalcPrincipal(e.target.value)}
-                          placeholder="0"
-                          className="w-full font-bold bg-white dark:bg-surface-200 border border-surface-300 dark:border-surface-400/25 rounded-lg pl-7 pr-3 py-1.5 text-xs text-surface-900 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-surface-400"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Interest Rate */}
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">Annual Rate</label>
-                      <div className="relative">
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-500 font-bold text-[9px]">
-                          % p.a.
-                        </div>
-                        <input
-                          type="number"
-                          step="0.05"
-                          value={calcRate}
-                          onChange={(e) => setCalcRate(e.target.value)}
-                          placeholder="0.00"
-                          className="w-full font-bold bg-white dark:bg-surface-200 border border-surface-300 dark:border-surface-400/25 rounded-lg pl-3 pr-11 py-1.5 text-xs text-surface-900 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-surface-400"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Tenure */}
-                    <div className="space-y-1">
-                      <label className="text-[9px] font-black text-surface-500 uppercase tracking-widest px-0.5">
-                        Tenure ({calcTenureType === 'YEARS' ? 'Y' : 'M'})
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        value={calcTenure}
-                        onChange={(e) => setCalcTenure(e.target.value)}
-                        placeholder="0"
-                        className="w-full font-bold bg-white dark:bg-surface-200 border border-surface-300 dark:border-surface-400/25 rounded-lg px-3 py-1.5 text-xs text-surface-900 outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-surface-400"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Preset Helper Chips for Speed Drafting */}
-                  <div className="space-y-1.5 pt-0.5 border-t border-surface-200 dark:border-surface-300/40">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[8px] font-black text-surface-400 uppercase tracking-wider mr-1">Tenure values:</span>
-                      {[
-                        { label: '6m', months: 6 },
-                        { label: '12m', months: 12 },
-                        { label: '24m', months: 24 },
-                        { label: '3y', months: 36 },
-                        { label: '5y', months: 60 },
-                      ].map((preset) => (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() => {
-                            setCalcTenureType('MONTHS');
-                            setCalcTenure(preset.months.toString());
-                          }}
-                          className="px-2 py-0.5 text-[9px] font-extrabold uppercase bg-surface-250 hover:bg-surface-300 dark:bg-surface-300 dark:hover:bg-surface-400 border border-surface-300/40 dark:border-surface-405/10 rounded text-surface-800 active:scale-95 transition-all cursor-pointer"
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[8px] font-black text-surface-400 uppercase tracking-wider mr-2">Rate values:</span>
-                      {['5', '8.5', '10', '12', '15'].map((rPreset) => (
-                        <button
-                          key={rPreset}
-                          type="button"
-                          onClick={() => setCalcRate(rPreset)}
-                          className="px-2 py-0.5 text-[9px] font-extrabold uppercase bg-surface-250 hover:bg-surface-300 dark:bg-surface-300 dark:hover:bg-surface-400 border border-surface-300/40 dark:border-surface-405/10 rounded text-surface-800 active:scale-95 transition-all cursor-pointer"
-                        >
-                          {rPreset}%
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Outputs Panel - Col 5 */}
-                <div className="lg:col-span-12 xl:col-span-5 bg-surface-150 dark:bg-surface-200 p-3.5 rounded-xl border border-surface-300 dark:border-surface-400/20 space-y-3">
-                  <div className="space-y-0.5">
-                    <p className="text-[8.5px] font-black text-surface-500 uppercase tracking-widest">Monthly Repayment</p>
-                    <p className="text-xl sm:text-2xl font-black text-primary dark:text-primary tracking-tight font-sans">
-                      {formatCurrency(calculatorResults.monthlyPayment, settings.currency)}
-                      <span className="text-[10px] font-black text-surface-400 uppercase tracking-wider ml-1">/ mo</span>
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 border-t border-b border-surface-250 dark:border-surface-400/15 py-2.5">
-                    <div>
-                      <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest mb-0.5">Total Interest</p>
-                      <p className="text-sm font-black text-danger font-mono tracking-tight">
-                        {formatCurrency(calculatorResults.totalInterest, settings.currency)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9px] font-black text-surface-500 uppercase tracking-widest mb-0.5">Total Outflow</p>
-                      <p className="text-sm font-black text-surface-900 font-mono tracking-tight">
-                        {formatCurrency(calculatorResults.totalPayable, settings.currency)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Ratio bar */}
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[8px] font-black text-surface-500 uppercase tracking-wider">
-                      <span>Principal: {calculatorResults.principalPercent.toFixed(0)}%</span>
-                      <span>Interest: {calculatorResults.interestPercent.toFixed(0)}%</span>
-                    </div>
-                    <div className="h-1.5 bg-surface-300/50 dark:bg-surface-300 rounded-full overflow-hidden flex">
-                      <div 
-                        style={{ width: `${calculatorResults.principalPercent}%` }} 
-                        className="bg-primary h-full transition-all duration-350" 
-                        title="Principal"
-                      />
-                      <div 
-                        style={{ width: `${calculatorResults.interestPercent}%` }} 
-                        className="bg-rose-500 h-full transition-all duration-350" 
-                        title="Interest"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Export Trigger */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFormAmount(calcPrincipal);
-                      const totalMonths = calcTenureType === 'YEARS' ? parseFloat(calcTenure) * 12 : parseFloat(calcTenure);
-                      const futureDate = new Date();
-                      futureDate.setMonth(futureDate.getMonth() + (isNaN(totalMonths) ? 1 : Math.round(totalMonths)));
-                      setFormDueDate(futureDate.toISOString().split('T')[0]);
-                      
-                      const computedTotal = calculatorResults.totalPayable.toFixed(2);
-                      setFormNotes(
-                        `Calculated with interest-calc. Principal: ${calcPrincipal}, Rate: ${calcRate}%, Tenure: ${calcTenure} ${calcTenureType.toLowerCase()}, Mode: ${calcInterestType}. Interest: ${calculatorResults.totalInterest.toFixed(2)}. Total Payable: ${computedTotal}.`
-                      );
-                      setFormIsSettled(false);
-                      setLoanType(activeTab);
-                      setIsAddModalOpen(true);
-                    }}
-                    className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-primary hover:bg-primary/95 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-widest rounded-lg transition-all shadow-sm active:scale-[0.98] select-none cursor-pointer"
-                  >
-                    <Plus size={12} strokeWidth={3} />
-                    Apply To New Entry
-                  </button>
-                </div>
-
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div id="loan-manager-container" className="w-full max-w-7xl mx-auto space-y-4 pb-24 md:pb-8 relative">
 
       {/* Screen-specific FAB at standard positions */}
       <button 
@@ -482,94 +156,99 @@ export function LoanManager() {
           setLoanType(activeTab);
           setIsAddModalOpen(true); 
         }}
-        className={cn(
-          "fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-all active:scale-95 hover:scale-105 hover:brightness-110 cursor-pointer border border-white/20 select-none",
-          activeTab === 'LENT' 
-            ? "bg-[#087b50] text-white" 
-            : "bg-[#931539] text-white"
-        )}
+        className="fixed right-6 bottom-24 md:right-8 md:bottom-8 z-40 w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all active:scale-95 hover:scale-105 hover:brightness-110 cursor-pointer border border-white/20 select-none bg-[#087b50] text-white"
         style={{
-          boxShadow: activeTab === 'LENT' 
-            ? `0 10px 25px -4px rgba(8, 123, 80, 0.4)` 
-            : `0 10px 25px -4px rgba(147, 21, 57, 0.4)`
+          boxShadow: `0 10px 25px -4px rgba(8, 123, 80, 0.4)`
         }}
         title="Add Loan Record"
       >
-        <Plus size={24} strokeWidth={3} />
+        <Plus size={28} strokeWidth={2.5} />
       </button>
 
-      {/* Tighter Combined Sticky Toolbar */}
-      <div className="flex flex-col gap-3 p-1">
-        <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
-          {/* Segmented Tab Controls (Receivable vs Payable) */}
-          <div id="loan-types-segmented" className="flex p-1 bg-surface-100 dark:bg-surface-800 rounded-[14px] border border-surface-200 dark:border-surface-700/50 w-full md:w-[320px] shrink-0">
-            <button 
-              onClick={() => setActiveTab('LENT')}
-              className={cn(
-                "flex-1 px-4 py-2.5 rounded-[10px] text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5",
-                activeTab === 'LENT' 
-                  ? "bg-[#087b50] text-white shadow-sm" 
-                  : "bg-[#e5f5ef] dark:bg-[#087b50]/20 text-[#087b50] dark:text-[#20c997] hover:bg-[#d1efe4] dark:hover:bg-[#087b50]/40"
-              )}
-            >
-              <ArrowUpRight size={14} strokeWidth={2.5} />
-              Receivable
-              <span className={cn(
-                "px-1.5 py-0.5 text-[9px] font-black rounded-full leading-none ml-1",
-                activeTab === 'LENT' ? "bg-white text-[#087b50]" : "bg-white/50 dark:bg-black/20 text-[#087b50] dark:text-[#20c997]"
-              )}>
-                {loans.filter(l => l.type === 'LENT' && !l.isSettled).length}
-              </span>
-            </button>
-            <button 
-              onClick={() => setActiveTab('BORROWED')}
-              className={cn(
-                "flex-1 px-4 py-2.5 rounded-[10px] text-xs font-black uppercase tracking-wider transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5",
-                activeTab === 'BORROWED' 
-                  ? "bg-[#931539] text-white shadow-sm" 
-                  : "bg-[#fbe8ec] dark:bg-[#931539]/20 text-[#931539] dark:text-[#ff4d79] hover:bg-[#f6d1da] dark:hover:bg-[#931539]/40"
-              )}
-            >
-              <ArrowDownLeft size={14} strokeWidth={2.5} />
-              Payable
-              <span className={cn(
-                "px-1.5 py-0.5 text-[9px] font-black rounded-full leading-none ml-1",
-                activeTab === 'BORROWED' ? "bg-[#fbe7eb] text-[#931539] dark:bg-[#931539]/20 dark:text-[#ff4d79]" : "bg-surface-200 text-surface-500 dark:bg-surface-700 dark:text-surface-400"
-              )}>
-                {loans.filter(l => l.type === 'BORROWED' && !l.isSettled).length}
-              </span>
-            </button>
-          </div>
-
-          {/* Filters, Search, and Density Toggle */}
-          <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full md:w-auto">
-            {/* Search Input styled with centered text and simple label */}
-            <div className="relative w-full sm:w-[240px] group">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400 group-focus-within:text-primary transition-colors pointer-events-none" />
-              <input 
-                type="text"
-                placeholder="Search by name or note..."
-                className="w-full pl-10 pr-4 py-2.5 bg-surface-100 dark:bg-surface-800 border-2 border-blue-400 dark:border-blue-500 rounded-[14px] text-sm font-medium text-surface-900 dark:text-white outline-none focus:border-blue-600 dark:focus:border-blue-400 focus:ring-2 focus:ring-blue-600/10 transition-all placeholder-surface-500"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+      {/* Receivable / Payable Summary Cards */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-4 px-4 pt-6 sm:px-6 max-w-2xl mx-auto w-full">
+        <div 
+          onClick={() => setActiveTab('LENT')}
+          className={cn(
+            "rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_8px_30px_-5px_rgba(0,0,0,0.1)] border border-transparent cursor-pointer flex flex-col justify-between transition-all bg-[#087b50]",
+            activeTab === 'LENT' ? "ring-2 ring-emerald-500/50 scale-[1.02]" : "opacity-90 hover:opacity-100"
+          )}
+        >
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 sm:gap-0 mb-2 sm:mb-0">
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
+              <ArrowUpRight size={14} className="sm:w-4 sm:h-4" strokeWidth={3} />
             </div>
+            <p className="text-white font-bold text-base text-right">Receivable</p>
+          </div>
+          <h3 className="text-base font-bold text-white tracking-tight text-right break-all mt-1 sm:mt-2">
+            {formatCurrency(summaryTotals.LENT, settings.currency)}
+          </h3>
+          <p className="text-[10px] sm:text-xs font-medium text-emerald-100 mt-0.5 sm:mt-2 text-right">
+            {loans.filter(l => l.type === 'LENT' && !l.isSettled).length} Records
+          </p>
+        </div>
 
-            {/* View Density Toggle Button */}
-            <button 
-              onClick={() => setIsCompactView(!isCompactView)}
-              className="w-full sm:w-[120px] flex items-center justify-center gap-1 sm:gap-1.5 px-3 py-2.5 rounded-[14px] bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider transition-all select-none whitespace-nowrap active:scale-95 shadow-sm cursor-pointer border border-slate-700 shrink-0"
-              title={isCompactView ? "Switch to Grid View" : "Switch to List View"}
-            >
-              {isCompactView ? <LayoutList size={14} strokeWidth={2.5} className="text-white" /> : <Grid size={14} strokeWidth={2.5} className="text-white" />}
-              <span>{isCompactView ? "List" : "Grid"}</span>
+        <div 
+          onClick={() => setActiveTab('BORROWED')}
+          className={cn(
+            "rounded-xl sm:rounded-3xl p-3 sm:p-5 shadow-[0_8px_30px_-5px_rgba(0,0,0,0.1)] border border-transparent cursor-pointer flex flex-col justify-between transition-all bg-[#ff4d79]",
+            activeTab === 'BORROWED' ? "ring-2 ring-rose-500/50 scale-[1.02]" : "opacity-90 hover:opacity-100"
+          )}
+        >
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 sm:gap-0 mb-2 sm:mb-0">
+            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
+              <ArrowDownLeft size={14} className="sm:w-4 sm:h-4" strokeWidth={3} />
+            </div>
+            <p className="text-white font-bold text-base text-right">Payable</p>
+          </div>
+          <h3 className="text-base font-bold text-white tracking-tight text-right break-all mt-1 sm:mt-2">
+            {formatCurrency(summaryTotals.BORROWED, settings.currency)}
+          </h3>
+          <p className="text-[10px] sm:text-xs font-medium text-rose-100 mt-0.5 sm:mt-2 text-right">
+            {loans.filter(l => l.type === 'BORROWED' && !l.isSettled).length} Records
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 px-1">
+        {/* Search Input styled with centered text and simple label */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 group">
+            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors pointer-events-none" />
+            <input 
+              type="text"
+              placeholder="Search by name or note..."
+              className="w-full pl-11 pr-4 py-3.5 bg-white dark:bg-surface-800 border border-slate-300 dark:border-slate-600 rounded-[16px] text-[13px] font-medium text-slate-900 dark:text-white outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all placeholder-slate-400"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <button className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="21" y2="14"/><line x1="4" x2="20" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="1" x2="1" y1="14" y2="14"/><line x1="9" x2="9" y1="8" y2="8"/><line x1="17" x2="17" y1="16" y2="16"/></svg>
             </button>
           </div>
         </div>
+
+        {/* View Density Toggle Button */}
+        <button 
+          onClick={() => setIsCompactView(!isCompactView)}
+          className="w-full flex items-center justify-between px-5 py-3.5 rounded-[16px] bg-[#1a1c29] text-white transition-all select-none active:scale-95 shadow-sm cursor-pointer border border-slate-800"
+        >
+          <div className="flex items-center gap-3">
+             <LayoutList size={18} strokeWidth={2} className="text-white" />
+             <div className="text-left">
+               <p className="text-[13px] font-bold text-white">List View</p>
+               <p className="text-[10px] text-slate-400">View all loans in list</p>
+             </div>
+          </div>
+          <ChevronRight size={18} className="text-slate-400" />
+        </button>
       </div>
 
       {/* Main Loan List Block */}
-      <div className={cn("space-y-4 pb-12", isCompactView ? "space-y-2" : "space-y-4")}>
+      <div className="px-1 pt-2">
+        <div className="flex items-center justify-between mb-3">
+           <h3 className="text-sm font-bold text-slate-900 dark:text-white">Recent Loans</h3>
+           <button className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 transition-colors">View All</button>
+        </div>
         {/* Desktop Table View (Aligned with "All types View" Transactions list layout) */}
         <div className="hidden md:block card-professional !p-0 overflow-hidden border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 shadow-sm rounded-2xl">
           <div className="overflow-x-auto">
@@ -604,7 +283,7 @@ export function LoanManager() {
                         "hover:brightness-95 dark:hover:brightness-110 group transition-all cursor-pointer",
                         loan.type === 'LENT' ? "bg-emerald-50 dark:bg-emerald-900/30" : "bg-rose-50 dark:bg-rose-900/30",
                         loan.isSettled && "opacity-60",
-                        isCompactView ? "border-b border-surface-150/60 dark:border-surface-800" : "border-b border-surface-200/80 dark:border-surface-850"
+                        "border-b border-slate-300 dark:border-slate-700"
                       )}
                     >
                       {/* Due Date */}
@@ -743,207 +422,165 @@ export function LoanManager() {
       {/* Add Loan Modal */}
       <AnimatePresence>
         {isAddModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsAddModalOpen(false)}
-              className="absolute inset-0"
-            />
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          >
             <motion.div 
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ type: "spring", damping: 25, stiffness: 350 }}
-              className={cn(
-                "w-full max-w-md shadow-2xl overflow-hidden flex flex-col h-auto max-h-[92vh]",
-                "bg-[#fdfdfd] dark:bg-surface-950 rounded-[28px]"
-              )}
+              className="bg-white dark:bg-surface-900 w-full max-w-[400px] rounded-3xl shadow-2xl overflow-hidden flex flex-col h-auto max-h-[95vh]"
             >
-              <form onSubmit={handleAddLoan} className="flex flex-col h-full relative">
-                
-                {/* Header */}
-                <div className="flex items-center justify-between px-4 pt-4 pb-2 border-b border-surface-100 dark:border-surface-800">
-                  <div className="flex items-center gap-2">
-                    <button 
+              <div className="flex items-center justify-between p-4 border-b border-slate-100 dark:border-surface-800">
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  {editingLoanId ? "Update Entry" : loanType === 'LENT' ? "Receivable Entry" : "Payable Entry"}
+                </h2>
+                <button onClick={() => setIsAddModalOpen(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="p-4 overflow-y-auto scrollbar-hide">
+                <form id="loan-form" onSubmit={handleAddLoan} className="space-y-3.5">
+                  {/* Type Toggle */}
+                  <div className="flex bg-slate-100 dark:bg-surface-800 p-1 rounded-xl w-full sm:w-72 mx-auto gap-1">
+                    <button
                       type="button"
-                      onClick={() => setIsAddModalOpen(false)} 
-                      className="p-1.5 hover:bg-surface-100 dark:hover:bg-surface-800 rounded-full transition-all text-surface-600 dark:text-surface-400 cursor-pointer md:hidden"
+                      onClick={() => setLoanType('LENT')}
+                      className={cn(
+                        "flex-1 text-center py-2 rounded-lg text-sm font-medium transition-all",
+                        loanType === 'LENT' ? "bg-[#10b981] text-white shadow-sm dark:bg-[#10b981]" : "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                      )}
                     >
-                      <ArrowLeft size={18} />
+                      Receivable
                     </button>
-                    <h2 className={cn(
-                      "text-lg font-black tracking-tight",
-                      loanType === 'LENT' ? "text-[#087b50] dark:text-[#20c997]" : "text-[#931539] dark:text-[#ff4d79]"
-                    )}>
-                      {editingLoanId ? "Edit" : "Add"} Entry
-                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setLoanType('BORROWED')}
+                      className={cn(
+                        "flex-1 text-center py-2 rounded-lg text-sm font-medium transition-all",
+                        loanType === 'BORROWED' ? "bg-rose-500 text-white shadow-sm dark:bg-rose-500" : "bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40"
+                      )}
+                    >
+                      Payable
+                    </button>
                   </div>
-                  <div className="flex items-center gap-1">
+
+                  {/* Person Name */}
+                  <div className="space-y-1.5 mt-4">
+                    <label className="text-sm font-medium text-slate-700 dark:text-surface-300">Person Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={formPersonName}
+                      onChange={e => setFormPersonName(e.target.value)}
+                      placeholder="Person or Company name"
+                      className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                    />
+                  </div>
+
+                  {/* Amount Value */}
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-700 dark:text-surface-300">Amount</label>
+                    <div className="relative">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <span className="text-slate-500 dark:text-surface-400 font-medium">
+                          {getCurrencySymbol(settings.currency)}
+                        </span>
+                      </div>
+                      <input 
+                        type="number"
+                        step="0.01"
+                        inputMode="decimal"
+                        pattern="[0-9]*"
+                        required
+                        placeholder="0.00"
+                        className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl pl-8 pr-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all tabular-nums"
+                        value={formAmount}
+                        onChange={(e) => setFormAmount(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Note Field */}
+                  <div className="space-y-1.5">
+                    <label className="text-sm font-medium text-slate-700 dark:text-surface-300">Purpose / Note (Optional)</label>
+                    <input 
+                      type="text"
+                      value={formNotes}
+                      onChange={e => setFormNotes(e.target.value)}
+                      placeholder={loanType === 'LENT' ? "Why are they owing you?" : "Why are you paying?"}
+                      className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                    />
+                  </div>
+
+                  {/* Date & Reminder */}
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-slate-700 dark:text-surface-300">Due Date</label>
+                      <input 
+                        type="date"
+                        required
+                        className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                        value={formDueDate}
+                        onChange={(e) => setFormDueDate(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-sm font-medium text-slate-700 dark:text-surface-300">Reminder</label>
+                      <div className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl h-[42px]">
+                         <span className="text-sm text-slate-700 dark:text-surface-300">Alert me</span>
+                         {/* Custom Toggle Switch */}
+                         <button
+                             type="button"
+                             onClick={() => setFormReminder(!formReminder)}
+                            className={cn(
+                               "w-8 h-5 rounded-full transition-colors relative shrink-0",
+                               formReminder ? "bg-blue-500" : "bg-slate-300 dark:bg-slate-600"
+                            )}
+                         >
+                            <div className={cn(
+                               "w-4 h-4 rounded-full bg-white absolute top-0.5 transition-all shadow-sm",
+                               formReminder ? "left-3.5" : "left-0.5"
+                            )} />
+                         </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Submit Button */}
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      className={cn(
+                      "w-full text-white font-medium py-2.5 rounded-xl transition-colors shadow-sm active:scale-[0.98] flex items-center justify-center gap-2",
+                      loanType === 'LENT' ? "bg-[#087b50] hover:bg-[#087b50]/90" : "bg-[#ff4d79] hover:bg-[#ff4d79]/90"
+                    )}
+                    >
+                      {editingLoanId ? 'Update Entry' : loanType === 'LENT' ? 'Receivable Entry' : 'Payable Entry'}
+                    </button>
                     {editingLoanId && (
                       <button
                         type="button"
-                        className="p-1.5 text-danger hover:bg-danger/10 rounded-full transition-colors cursor-pointer"
                         onClick={() => {
                           setLoanToDelete(editingLoanId);
                           setIsDeleteModalOpen(true);
                         }}
+                        className="w-full mt-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 font-medium py-2.5 rounded-xl transition-colors active:scale-[0.98] flex items-center justify-center gap-2"
                       >
                         <Trash2 size={18} />
+                        Delete Entry
                       </button>
                     )}
-                    <button 
-                      type="button"
-                      onClick={() => setIsAddModalOpen(false)} 
-                      className="p-1.5 hover:bg-surface-100 dark:hover:bg-surface-800 rounded-full transition-all text-surface-600 dark:text-surface-400 cursor-pointer"
-                    >
-                      <X size={20} />
-                    </button>
                   </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-4 pb-6 space-y-4 scrollbar-hide">
-                  
-                  {/* Type Selector (New) */}
-                  {!editingLoanId && (
-                    <div className="flex p-1 bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-[14px] shadow-sm mt-2">
-                      <button
-                        type="button"
-                        onClick={() => setLoanType('LENT')}
-                        className={cn(
-                          "flex-1 py-2.5 rounded-[10px] text-[13px] font-bold transition-all cursor-pointer text-center",
-                          loanType === 'LENT' 
-                            ? "bg-[#087b50] text-white shadow-sm" 
-                            : "text-surface-500 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-200"
-                        )}
-                      >
-                        Receivable
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLoanType('BORROWED')}
-                        className={cn(
-                          "flex-1 py-2.5 rounded-[10px] text-[13px] font-bold transition-all cursor-pointer text-center",
-                          loanType === 'BORROWED' 
-                            ? "bg-[#931539] text-white shadow-sm" 
-                            : "text-surface-500 hover:text-surface-800 dark:text-surface-400 dark:hover:text-surface-200"
-                        )}
-                      >
-                        Payable
-                      </button>
-                    </div>
-                  )}
-
-                  {/* PERSON INFORMATION */}
-                  <div className="space-y-3 pt-2">
-                    <h3 className="text-[11px] font-black text-surface-500 uppercase tracking-widest pl-1">Person Information</h3>
-                    <div className="flex items-center gap-3">
-                      <div className="flex-1 flex items-center justify-between p-2.5 bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-2xl focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10 transition-all shadow-sm">
-                        <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <div className="flex-1 min-w-0 flex flex-col justify-center px-1">
-                            <input
-                              type="text"
-                              required
-                              placeholder="Enter Name"
-                              value={formPersonName}
-                              onChange={e => setFormPersonName(e.target.value)}
-                              className="w-full bg-transparent border-none outline-none text-[15px] font-bold text-surface-900 dark:text-white placeholder-surface-800 dark:placeholder-surface-300 h-6"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* AMOUNT DETAILS */}
-                  <div className="space-y-3 pt-2">
-                    
-                    <div className="space-y-3">
-                      {/* Amount Input */}
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-surface-800 dark:text-surface-300 pl-1">Amount ({getCurrencySymbol(settings.currency)})</label>
-                        <div className="relative">
-                          <div className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-surface-900 dark:text-white text-base">
-                             {getCurrencySymbol(settings.currency)}
-                          </div>
-                          <input
-                             type="number"
-                             required
-                             step="0.01"
-                             value={formAmount}
-                             onChange={e => setFormAmount(e.target.value)}
-                             placeholder="0.00"
-                             className="w-full pl-9 pr-4 py-3.5 bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-[14px] font-bold text-base text-surface-900 dark:text-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-sm tabular-nums"
-                          />
-                        </div>
-                      </div>
-                      
-                      {/* Note Input */}
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] font-bold text-surface-800 dark:text-surface-300 pl-1">Purpose / Note</label>
-                        <div className="relative">
-                          <input
-                             type="text"
-                             value={formNotes}
-                             onChange={e => setFormNotes(e.target.value)}
-                             placeholder={loanType === 'LENT' ? "Why are they owing you?" : "Why are you paying?"}
-                             className="w-full pl-4 pr-10 py-3.5 bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-[14px] font-medium text-sm text-surface-900 dark:text-white outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all shadow-sm"
-                          />
-                          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none">
-                             <FileText size={18} />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* DATE & REMINDER */}
-                  <div className="space-y-3 pt-2">
-                    <h3 className="text-[10px] font-black text-surface-500 uppercase tracking-widest pl-1">Date & Reminder</h3>
-                    <div className="space-y-3">
-                      {/* Due Date */}
-                      <div className="flex items-center p-1 bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 rounded-[14px] shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/10 transition-all">
-                        <div className="px-3 text-sm font-bold text-surface-700 dark:text-surface-300 w-[100px] shrink-0">
-                           Due Date
-                        </div>
-                        <div className="flex-1 relative flex items-center border-l border-surface-100 dark:border-surface-800">
-                           <div className="absolute left-3 text-surface-500 pointer-events-none z-10">
-                              <Calendar size={18} />
-                           </div>
-                           <input
-                             type="date"
-                             required
-                             value={formDueDate}
-                             onChange={e => setFormDueDate(e.target.value)}
-                             className="w-full pl-10 pr-9 py-2.5 bg-transparent font-bold text-surface-900 dark:text-white outline-none text-sm appearance-none relative z-20"
-                           />
-                           <div className="absolute right-3 text-surface-500 pointer-events-none bg-white dark:bg-surface-900 pl-1 z-10">
-                              <ChevronDown size={18} />
-                           </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer Button */}
-                <div className="px-4 pb-4 pt-2 bg-[#fdfdfd] dark:bg-surface-950 mt-auto rounded-b-[28px] z-10">
-                   <button
-                      type="submit"
-                      className={cn(
-                         "w-full py-3.5 rounded-full flex items-center justify-center gap-2 font-black text-base text-white shadow-lg shadow-black/10 active:scale-95 transition-all cursor-pointer",
-                         loanType === 'LENT' ? "bg-[#087b50] hover:bg-[#06613f]" : "bg-[#931539] hover:bg-[#7c112f]"
-                      )}
-                   >
-                      <PlusCircle size={20} strokeWidth={2.5} />
-                      Save
-                   </button>
-                </div>
-
-              </form>
+                </form>
+              </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 

@@ -35,16 +35,6 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-
-      - name: Grant execute permissions
-        run: chmod +x android/gradlew
-
-      - name: Build Android App
-        run: cd android && ./gradlew build
-      - name: Generate Gradle Wrapper
-        working-directory: ./android
-        run: gradle wrapper
-
       - name: Capacitor Sync
         run: npx cap sync android
 

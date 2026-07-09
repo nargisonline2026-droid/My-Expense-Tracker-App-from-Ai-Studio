@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
 import { motion } from 'motion/react';
-import { Repeat, Calendar, Trash2, AlertCircle, Clock, X, Plus, ChevronDown, Pencil } from 'lucide-react';
+import { Repeat, Calendar, Trash2, AlertCircle, Clock, X, Plus, ChevronDown, Pencil, FilePlus, FileText, Edit2, DollarSign, RefreshCw, LayoutGrid, Users, Save, User } from 'lucide-react';
 import { ConfirmModal } from './ConfirmModal';
 
 export function Recurring() {
@@ -204,11 +204,15 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
   );
 }function RecurringModal({ onClose, onSave, onDelete, item }: any) {
   const { categories, settings } = useApp();
+  
+  // Find "Subscription" category as default, or fallback
+  const defaultCategory = categories.find((c: any) => c.name.toLowerCase() === 'subscription' || c.name.toLowerCase() === 'housing')?.name || categories[0]?.name || '';
+
   const [formData, setFormData] = useState({
     name: item ? item.name : '',
     amount: item ? item.amount.toString() : '',
     frequency: item ? item.frequency : 'monthly',
-    category: item ? item.category : (categories[0]?.name || ''),
+    category: item ? item.category : defaultCategory,
     nextDate: item ? item.nextDate : new Date(new Date().setDate(new Date().getDate() + 30)).toISOString().split('T')[0],
     memberId: item ? item.memberId : (settings.members[0]?.id || '')
   });
@@ -218,15 +222,20 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
        <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-surface-100 rounded-3xl p-5 sm:p-6 w-full max-w-lg shadow-xl border border-surface-300 max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto"
       >
-        <div className="flex items-center justify-between mb-4 pb-2.5 border-b border-surface-200 dark:border-surface-700/50">
-          <div>
-            <h2 className="text-lg font-bold text-surface-900 tracking-tight">{item ? 'Edit Note Item' : 'Add Note Item'}</h2>
-            <p className="text-[10px] font-bold text-surface-500 uppercase tracking-wider mt-0.5">{item ? 'Configure subscription adjustments' : 'Configure subscription details'}</p>
+        <div className="flex items-center justify-between mb-4 pb-4 border-b border-violet-100 border-dashed">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-violet-100 flex items-center justify-center text-violet-600">
+              <FilePlus size={20} strokeWidth={2} />
+            </div>
+            <div>
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">{item ? 'Edit Subscription' : 'Add Subscription'}</h2>
+              <p className="text-[13px] font-medium text-slate-500">{item ? 'Configure subscription adjustments' : 'Configure subscription details'}</p>
+            </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-full transition-all text-surface-400 hover:text-surface-900 hover:bg-surface-200/50">
-            <X size={18} />
+          <button type="button" onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-full bg-slate-50 text-slate-500 hover:text-slate-900 transition-all">
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
 
@@ -235,111 +244,145 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
           onSave({ ...formData, amount: Number(formData.amount) });
           onClose();
         }} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Description</label>
-            <input 
-              required
-              className="input-standard"
-              placeholder="e.g. Netflix, Rent, Gym"
-              value={formData.name}
-              onChange={(e) => setFormData({...formData, name: e.target.value})}
-            />
+          <div className="space-y-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-bold text-violet-600 uppercase tracking-wider ml-1">
+              <FileText size={12} strokeWidth={2.5} /> DESCRIPTION
+            </label>
+            <div className="relative">
+              <div className="absolute left-1.5 top-1.5 bottom-1.5 w-10 bg-violet-50 rounded-lg flex items-center justify-center text-violet-500">
+                <Edit2 size={16} strokeWidth={2} />
+              </div>
+              <input 
+                required
+                className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-4 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition-all outline-none"
+                placeholder="e.g. Netflix, Rent, Gym"
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Amount</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-violet-600 uppercase tracking-wider ml-1">
+                <DollarSign size={12} strokeWidth={2.5} /> AMOUNT
+              </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-400 font-bold">{getCurrencySymbol(settings.currency)}</span>
+                <div className="absolute left-1.5 top-1.5 bottom-1.5 w-10 bg-violet-50 rounded-lg flex items-center justify-center text-violet-500 font-bold">
+                  {getCurrencySymbol(settings.currency)}
+                </div>
                 <input 
                   required
                   type="number"
-                  className="input-standard pl-10"
+                  step="0.01"
+                  className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-4 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition-all outline-none"
                   placeholder="0.00"
                   value={formData.amount}
                   onChange={(e) => setFormData({...formData, amount: e.target.value})}
                 />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Frequency</label>
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-violet-600 uppercase tracking-wider ml-1">
+                <RefreshCw size={12} strokeWidth={2.5} /> FREQUENCY
+              </label>
               <div className="relative">
+                <div className="absolute left-1.5 top-1.5 bottom-1.5 w-10 bg-violet-50 rounded-lg flex items-center justify-center text-violet-500 pointer-events-none">
+                  <Calendar size={16} strokeWidth={2} />
+                </div>
                 <select 
-                  className="input-standard appearance-none pr-10"
+                  className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-10 text-[15px] font-medium text-slate-900 transition-all outline-none appearance-none"
                   value={formData.frequency}
                   onChange={(e) => setFormData({...formData, frequency: e.target.value as any})}
                 >
                   <option value="monthly">Monthly</option>
                   <option value="yearly">Yearly</option>
                 </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={16} />
+                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-violet-600 pointer-events-none" size={16} strokeWidth={2} />
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Category</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-violet-600 uppercase tracking-wider ml-1">
+                <LayoutGrid size={12} strokeWidth={2.5} /> CATEGORY
+              </label>
               <div className="relative">
+                <div className="absolute left-1.5 top-1.5 bottom-1.5 w-10 bg-violet-50 rounded-lg flex items-center justify-center text-violet-500 pointer-events-none">
+                  <LayoutGrid size={16} strokeWidth={2} />
+                </div>
                 <select 
-                  className="input-standard appearance-none pr-10"
+                  className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-10 text-[15px] font-medium text-slate-900 transition-all outline-none appearance-none"
                   value={formData.category}
                   onChange={(e) => setFormData({...formData, category: e.target.value})}
                 >
-                  {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                  {categories.map((c: any) => <option key={c.id} value={c.name}>{c.name}</option>)}
                 </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={16} />
+                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-violet-600 pointer-events-none" size={16} strokeWidth={2} />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Next Date</label>
-              <input 
-                required
-                type="date"
-                className="input-standard"
-                value={formData.nextDate}
-                onChange={(e) => setFormData({...formData, nextDate: e.target.value})}
-              />
+            <div className="space-y-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-violet-600 uppercase tracking-wider ml-1">
+                <Calendar size={12} strokeWidth={2.5} /> NEXT DATE
+              </label>
+              <div className="relative">
+                <div className="absolute left-1.5 top-1.5 bottom-1.5 w-10 bg-violet-50 rounded-lg flex items-center justify-center text-violet-500 pointer-events-none">
+                  <Calendar size={16} strokeWidth={2} />
+                </div>
+                <input 
+                  required
+                  type="date"
+                  className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-4 text-[15px] font-medium text-slate-900 transition-all outline-none"
+                  value={formData.nextDate}
+                  onChange={(e) => setFormData({...formData, nextDate: e.target.value})}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-surface-500 uppercase tracking-wider ml-1">Responsible Member</label>
+          <div className="space-y-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-bold text-violet-600 uppercase tracking-wider ml-1">
+              <Users size={12} strokeWidth={2.5} /> RESPONSIBLE MEMBER
+            </label>
             <div className="relative">
+              <div className="absolute left-1.5 top-1.5 bottom-1.5 w-10 bg-violet-50 rounded-lg flex items-center justify-center text-violet-500 pointer-events-none">
+                <User size={16} strokeWidth={2} />
+              </div>
               <select 
-                 className="input-standard appearance-none pr-10"
+                 className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-10 text-[15px] font-medium text-slate-900 transition-all outline-none appearance-none"
                  value={formData.memberId}
                  onChange={(e) => setFormData({...formData, memberId: e.target.value})}
               >
-                {settings.members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                {settings.members.map((m: any) => <option key={m.id} value={m.id}>{m.name}</option>)}
               </select>
-              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 pointer-events-none" size={16} />
+              <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-violet-600 pointer-events-none" size={16} strokeWidth={2} />
             </div>
           </div>
 
-          <div className="pt-4 border-t border-surface-200 dark:border-surface-700/50 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5">
+          <div className="pt-4 flex flex-col gap-2 mt-4">
+             <button 
+               type="submit" 
+               className="w-full py-3.5 flex items-center justify-center gap-2 text-[15px] font-bold bg-[#9b51e0] hover:bg-[#8a42c8] text-white rounded-xl transition-colors shadow-sm"
+             >
+               <Save size={18} /> Save
+             </button>
              <button
                type="button" 
                onClick={onClose} 
-               className="px-4 py-2.5 text-xs font-black text-surface-600 hover:text-surface-950 hover:bg-surface-200/50 bg-transparent rounded-xl transition-all"
+               className="w-full py-3.5 flex items-center justify-center gap-2 text-[15px] font-bold text-violet-600 hover:bg-violet-50 bg-white border border-violet-200 rounded-xl transition-colors shadow-sm"
              >
-               Close
+               <X size={18} /> Close
              </button>
              {onDelete && (
                 <button 
                   type="button" 
                   onClick={onDelete} 
-                  className="px-4 py-2.5 text-xs font-black text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-900/40 rounded-xl transition-all"
+                  className="w-full mt-2 py-3.5 flex items-center justify-center gap-2 text-[15px] font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 bg-white rounded-xl transition-colors shadow-sm"
                 >
-                  Delete
+                  <Trash2 size={18} /> Delete Subscription
                 </button>
              )}
-             <button 
-               type="submit" 
-               className="px-6 py-2.5 text-xs font-black bg-primary hover:brightness-110 text-white rounded-xl transition-all shadow-sm"
-             >
-               Save
-             </button>
           </div>
         </form>
        </motion.div>
