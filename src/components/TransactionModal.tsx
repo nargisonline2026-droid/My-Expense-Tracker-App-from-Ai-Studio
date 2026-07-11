@@ -15,7 +15,7 @@ interface TransactionModalProps {
 }
 
 export function TransactionModal({ onClose, transaction, initialData }: TransactionModalProps) {
-  const { categories, settings, addTransaction, updateTransaction, deleteTransaction, setLastUsedCurrency, tags: globalTags, addTag, updateSettings } = useApp();
+  const { categories, settings, addTransaction, updateTransaction, deleteTransaction, setLastUsedCurrency, tags: globalTags, addTag, updateSettings, addCategory } = useApp();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   
   // Guarantee "Others" is always present in categories for selection
@@ -77,15 +77,30 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
   }, [categories, formData.category, formData.type]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      getAISuggestion(formData.notes);
-    }, 1000);
-
-    return () => clearTimeout(timer);
+    // AI categorizer temporarily disabled
+    // const timer = setTimeout(() => {
+    //   getAISuggestion(formData.notes);
+    // }, 1000);
+    // return () => clearTimeout(timer);
   }, [formData.notes, getAISuggestion]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const categoryName = (formData.category || '').trim();
+    if (categoryName) {
+      const exists = categories.some(c => (c.name || '').toLowerCase() === categoryName.toLowerCase());
+      if (!exists) {
+        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+        const randomColor = colors[Math.floor(Math.random() * colors.length)];
+        addCategory({
+          name: categoryName,
+          budget: 0,
+          icon: 'Tag',
+          color: randomColor,
+          isEssential: false
+        });
+      }
+    }
     const data = {
       ...formData,
       amount: Number(formData.amount),
@@ -194,18 +209,19 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-surface-300">Category</label>
               <div className="relative">
-                <select 
-                  className="w-full appearance-none bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                <input 
+                  type="text"
+                  list="transaction-categories-list"
+                  placeholder="Type or select category"
+                  className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium"
                   value={formData.category ?? ''}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                >
+                />
+                <datalist id="transaction-categories-list">
                   {categoryOptions.map(c => (
-                    <option key={c.id} value={c.name} className="bg-surface-100 dark:bg-surface-900 text-surface-900 dark:text-white">
-                      {c.name}
-                    </option>
+                    <option key={c.id} value={c.name} />
                   ))}
-                </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                </datalist>
               </div>
             </div>
 
@@ -296,7 +312,8 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                   
                   {aiError && <span className="text-[10px] font-semibold text-red-500">{aiError}</span>}
                   
-                  <button 
+                  {/* AI assist button temporarily disabled */}
+                  {/* <button 
                     type="button"
                     onClick={handleSuggestCategory}
                     disabled={isSuggesting}
@@ -304,7 +321,7 @@ export function TransactionModal({ onClose, transaction, initialData }: Transact
                   >
                     <Sparkles size={12} />
                     {isSuggesting ? 'Thinking...' : 'AI Assist'}
-                  </button>
+                  </button> */}
                 </div>
               </div>
               <textarea 

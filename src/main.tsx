@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import './i18n';
 import { AppProvider } from './contexts/AppContext';
+import { ErrorBoundary } from './ErrorBoundary';
 
 // Suppress benign Recharts warning regarding -1 width/height during initial container mount/resize
 const originalWarn = console.warn;
@@ -32,8 +33,10 @@ console.error = (...args: any[]) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ErrorBoundary>
     <AppProvider>
       <App />
     </AppProvider>
+      </ErrorBoundary>
   </StrictMode>,
 );

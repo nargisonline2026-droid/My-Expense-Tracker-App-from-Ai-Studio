@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Search, 
   Filter, 
@@ -659,7 +659,7 @@ export function Transactions() {
   );
 }
 
-function TransactionCard({ transaction: t, settings, categories, isSelected, onSelect, onEdit, onDelete, isCompact }: any) {
+const TransactionCard = React.memo(function TransactionCard({ transaction: t, settings, categories, isSelected, onSelect, onEdit, onDelete, isCompact }: any) {
   const category = categories.find((c: any) => c.name === t.category);
   const member = settings.members.find((m: any) => m.id === t.memberId);
   const taxRate = settings.taxRates?.find((r: any) => r.id === t.taxRateId);
@@ -802,6 +802,6 @@ function TransactionCard({ transaction: t, settings, categories, isSelected, onS
        </div>
     </div>
   );
-}
+});
 
 

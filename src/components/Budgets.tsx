@@ -3,11 +3,11 @@ import { useApp } from '../contexts/AppContext';
 import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
 import { ConfirmModal } from './ConfirmModal';
 import { motion, AnimatePresence } from 'motion/react';
-import { TrendingUp, Edit2, Check, X, Filter, Plus, ChevronDown, AlertCircle, Sparkles } from 'lucide-react';
+import { TrendingUp, Edit2, Check, X, Filter, Plus, ChevronDown, ChevronLeft, AlertCircle, Sparkles, Trash2 } from 'lucide-react';
 import { Category } from '../types';
 
 export function Budgets() {
-  const { transactions, categories, settings, updateCategory } = useApp();
+  const { transactions, categories, settings, updateCategory, addCategory } = useApp();
   const [filterYear, setFilterYear] = useState<string>(new Date().getFullYear().toString());
   const [filterMonthOnly, setFilterMonthOnly] = useState<string>(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`);
 
@@ -31,9 +31,11 @@ export function Budgets() {
   const [editValue, setEditValue] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [targetCategoryId, setTargetCategoryId] = useState('');
+  const [targetCategoryName, setTargetCategoryName] = useState('');
   const [targetBudgetVal, setTargetBudgetVal] = useState('0');
   const [isSelectOpen, setIsSelectOpen] = useState(false);
-  const [removeConfirmId, setRemoveConfirmId] = useState<string | null>(null);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  
   
   const d = new Date();
   const currentMonthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -80,8 +82,8 @@ export function Budgets() {
       {/* Blue Header Section */}
       <div className="bg-[#386df6] px-6 pt-12 pb-24 rounded-b-[40px] text-white">
         <div className="flex items-center justify-between mb-2">
-           <button className="text-white hover:text-white/80 p-2 -ml-2 transition-colors">
-              <ChevronDown size={24} className="rotate-90" />
+           <button onClick={() => window.history.length > 2 ? window.history.back() : window.dispatchEvent(new CustomEvent('set-active-tab', { detail: 'dashboard' }))} className="text-white hover:text-white/80 p-2 -ml-2 transition-colors cursor-pointer">
+              <ChevronLeft size={24} />
            </button>
            <h2 className="text-xl font-bold tracking-wide">Budgets</h2>
            <button className="text-white hover:text-white/80 p-2 -mr-2 transition-colors">
@@ -171,7 +173,7 @@ export function Budgets() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-0 px-6 max-w-2xl mx-auto mt-4 pb-20">
+      <div className="flex flex-col gap-2.5 sm:gap-3 px-4 sm:px-6 max-w-2xl mx-auto mt-4 pb-20">
         {budgetData.length === 0 ? (
           <div className="py-20 text-center space-y-4 bg-surface-200 dark:bg-surface-800/35 rounded-3xl border border-dashed border-surface-300 dark:border-surface-750">
              <div className="w-16 h-16 bg-surface-100 dark:bg-surface-850 rounded-2xl flex items-center justify-center mx-auto shadow-sm">
@@ -189,10 +191,11 @@ export function Budgets() {
               id={`budget-card-${cat.id}`} 
               onClick={() => {
                 setTargetCategoryId(cat.id);
+                setTargetCategoryName(cat.name);
                 setTargetBudgetVal(cat.budget.toString());
                 setIsModalOpen(true);
               }}
-              className="bg-white p-4 transition-all group flex items-start justify-between gap-4 cursor-pointer" 
+              className="group p-3 sm:p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 flex items-start justify-between gap-4 shadow-sm rounded-2xl cursor-pointer relative overflow-hidden" 
             >
               {/* Left: Indicator Category Icon */}
               <div 
@@ -222,18 +225,8 @@ export function Budgets() {
               </div>
 
               {/* Right Side: Remaining */}
-              <div className="flex flex-col items-end text-right shrink-0 relative group-hover:pr-6 transition-all duration-300">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setRemoveConfirmId(cat.id);
-                  }}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 text-rose-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 transition-all p-1.5 hover:bg-rose-50 rounded-lg hidden sm:flex items-center justify-center -mr-2"
-                  title="Remove Budget Limit"
-                >
-                  <X size={14} strokeWidth={2.5} />
-                </button>
+              <div className="flex flex-col items-end text-right shrink-0 relative transition-all duration-300">
+
                 {cat.budget > 0 && cat.spent > cat.budget ? (
                   <>
                      <p className="text-[13px] font-bold text-rose-500 tabular-nums">
@@ -261,6 +254,7 @@ export function Budgets() {
         onClick={() => {
           if (categories.length > 0) {
             setTargetCategoryId(categories[0].id);
+            setTargetCategoryName(categories[0].name);
             setTargetBudgetVal(categories[0].budget.toString());
           }
           setIsModalOpen(true);
@@ -340,76 +334,24 @@ export function Budgets() {
                     <label className="text-[10px] font-black uppercase tracking-widest text-surface-500 dark:text-surface-400 block pl-1">
                       Target Category
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => setIsSelectOpen(!isSelectOpen)}
-                      className="w-full flex items-center justify-between px-3.5 py-3 bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-xl text-sm font-bold text-surface-900 dark:text-white shadow-sm hover:border-primary/50 focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span 
-                          className="w-4 h-4 rounded-full inline-block shrink-0 shadow-sm transition-transform group-hover:scale-110" 
-                          style={{ backgroundColor: selectedCategoryObj?.color || '#3b82f6' }}
-                        />
-                        <span className="font-extrabold text-surface-900 dark:text-white text-sm leading-none">
-                          {selectedCategoryObj?.name || 'Select Category'}
-                        </span>
-                        {selectedCategoryObj?.isEssential && (
-                          <span className="text-[9px] font-extrabold uppercase tracking-widest bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-400 px-1.5 py-0.5 rounded-md leading-none shadow-sm">
-                            Fixed
-                          </span>
-                        )}
-                      </div>
-                      <ChevronDown size={16} className={cn("text-surface-400 group-hover:text-primary transition-all", isSelectOpen && "rotate-180 text-primary")} />
-                    </button>
-
-                    <AnimatePresence>
-                      {isSelectOpen && (
-                        <>
-                          <div className="fixed inset-0 z-[121]" onClick={() => setIsSelectOpen(false)} />
-                          <motion.div 
-                            initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                            transition={{ duration: 0.15 }}
-                            className="absolute z-[122] left-0 right-0 mt-2 bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-2xl shadow-xl max-h-56 overflow-y-auto p-2 space-y-1 custom-scrollbar ring-1 ring-black/5"
-                          >
-                            {categories.filter(c => c.name !== 'Income').map(c => {
-                              const isSelected = c.id === targetCategoryId;
-                              return (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setTargetCategoryId(c.id);
-                                    setTargetBudgetVal(c.budget.toString());
-                                    setIsSelectOpen(false);
-                                  }}
-                                  className={cn(
-                                    "w-full flex items-center justify-between px-4 py-3 rounded-2xl text-left text-sm transition-all cursor-pointer border select-none group shadow-sm hover:shadow-md",
-                                    isSelected 
-                                      ? "bg-blue-50/50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800/40 ring-1 ring-blue-500/20" 
-                                      : "bg-white dark:bg-surface-800 border-surface-200 dark:border-surface-700 hover:border-blue-300 dark:hover:border-blue-700"
-                                  )}
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <span className="w-6 h-6 rounded-full shrink-0 shadow-inner flex items-center justify-center text-white text-[10px] font-black uppercase" style={{ backgroundColor: c.color, background: `linear-gradient(135deg, ${c.color}, ${c.color}dd)` }}>
-                                      {c.name.charAt(0)}
-                                    </span>
-                                    <span className={cn("font-bold", isSelected ? "text-primary dark:text-primary-400" : "text-surface-700 dark:text-surface-200 group-hover:text-surface-900 dark:group-hover:text-white")}>{c.name}</span>
-                                    {c.isEssential && (
-                                      <span className="text-[9px] font-extrabold uppercase tracking-widest bg-surface-100 dark:bg-surface-700 text-surface-500 dark:text-surface-400 px-1.5 py-0.5 rounded-md leading-none shadow-sm">Fixed</span>
-                                    )}
-                                  </div>
-                                  <span className={cn("font-mono text-xs font-bold", isSelected ? "text-primary dark:text-primary-400" : "text-surface-500 dark:text-surface-400")}>
-                                    {formatCurrency(c.budget, settings.currency)}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </motion.div>
-                        </>
-                      )}
-                    </AnimatePresence>
+                    <input
+                      type="text"
+                      list="budget-categories-list"
+                      placeholder="Type or select category"
+                      value={targetCategoryName || ''}
+                      onChange={(e) => {
+                        setTargetCategoryName(e.target.value);
+                        const matched = categories.find(c => (c.name || '').toLowerCase() === e.target.value.toLowerCase());
+                        if (matched) setTargetCategoryId(matched.id);
+                        else setTargetCategoryId('');
+                      }}
+                      className="w-full px-4 py-3 bg-surface-50 dark:bg-surface-800 border border-surface-200 dark:border-surface-700 rounded-xl text-sm font-bold text-surface-900 dark:text-white shadow-sm focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
+                    />
+                    <datalist id="budget-categories-list">
+                      {categories.filter(c => c.name !== 'Income').map(c => (
+                        <option key={c.id} value={c.name} />
+                      ))}
+                    </datalist>
                   </div>
 
                   {/* Realtime Envelope Live-Preview Card */}
@@ -562,7 +504,19 @@ export function Budgets() {
                 </div>
 
                 {/* Footer Modal Action Buttons */}
-                <div className="pt-2 flex items-center gap-3 border-t border-surface-100 dark:border-surface-800/85">
+                <div className="pt-2 flex flex-col gap-3 border-t border-surface-100 dark:border-surface-800/85">
+                  {targetCategoryId && categories.find(c => c.id === targetCategoryId)?.budget ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsDeleteConfirmOpen(true);
+                      }}
+                      className="w-full py-3 px-4 bg-red-600 hover:bg-red-700 text-white dark:bg-red-700 dark:hover:bg-red-800 rounded-[14px] text-xs font-black uppercase tracking-widest transition-all cursor-pointer shadow-md active:scale-95 flex items-center justify-center gap-2"
+                    >
+                      <Trash2 size={16} strokeWidth={2.5} /> Remove Budget
+                    </button>
+                  ) : null}
+                  <div className="flex items-center gap-3">
                   <button 
                     type="button"
                     onClick={() => {
@@ -576,17 +530,31 @@ export function Budgets() {
                   <button 
                     type="button"
                     onClick={() => {
+                      const finalBudget = parseFloat(targetBudgetVal) || 0;
                       if (targetCategoryId) {
-                        updateCategory(targetCategoryId, { budget: parseFloat(targetBudgetVal) || 0 });
+                        updateCategory(targetCategoryId, { budget: finalBudget });
+                      } else if (targetCategoryName.trim()) {
+                        // Create a new category if it doesn't exist
+                        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+                        const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                        const newCat = {
+                          name: targetCategoryName.trim(),
+                          budget: finalBudget,
+                          icon: 'Tag',
+                          color: randomColor,
+                          isEssential: false
+                        };
+                        addCategory(newCat);
                       }
                       setIsModalOpen(false);
                       setIsSelectOpen(false);
                     }}
-                    disabled={!targetCategoryId}
+                    disabled={!targetCategoryId && !targetCategoryName.trim()}
                     className="flex-1 py-3 px-4 bg-primary text-white hover:bg-primary-600 rounded-[14px] text-xs font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50 shadow-md active:scale-95"
                   >
                     Save Limit
                   </button>
+                  </div>
                 </div>
               </motion.div>
             </div>
@@ -595,19 +563,22 @@ export function Budgets() {
       </AnimatePresence>
 
       <ConfirmModal
-        isOpen={!!removeConfirmId}
-        title="Remove Budget Limit"
-        message="Are you sure you want to remove this budget limit? This category will no longer have a maximum target limit."
+        isOpen={isDeleteConfirmOpen}
+        title="Remove Budget"
+        message="Are you sure you want to remove this budget? The category will no longer have a maximum target limit."
         confirmText="Remove"
         cancelText="Cancel"
         onConfirm={() => {
-          if (removeConfirmId) {
-            updateCategory(removeConfirmId, { budget: 0 });
+          if (targetCategoryId) {
+            updateCategory(targetCategoryId, { budget: 0 });
+            setIsModalOpen(false);
           }
+          setIsDeleteConfirmOpen(false);
         }}
-        onCancel={() => setRemoveConfirmId(null)}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
         isDestructive={true}
       />
+      
     </div>
   );
 }

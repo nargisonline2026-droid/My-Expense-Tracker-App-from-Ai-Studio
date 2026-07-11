@@ -121,12 +121,12 @@ export function Categories() {
       </div>
 
       {/* Minimized Category List (Highly Responsive) */}
-      <div className="flex flex-col gap-0 px-6 max-w-2xl mx-auto mt-4 pb-20">
+      <div className="flex flex-col gap-2.5 sm:gap-3 px-4 sm:px-6 max-w-2xl mx-auto mt-4 pb-20">
         {categories.map((cat) => (
           <div 
             key={cat.id} 
             onClick={() => handleOpenEdit(cat)}
-            className="bg-white p-4 transition-all group flex items-center justify-between gap-4 cursor-pointer border-b border-slate-50 last:border-0"
+            className="group p-3 sm:p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 flex items-center justify-between gap-4 shadow-sm rounded-2xl cursor-pointer relative overflow-hidden"
           >
             {/* Left: Icon & Title/Status Info */}
             <div className="flex items-center gap-3 w-full">
@@ -467,7 +467,10 @@ export function Categories() {
                         {editingCategory.name !== 'Income' ? (
                           <button 
                             type="button" 
-                            onClick={() => setIsDeleteModalOpen(true)}
+                            onClick={() => {
+                              setIsAddModalOpen(false);
+                              setIsDeleteModalOpen(true);
+                            }}
                             className="w-full sm:w-auto px-4 py-3 text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/15 border border-rose-150 dark:border-rose-900/30 hover:bg-rose-100 dark:hover:bg-rose-900/30 rounded-xl cursor-pointer transition-all active:scale-95 leading-none h-[42px] flex items-center justify-center shrink-0 order-last sm:order-first"
                           >
                             Delete Category
@@ -529,7 +532,10 @@ export function Categories() {
             setEditingCategory(null);
           }
         }}
-        onCancel={() => setIsDeleteModalOpen(false)}
+        onCancel={() => {
+          setIsDeleteModalOpen(false);
+          setEditingCategory(null);
+        }}
       />
     </div>
   );

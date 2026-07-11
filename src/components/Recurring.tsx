@@ -6,7 +6,7 @@ import { Repeat, Calendar, Trash2, AlertCircle, Clock, X, Plus, ChevronDown, Pen
 import { ConfirmModal } from './ConfirmModal';
 
 export function Recurring() {
-  const { recurring, settings, addRecurring, updateRecurring, deleteRecurring } = useApp();
+  const { recurring, settings, addRecurring, updateRecurring, deleteRecurring, categories, addCategory } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<any | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -43,7 +43,7 @@ export function Recurring() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-0 px-6 max-w-2xl mx-auto mt-4 pb-20">
+      <div className="flex flex-col gap-2.5 sm:gap-3 px-4 sm:px-6 max-w-2xl mx-auto mt-4 pb-20">
         {recurring.map(item => (
           <RecurringCard 
             key={item.id} 
@@ -98,6 +98,21 @@ export function Recurring() {
             setEditingItem(null);
           }} 
           onSave={(data: any) => {
+            const categoryName = (data.category || '').trim();
+            if (categoryName) {
+              const exists = categories.some(c => (c.name || '').toLowerCase() === categoryName.toLowerCase());
+              if (!exists) {
+                const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                addCategory({
+                  name: categoryName,
+                  budget: 0,
+                  icon: 'Tag',
+                  color: randomColor,
+                  isEssential: false
+                });
+              }
+            }
             if (editingItem) {
               updateRecurring(editingItem.id, data);
             } else {
@@ -159,7 +174,7 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
   return (
     <div 
       onClick={onEdit}
-      className="bg-white p-4 transition-all group flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer border-b border-slate-50 last:border-0"
+      className="group p-3 sm:p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm rounded-2xl cursor-pointer relative overflow-hidden"
     >
       <div className="flex items-start sm:items-center gap-4 w-full">
         {/* Visual Urgency Indicator Ribbon */}
@@ -206,7 +221,7 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
   const { categories, settings } = useApp();
   
   // Find "Subscription" category as default, or fallback
-  const defaultCategory = categories.find((c: any) => c.name.toLowerCase() === 'subscription' || c.name.toLowerCase() === 'housing')?.name || categories[0]?.name || '';
+  const defaultCategory = categories.find((c: any) => c.name?.toLowerCase() === 'subscription' || c.name?.toLowerCase() === 'housing')?.name || categories[0]?.name || '';
 
   const [formData, setFormData] = useState({
     name: item ? item.name : '',
@@ -312,14 +327,20 @@ function RecurringCard({ item, settings, onDelete, onEdit }: any) {
                 <div className="absolute left-1.5 top-1.5 bottom-1.5 w-10 bg-violet-50 rounded-lg flex items-center justify-center text-violet-500 pointer-events-none">
                   <LayoutGrid size={16} strokeWidth={2} />
                 </div>
-                <select 
-                  className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-10 text-[15px] font-medium text-slate-900 transition-all outline-none appearance-none"
+                <input 
+                  required
+                  type="text"
+                  list="recurring-categories-list"
+                  placeholder="Type or select category"
+                  className="w-full bg-white border border-violet-100 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/20 rounded-xl py-3 pl-14 pr-4 text-[15px] font-medium text-slate-900 placeholder:text-slate-400 transition-all outline-none"
                   value={formData.category}
                   onChange={(e) => setFormData({...formData, category: e.target.value})}
-                >
-                  {categories.map((c: any) => <option key={c.id} value={c.name}>{c.name}</option>)}
-                </select>
-                <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-violet-600 pointer-events-none" size={16} strokeWidth={2} />
+                />
+                <datalist id="recurring-categories-list">
+                  {categories.map((c: any) => (
+                    <option key={c.id} value={c.name} />
+                  ))}
+                </datalist>
               </div>
             </div>
             <div className="space-y-2">

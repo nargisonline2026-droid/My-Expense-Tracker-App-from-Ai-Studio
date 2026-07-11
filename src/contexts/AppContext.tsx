@@ -415,12 +415,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
+    const unsub = onAuthStateChanged(auth, async (u) => {
       if (u) {
+        const wasLocal = window.localStorage.getItem('isLocalMode') === 'true';
+        if (wasLocal) {
+          try {
+            const currentState = StorageService.load();
+            await pushLocalDataToFirebase(u.uid, currentState);
+          } catch (e) {
+            console.error("Failed to sync offline data to cloud during login:", e);
+          }
+        }
         syncProfile(u);
         enableLocalMode(false);
       }
+      setUser(u);
       setLoading(false);
     });
 
@@ -937,12 +946,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addGoal = (g: Omit<Goal, 'id'>) => {
     const newId = Math.random().toString(36).substring(2, 9);
+    const goalWithContributions = { ...g, contributions: g.contributions || [] };
     if (user && !state.settings.firebaseSyncDisabled) {
-      FirebaseService.saveDocument(`users/${user.uid}/goals`, newId, g).catch(err => {
+      FirebaseService.saveDocument(`users/${user.uid}/goals`, newId, goalWithContributions).catch(err => {
         console.warn("Background Sync: add goal failed during silent push", err);
       });
     } else {
-      const newG = { ...g, id: newId } as Goal;
+      const newG = { ...goalWithContributions, id: newId } as Goal;
       setState(s => ({ ...s, goals: [...s.goals, newG] }));
     }
   };

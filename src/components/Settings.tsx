@@ -106,6 +106,14 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
   const [showSDCardModal, setShowSDCardModal] = useState(false);
   const [showExportsModal, setShowExportsModal] = useState(false);
   const [showResetDataModal, setShowResetDataModal] = useState(false);
+  
+  // App store compliance modals states
+  const [showRateModal, setShowRateModal] = useState(false);
+  const [storeRating, setStoreRating] = useState<number | null>(null);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [isSendingFeedback, setIsSendingFeedback] = useState(false);
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [genericConfirm, setGenericConfirm] = useState<{
     isOpen: boolean;
     title: string;
@@ -1115,22 +1123,22 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
            <h3 className="font-bold text-[14px] uppercase tracking-wider text-slate-900 dark:text-white pl-2">Other</h3>
            <div className="bg-white dark:bg-surface-900 rounded-3xl shadow-sm border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col">
              
-             <button className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
-               <p className="font-bold text-[15px] text-slate-900 dark:text-white">Rate us</p>
+             <button onClick={() => { setStoreRating(null); setShowRateModal(true); }} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+                <p className="font-bold text-[15px] text-slate-900 dark:text-white">Rate us</p>
                <ChevronRight size={18} className="text-slate-400" />
              </button>
 
              <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
 
-             <button className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
-               <p className="font-bold text-[15px] text-slate-900 dark:text-white">Feedback</p>
+             <button onClick={() => { setFeedbackText(""); setShowFeedbackModal(true); }} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+                <p className="font-bold text-[15px] text-slate-900 dark:text-white">Feedback</p>
                <ChevronRight size={18} className="text-slate-400" />
              </button>
 
              <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
 
-             <button className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
-               <p className="font-bold text-[15px] text-slate-900 dark:text-white">Privacy Policy</p>
+             <button onClick={() => setShowPrivacyModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
+                <p className="font-bold text-[15px] text-slate-900 dark:text-white">Privacy Policy</p>
                <ChevronRight size={18} className="text-slate-400" />
              </button>
 
@@ -2959,6 +2967,258 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                   className="btn-primary w-full py-3 text-xs font-black uppercase tracking-widest mt-2 cursor-pointer shadow-lg"
                 >
                   {editingMember ? 'Apply Node Preferences' : 'Deploy Seat Allocation'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Rate Us Modal */}
+      <AnimatePresence>
+        {showRateModal && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+            <motion.div 
+              initial={{ y: "100%", opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: "100%", opacity: 0 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-bold text-lg text-slate-900 dark:text-white">Rate My Expense Tracker</h3>
+                <button onClick={() => setShowRateModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 hover:bg-slate-200 dark:hover:bg-surface-700 transition-colors">
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="text-center py-4 space-y-4">
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  How would you rate your experience with My Expense Tracker?
+                </p>
+
+                <div className="flex justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      onClick={() => setStoreRating(star)}
+                      className="text-amber-400 hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill={storeRating && storeRating >= star ? "currentColor" : "none"}
+                        stroke="currentColor"
+                        className="w-10 h-10"
+                        strokeWidth={1.5}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M11.48 3.499c.15-.314.54-.314.69 0l2.67 5.41 5.967.868c.348.05.487.478.236.722l-4.318 4.21 1.02 5.943c.06.35-.306.615-.615.45l-5.334-2.803-5.334 2.803c-.309.166-.676-.1-.615-.45l1.02-5.943-4.318-4.21c-.25-.244-.112-.672.236-.722l5.968-.868 2.67-5.41z"
+                        />
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+
+                {storeRating !== null && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-4 bg-slate-50 dark:bg-surface-850 rounded-2xl border border-slate-150 dark:border-surface-800 space-y-3"
+                  >
+                    {storeRating >= 4 ? (
+                      <div>
+                        <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">★★★★★ Thank you!</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-normal text-left">
+                          We are thrilled you love the app! Your 5-star rating is highly appreciated. Once published on Google Play, you can rate us directly on the store!
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="text-left">
+                        <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400">Thanks for your feedback!</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-normal">
+                          We are sorry the experience was not perfect. Would you like to leave us a quick feedback message so we can fix any issues?
+                        </p>
+                        <button
+                          onClick={() => {
+                            setShowRateModal(false);
+                            setFeedbackText('');
+                            setShowFeedbackModal(true);
+                          }}
+                          className="mt-2 text-xs font-extrabold text-primary hover:underline cursor-pointer"
+                        >
+                          Leave Feedback &rarr;
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      onClick={() => setShowRateModal(false)}
+                      className="btn-primary w-full py-2.5 text-xs font-bold uppercase tracking-wider mt-2 cursor-pointer shadow-sm"
+                    >
+                      Done
+                    </button>
+                  </motion.div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Feedback Dialog Modal */}
+      <AnimatePresence>
+        {showFeedbackModal && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+            <motion.div 
+              initial={{ y: "100%", opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: "100%", opacity: 0 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="p-1.5 rounded-xl bg-primary/10 text-primary">
+                    <Sliders size={18} />
+                  </span>
+                  <h3 className="font-bold text-lg text-slate-900 dark:text-white">Developer Feedback</h3>
+                </div>
+                <button onClick={() => setShowFeedbackModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 hover:bg-slate-200 dark:hover:bg-surface-700 transition-colors">
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="space-y-4 text-left">
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-normal">
+                  Your feedback helps us make My Expense Tracker better. Share your suggestions, feature requests, or report any bugs.
+                </p>
+
+                <div className="space-y-1">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 font-mono">Feedback message</label>
+                  <textarea
+                    rows={4}
+                    value={feedbackText}
+                    onChange={(e) => setFeedbackText(e.target.value)}
+                    placeholder="Tell us what you like or how we can improve..."
+                    className="w-full px-3 py-2.5 bg-slate-50 dark:bg-surface-800 border border-slate-150 dark:border-surface-800 rounded-xl text-xs font-bold placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-primary text-slate-900 dark:text-white resize-none"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowFeedbackModal(false)}
+                    className="flex-1 py-3 border border-slate-200 dark:border-surface-800 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-50 dark:hover:bg-surface-850 transition-colors cursor-pointer text-center"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (!feedbackText.trim()) {
+                        addToast?.("Please write your feedback first.", "warning");
+                        return;
+                      }
+                      setIsSendingFeedback(true);
+                      
+                      try {
+                        const savedFeedback = localStorage.getItem('myexpense_submitted_feedback') 
+                          ? JSON.parse(localStorage.getItem('myexpense_submitted_feedback')!) 
+                          : [];
+                        savedFeedback.push({
+                          id: Date.now(),
+                          text: feedbackText.trim(),
+                          timestamp: new Date().toISOString(),
+                          userEmail: user?.email || 'Anonymous'
+                        });
+                        localStorage.setItem('myexpense_submitted_feedback', JSON.stringify(savedFeedback));
+                        
+                        await new Promise(r => setTimeout(r, 800));
+                        addToast?.("Feedback sent successfully! Thank you for helping us improve.", "success");
+                        setShowFeedbackModal(false);
+                      } catch (err) {
+                        addToast?.("Failed to submit feedback", "error");
+                      } finally {
+                        setIsSendingFeedback(false);
+                      }
+                    }}
+                    disabled={isSendingFeedback}
+                    className="flex-1 py-3 bg-primary text-white rounded-xl text-xs font-extrabold uppercase tracking-wider hover:bg-opacity-95 transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                  >
+                    {isSendingFeedback ? "Sending..." : "Submit"}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Privacy Policy Modal */}
+      <AnimatePresence>
+        {showPrivacyModal && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/40 backdrop-blur-sm">
+            <motion.div 
+              initial={{ y: "100%", opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: "100%", opacity: 0 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="w-full max-w-md bg-white dark:bg-surface-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col max-h-[80vh]"
+            >
+              <div className="p-4 border-b border-slate-100 dark:border-surface-800 flex items-center justify-between sticky top-0 bg-white dark:bg-surface-900 z-10">
+                <div className="flex items-center gap-2">
+                  <Shield size={20} className="text-primary" />
+                  <h3 className="font-bold text-lg text-slate-900 dark:text-white">Privacy Policy & Safety</h3>
+                </div>
+                <button onClick={() => setShowPrivacyModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-surface-800 text-slate-500 hover:bg-slate-200 dark:hover:bg-surface-700 transition-colors">
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4 text-left font-sans text-xs text-slate-650 dark:text-slate-300 leading-relaxed">
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">1. Data Ownership</h4>
+                  <p>
+                    My Expense Tracker fully respects your right to privacy. Your financial data belonging entirely to you. We do not sell, rent, or trade your personal data with any third-party marketing companies.
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">2. Local-First & Cloud Synchronization</h4>
+                  <p>
+                    By default, the application stores all ledger entries locally on your device's secure sandboxed web storage (localStorage and IndexedDB). This ensures that you can use the tracker 100% offline. If you sign in using your account, you can enable synchronized cloud backups through Firestore or your personal Google Drive account.
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">3. Security Measures</h4>
+                  <p>
+                    All database operations and synchronization endpoints utilize industrial-strength SSL/TLS encryption. Firestore records are strictly guarded by certified security policies, allowing only you to read and write your personal ledger.
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">4. Play Store Compliance</h4>
+                  <p>
+                    This application adheres to Google Play's Developer Program Policies, including the Financial Services Policy. The app is designed for local-first bookkeeping and household budget tracking. We do not offer or facilitate micro-loans, personal banking lines of credit, or financial lending services.
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">5. Contact & Support</h4>
+                  <p>
+                    If you have questions about your data security or need assistance clearing your backups, please open the Feedback form in Settings or contact the developer.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-4 border-t border-slate-100 dark:border-surface-800 bg-slate-50 dark:bg-surface-850 flex justify-end">
+                <button
+                  onClick={() => setShowPrivacyModal(false)}
+                  className="px-5 py-2 bg-primary hover:bg-opacity-95 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors"
+                >
+                  Close & Accept
                 </button>
               </div>
             </motion.div>

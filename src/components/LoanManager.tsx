@@ -103,18 +103,31 @@ export function LoanManager() {
 
   const handleAddLoan = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const payload = {
-      personName: formPersonName,
-      totalAmount: parseFloat(formAmount),
-      type: loanType,
-      dueDate: formDueDate,
-      notes: formNotes,
-      isSettled: formIsSettled
-    };
+    const baseAmount = parseFloat(formAmount);
 
     if (editingLoanId) {
+      const repayments = loanRepayments.filter(r => r.loanId === editingLoanId);
+      const totalRepaid = repayments.reduce((sum, r) => sum + r.amount, 0);
+      const newTotalAmount = baseAmount + totalRepaid;
+      
+      const payload = {
+        personName: formPersonName,
+        totalAmount: newTotalAmount,
+        type: loanType,
+        dueDate: formDueDate,
+        notes: formNotes,
+        isSettled: formIsSettled
+      };
       updateLoan(editingLoanId, payload);
     } else {
+      const payload = {
+        personName: formPersonName,
+        totalAmount: baseAmount,
+        type: loanType,
+        dueDate: formDueDate,
+        notes: formNotes,
+        isSettled: formIsSettled
+      };
       addLoan({ ...payload, date: new Date().toISOString() });
     }
     
@@ -271,7 +284,7 @@ export function LoanManager() {
                       key={loan.id}
                       onClick={() => {
                         setFormPersonName(loan.personName);
-                        setFormAmount(loan.totalAmount.toString());
+                        setFormAmount((loan.remainingBalance || 0).toString());
                         setFormDueDate(loan.dueDate);
                         setFormNotes(loan.notes || '');
                         setFormIsSettled(loan.isSettled);
@@ -384,7 +397,7 @@ export function LoanManager() {
               settings={settings}
               onEdit={() => {
                 setFormPersonName(loan.personName);
-                setFormAmount(loan.totalAmount.toString());
+                setFormAmount((loan.remainingBalance || 0).toString());
                 setFormDueDate(loan.dueDate);
                 setFormNotes(loan.notes || '');
                 setFormIsSettled(loan.isSettled);
@@ -392,7 +405,7 @@ export function LoanManager() {
                 setEditingLoanId(loan.id);
                 setIsAddModalOpen(true);
               }}
-              onRepay={() => setRepaymentTarget(loan.id)}
+              onRepay={() => { setRepaymentTarget(loan.id); setRepaymentAmount(loan.remainingBalance ? loan.remainingBalance.toString() : ''); }}
               onSettle={() => updateLoan(loan.id, { isSettled: true })}
               onDelete={() => {
                 setLoanToDelete(loan.id);
@@ -605,7 +618,7 @@ export function LoanManager() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                     <History size={20} className="text-primary dark:text-primary" />
-                    <h3 className="text-lg font-black text-surface-900 dark:text-surface-900 tracking-tight">Record Repayment</h3>
+                    <h3 className="text-lg font-black text-surface-900 dark:text-surface-900 tracking-tight">Repayment</h3>
                   </div>
                   <button onClick={() => setRepaymentTarget(null)} className="p-1 hover:bg-surface-200 dark:hover:bg-surface-300 rounded-lg transition-all text-surface-500 hover:text-surface-900 dark:hover:text-surface-900 cursor-pointer select-none">
                     <X size={16} strokeWidth={2.5} />
@@ -619,24 +632,23 @@ export function LoanManager() {
 
                 <form onSubmit={handleRepayment} className="space-y-4">
                   <div className="space-y-1.5">
-                    <p className="text-[9px] font-black text-surface-500 dark:text-surface-400 uppercase tracking-widest px-0.5">Amount to record</p>
-                    <div className="relative group">
-                      <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center pr-3 border-r border-surface-300 dark:border-surface-400/25 pointer-events-none h-6">
-                        <span className="text-primary dark:text-primary font-black text-lg sm:text-xl">
+                    <label className="text-sm font-medium text-slate-700 dark:text-surface-300">Amount</label>
+                    <div className="relative">
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none">
+                        <span className="text-slate-500 dark:text-surface-400 font-bold text-sm">
                           {getCurrencySymbol(settings.currency)}
                         </span>
                       </div>
                       <input 
                         autoFocus
-                        value={repaymentAmount}
-                        onChange={(e) => setRepaymentAmount(e.target.value)}
                         required
                         type="number"
                         step="0.01"
                         inputMode="decimal"
-                        pattern="[0-9]*"
                         placeholder="0.00"
-                        className="w-full bg-white dark:bg-surface-200 border border-surface-300 dark:border-surface-400/25 rounded-2xl pl-16 pr-4 py-3 text-xl sm:text-2xl font-black text-surface-900 dark:text-surface-900 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all tabular-nums placeholder:text-surface-400 dark:placeholder:text-surface-500 outline-none"
+                        className="w-full bg-slate-50 border border-slate-300 dark:bg-surface-800 dark:border-surface-600 rounded-xl pl-8 pr-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all tabular-nums"
+                        value={repaymentAmount}
+                        onChange={(e) => setRepaymentAmount(e.target.value)}
                       />
                     </div>
                   </div>
@@ -684,167 +696,177 @@ export function LoanManager() {
 
 function LoanCard({ loan, settings, onRepay, onSettle, onDelete, onEdit, isCompact }: any) {
   const isOverdue = new Date(loan.dueDate) < new Date() && !loan.isSettled;
+  const iconColor = loan.type === 'LENT' ? '#10b981' : '#f43f5e';
+  const IconComponent = loan.type === 'LENT' ? ArrowUpRight : ArrowDownLeft;
 
   if (isCompact) {
     return (
       <div 
         onClick={onEdit}
         className={cn(
-        "card-professional p-3 hover:shadow-md transition-all border flex items-center justify-between gap-3 text-xs shadow-sm rounded-xl cursor-pointer",
-        loan.type === 'LENT' ? "bg-emerald-50/80 dark:bg-emerald-900/20 border-emerald-300 dark:border-emerald-700/50" : "bg-rose-50/80 dark:bg-rose-900/20 border-rose-300 dark:border-rose-700/50",
-        loan.isSettled ? "opacity-60" : ""
-      )}>
-        {/* Left Indicator Sign */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className={cn(
-            "w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0 shadow-sm",
-            loan.type === 'LENT' ? "bg-[#087b50]" : "bg-[#931539]"
-          )}>
-            {loan.type === 'LENT' ? <ArrowUpRight size={14} strokeWidth={2.5} /> : <ArrowDownLeft size={14} strokeWidth={2.5} />}
-          </div>
+          "group p-3 sm:p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 flex items-start justify-between gap-4 shadow-sm rounded-2xl cursor-pointer relative overflow-hidden",
+          loan.isSettled && "opacity-60"
+        )}
+      >
+        {/* Left: Indicator Category Icon */}
+        <div 
+          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm mt-1" 
+          style={{ backgroundColor: `${iconColor}20`, color: iconColor }}
+        >
+          <IconComponent size={20} strokeWidth={2.5} />
         </div>
 
-        {/* Center Details */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="font-black text-surface-900 dark:text-surface-150 leading-none text-[11px]">
-              {loan.personName}
-            </span>
-            <span className={cn(
-              "text-[8px] font-bold tabular-nums leading-none uppercase tracking-wider",
-              isOverdue ? "text-danger" : "text-surface-400"
-            )}>
-              {isOverdue ? "Overdue" : `Due ${new Date(loan.dueDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}`}
-            </span>
-          </div>
-          <p className="text-[10px] text-surface-500 dark:text-surface-450 truncate mt-1 leading-none max-w-[180px]">
-            {loan.notes || <span className="opacity-30 italic">No notes context</span>}
-          </p>
-        </div>
-
-        {/* Right Info and Actions */}
-        <div className="flex items-center gap-2.5 shrink-0 text-right">
-          <div>
-            <p className="text-xs font-black tabular-nums tracking-tight leading-none text-surface-900 dark:text-surface-150">
-              {formatCurrency(loan.remainingBalance, settings.currency)}
-            </p>
-            <div className="flex items-center justify-end gap-1 mt-1 leading-none">
-              <span className="text-[8px] font-black text-surface-400 uppercase tracking-widest leading-none">
-                {loan.isSettled ? "Settled" : `${loan.progress.toFixed(0)}% Repaid`}
+        {/* Center: Info & Progress */}
+        <div className="flex-1 min-w-0">
+          <h3 className="font-bold text-slate-900 dark:text-white text-[15px] tracking-tight leading-tight flex items-center gap-1.5 flex-wrap">
+            {loan.personName}
+            {loan.isSettled && (
+              <span className="inline-flex px-1.5 py-0.2 bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 text-[8px] font-black uppercase rounded tracking-wider leading-none">
+                Settled
               </span>
-            </div>
+            )}
+            {isOverdue && (
+              <span className="inline-flex px-1.5 py-0.2 bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 text-[8px] font-black uppercase rounded tracking-wider leading-none">
+                Overdue
+              </span>
+            )}
+          </h3>
+          <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
+            {loan.notes || <span className="opacity-30 italic">No notes</span>}
+          </p>
+          <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1 mb-2">
+            {formatCurrency(loan.totalRepaid, settings.currency)} of {formatCurrency(loan.totalAmount, settings.currency)}
+          </p>
+          <div className="h-[3px] bg-slate-100 dark:bg-surface-800 rounded-full overflow-hidden w-full max-w-[160px]">
+            <motion.div 
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(loan.progress, 100)}%` }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="h-full rounded-full transition-all duration-300"
+              style={{ backgroundColor: iconColor }}
+            />
           </div>
+        </div>
 
-          <div className="h-4 w-px bg-surface-250 dark:bg-surface-800" />
-
-          {/* Quick inline buttons */}
-          <div className="flex items-center gap-1">
+        {/* Right Side: Remaining Balance & Actions */}
+        <div className="flex flex-col items-end text-right shrink-0 relative">
+          <p className="text-[13px] font-bold tabular-nums" style={{ color: iconColor }}>
+            {formatCurrency(loan.remainingBalance, settings.currency)}
+          </p>
+          <p className="text-[10px] font-medium text-slate-400">
+            {loan.type === 'LENT' ? 'Receivable' : 'Payable'}
+          </p>
+          <p className="text-[9px] text-slate-450 dark:text-slate-500 mt-1.5 tabular-nums">
+            Due {new Date(loan.dueDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}
+          </p>
+          
+          {!loan.isSettled && loan.remainingBalance > 0 && (
             <button 
               onClick={(e) => { e.stopPropagation(); onRepay(); }} 
-              disabled={loan.isSettled || loan.remainingBalance <= 0}
-              className={cn(
-                "p-1 px-1.5 text-[9px] font-black uppercase rounded border disabled:opacity-40 shrink-0 cursor-pointer",
-                loan.type === 'LENT' ? "text-[#087b50] hover:bg-[#087b50]/5 border-[#087b50]/20" : "text-[#931539] hover:bg-[#931539]/5 border-[#931539]/20"
-              )}
+              className="mt-2.5 px-2 py-1 text-[9px] font-black uppercase rounded border transition-colors cursor-pointer"
+              style={{ borderColor: `${iconColor}30`, color: iconColor }}
             >
-              Pay
+              Repay
             </button>
-          </div>
+          )}
         </div>
       </div>
     );
   }
 
-  // Standard non-compact card (still cleaner and tighter, but card based)
+  // Standard non-compact card (bigger version matching style of budgets)
   return (
     <div 
       onClick={onEdit}
       className={cn(
-      "card-professional p-4 transition-all border shadow-sm rounded-xl relative overflow-hidden cursor-pointer hover:shadow-md",
-      loan.type === 'LENT' ? "bg-emerald-100/60 dark:bg-emerald-900/40 border-emerald-400 dark:border-emerald-600/50" : "bg-rose-100/60 dark:bg-rose-900/40 border-rose-400 dark:border-rose-600/50",
-      loan.isSettled ? "opacity-60" : ""
-    )}>
-      {/* Decorative colored glow on card top */}
-      <div className={cn(
-        "absolute top-0 left-0 w-2 h-full opacity-80",
-        loan.type === 'LENT' ? "bg-[#087b50]" : "bg-[#931539]"
-      )} />
+        "group p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 flex flex-col gap-4 shadow-sm rounded-2xl cursor-pointer relative overflow-hidden",
+        loan.isSettled && "opacity-60"
+      )}
+    >
+      <div className="flex items-start justify-between gap-4">
+        {/* Left: Indicator Category Icon */}
+        <div 
+          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm" 
+          style={{ backgroundColor: `${iconColor}20`, color: iconColor }}
+        >
+          <IconComponent size={20} strokeWidth={2.5} />
+        </div>
 
-      <div className="flex items-start justify-between gap-3 mb-3 pl-1.5">
-        <div>
-          <div className="flex items-center gap-1.5">
-            <h4 className="font-black text-surface-900 dark:text-surface-100 text-sm leading-tight">
-              {loan.personName}
-            </h4>
+        {/* Center: Info & Progress */}
+        <div className="flex-1 min-w-0">
+          <h3 className="font-bold text-slate-900 dark:text-white text-[15px] tracking-tight leading-tight flex items-center gap-1.5 flex-wrap">
+            {loan.personName}
             {loan.isSettled && (
-              <span className="inline-flex px-1.5 py-0.5 bg-success/10 text-success text-[7px] font-black uppercase tracking-wider rounded">
+              <span className="inline-flex px-1.5 py-0.2 bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400 text-[8px] font-black uppercase rounded tracking-wider leading-none">
                 Settled
               </span>
             )}
-          </div>
-          <div className="flex items-center gap-1.5 mt-1">
-            <p className={cn(
-              "text-[9px] font-bold uppercase tracking-wider",
-              isOverdue ? "text-danger" : "text-surface-400"
-            )}>
-              Deadline: {new Date(loan.dueDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
-            </p>
+            {isOverdue && (
+              <span className="inline-flex px-1.5 py-0.2 bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 text-[8px] font-black uppercase rounded tracking-wider leading-none">
+                Overdue
+              </span>
+            )}
+          </h3>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+            {loan.notes || <span className="opacity-30 italic">No notes context</span>}
+          </p>
+          <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-2 mb-2">
+            {formatCurrency(loan.totalRepaid, settings.currency)} of {formatCurrency(loan.totalAmount, settings.currency)} Repaid
+          </p>
+          <div className="h-[4px] bg-slate-100 dark:bg-surface-800 rounded-full overflow-hidden w-full max-w-[240px]">
+            <motion.div 
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.min(loan.progress, 100)}%` }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="h-full rounded-full transition-all duration-300"
+              style={{ backgroundColor: iconColor }}
+            />
           </div>
         </div>
 
-        <div className="text-right">
-          <p className={cn(
-            "text-base font-black tabular-nums tracking-tight leading-none",
-            loan.type === 'LENT' ? "text-[#087b50] dark:text-[#20c997]" : "text-[#931539] dark:text-[#ff4d79]"
-          )}>
+        {/* Right Side: Remaining */}
+        <div className="flex flex-col items-end text-right shrink-0 relative">
+          <p className="text-[14px] font-bold tabular-nums" style={{ color: iconColor }}>
             {formatCurrency(loan.remainingBalance, settings.currency)}
           </p>
-          <p className="text-[8px] font-bold text-surface-400 tabular-nums mt-1 leading-none">
-            Face: {formatCurrency(loan.totalAmount, settings.currency)}
+          <p className="text-[10px] font-medium text-slate-400">
+            {loan.type === 'LENT' ? 'Receivable' : 'Payable'}
+          </p>
+          <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-2 tabular-nums">
+            Due {new Date(loan.dueDate).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
           </p>
         </div>
       </div>
 
-      <div className="bg-surface-50 dark:bg-surface-950/25 p-2 px-3 rounded-lg border border-surface-100 dark:border-surface-850/40 mb-3 pl-3">
-        <p className="text-[10px] text-surface-700 dark:text-surface-300 font-medium leading-relaxed">
-          {loan.notes || <span className="opacity-30 italic font-normal">No context notes</span>}
-        </p>
-      </div>
-
-      {/* Progress Matrix */}
-      <div className="space-y-1.5 mb-4 pl-1.5">
-        <div className="flex justify-between text-[8px] font-bold text-surface-400 uppercase tracking-widest leading-none">
-          <span>{loan.progress.toFixed(0)}% Unpaid Recovered</span>
-          <span>{formatCurrency(loan.totalRepaid, settings.currency)} Paid</span>
-        </div>
-        <div className="h-1.5 bg-surface-200 dark:bg-surface-800 rounded-full overflow-hidden">
-          <div 
-            style={{ width: `${Math.min(100, loan.progress)}%` }} 
-            className={cn("h-full rounded-full transition-all duration-500", loan.type === 'LENT' ? "bg-[#087b50]" : "bg-[#931539]")}
-          />
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between pt-2.5 border-t border-surface-100 dark:border-surface-850/40 pl-1.5">
-        <div className="flex items-center gap-1">
-          <button 
-            onClick={(e) => { e.stopPropagation(); onRepay(); }}
-            disabled={loan.isSettled || loan.remainingBalance <= 0}
-            className={cn(
-              "px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-wider transition-all select-none disabled:opacity-40 cursor-pointer",
-              loan.type === 'LENT' ? "bg-[#087b50] text-white hover:bg-[#06613f]" : "bg-[#931539] text-white hover:bg-[#7c112f]"
-            )}
-          >
-            Repayment
-          </button>
+      {/* Standard bottom buttons bar */}
+      <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-surface-800">
+        <span className="text-[9px] font-mono text-slate-450 dark:text-slate-500">
+          Created {new Date(loan.date).toLocaleDateString('en-US', { month: 'short', day: '2-digit' })}
+        </span>
+        <div className="flex items-center gap-2">
+          {!loan.isSettled && loan.remainingBalance > 0 && (
+            <button 
+              onClick={(e) => { e.stopPropagation(); onRepay(); }}
+              className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider text-white transition-all cursor-pointer shadow-sm"
+              style={{ backgroundColor: iconColor }}
+            >
+              Repayment
+            </button>
+          )}
           {!loan.isSettled && (
             <button 
               onClick={(e) => { e.stopPropagation(); onSettle(); }}
-              className="px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-wider text-success hover:bg-success/10 bg-success/5 transition-all cursor-pointer"
+              className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-500/10 hover:bg-emerald-500/20 transition-all cursor-pointer"
             >
               Settle
             </button>
           )}
+          <button 
+            onClick={(e) => { e.stopPropagation(); onDelete(); }}
+            className="p-1.5 text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all cursor-pointer"
+          >
+            <Trash2 size={14} />
+          </button>
         </div>
       </div>
     </div>

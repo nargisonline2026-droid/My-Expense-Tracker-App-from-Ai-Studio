@@ -144,7 +144,14 @@ export function AdminPanel() {
   // Real-time user profile list states for admin metrics
   const [profiles, setProfiles] = useState<any[]>([]);
   const [firestoreProfiles, setFirestoreProfiles] = useState<any[]>([]);
-  const [simulatedProfiles, setSimulatedProfiles] = useState<any[]>(DEFAULT_SIMULATED_PROFILES);
+  const [simulatedProfiles, setSimulatedProfiles] = useState<any[]>(() => {
+    try {
+      const saved = localStorage.getItem('admin_simulated_profiles');
+      return saved ? JSON.parse(saved) : DEFAULT_SIMULATED_PROFILES;
+    } catch (e) {
+      return DEFAULT_SIMULATED_PROFILES;
+    }
+  });
   const [profilesLoading, setProfilesLoading] = useState(false);
   const [profilesError, setProfilesError] = useState<string | null>(null);
   
@@ -1240,10 +1247,26 @@ fun SmartAdBanner(
       if (confirmAction.userId.startsWith('user_')) {
         // Handle mock users locally
         if (confirmAction.action === 'delete') {
-          setSimulatedProfiles(prev => prev.filter(p => p.id !== confirmAction.userId));
+          setSimulatedProfiles(prev => {
+            const updated = prev.filter(p => p.id !== confirmAction.userId);
+            try {
+              localStorage.setItem('admin_simulated_profiles', JSON.stringify(updated));
+            } catch (e) {
+              console.error(e);
+            }
+            return updated;
+          });
           addToast("User deleted successfully.", "success");
         } else {
-          setSimulatedProfiles(prev => prev.map(p => p.id === confirmAction.userId ? { ...p, status: confirmAction.action } : p));
+          setSimulatedProfiles(prev => {
+            const updated = prev.map(p => p.id === confirmAction.userId ? { ...p, status: confirmAction.action } : p);
+            try {
+              localStorage.setItem('admin_simulated_profiles', JSON.stringify(updated));
+            } catch (e) {
+              console.error(e);
+            }
+            return updated;
+          });
           addToast(`User marked as ${confirmAction.action} successfully.`, "success");
         }
       } else {

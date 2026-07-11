@@ -19,7 +19,7 @@ export function Goals() {
     const newCurrent = goal.current + Number(amount);
     updateGoal(id, { 
       current: newCurrent,
-      contributions: [...goal.contributions, {
+      contributions: [...(goal.contributions || []), {
         amount: Number(amount),
         date: new Date().toISOString().split('T')[0],
         notes: 'Quick Contribution'
@@ -66,7 +66,7 @@ export function Goals() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-0 px-6 max-w-2xl mx-auto mt-4 pb-20">
+      <div className="flex flex-col gap-2.5 sm:gap-3 px-4 sm:px-6 max-w-2xl mx-auto mt-4 pb-20">
         {goals.map((goal) => (
           <GoalCard 
             key={goal.id} 
@@ -175,7 +175,7 @@ function GoalCard({ goal, currency, onContribute, onDelete, onEdit }: any) {
   return (
     <div 
       onClick={onEdit}
-      className="bg-white p-4 transition-all group flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer border-b border-slate-50 last:border-0"
+      className="group p-3 sm:p-4 transition-all bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-800 hover:border-primary/30 dark:hover:border-primary/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm rounded-2xl cursor-pointer relative overflow-hidden"
     >
       <div className="flex items-start sm:items-center gap-4 w-full">
          {/* Left: emoji */}
@@ -286,13 +286,23 @@ function GoalModal({ onClose, onSave, onDelete, goal }: any) {
 
         <form onSubmit={(e) => {
           e.preventDefault();
-          onSave({ 
+          const goalData: any = { 
             ...formData, 
             target: Number(formData.target), 
-            current: Number(formData.current),
-            interestRate: formData.interestRate ? Number(formData.interestRate) : undefined,
-            minPayment: formData.minPayment ? Number(formData.minPayment) : undefined
-          });
+            current: Number(formData.current)
+          };
+          if (formData.interestRate) {
+            goalData.interestRate = Number(formData.interestRate);
+          } else {
+            delete goalData.interestRate;
+          }
+          if (formData.minPayment) {
+            goalData.minPayment = Number(formData.minPayment);
+          } else {
+            delete goalData.minPayment;
+          }
+          
+          onSave(goalData);
           onClose();
         }} className="space-y-6">
           <div className="flex p-1 bg-surface-100 dark:bg-surface-800 rounded-[14px] border border-surface-200 dark:border-surface-700/50 w-full shrink-0">

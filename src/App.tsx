@@ -60,6 +60,9 @@ type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calc
 export default function App() {
   const { t } = useTranslation();
   const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId, transactions, categories, updateSettings } = useApp();
+
+
+
   const [activeTab, setActiveTab] = useState<Tab>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -91,6 +94,73 @@ export default function App() {
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
   const [isSwitchAccountModalOpen, setIsSwitchAccountModalOpen] = useState(false);
   const [showBypass, setShowBypass] = useState(false);
+
+  // Back button interception and history navigation for Android/PWA
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (isGlobalModalOpen) {
+        setIsGlobalModalOpen(false);
+        // Push state again so the back button is intercepted again
+        window.history.pushState({ tab: activeTab }, '', window.location.pathname);
+        return;
+      }
+      if (isExitModalOpen) {
+        setIsExitModalOpen(false);
+        window.history.pushState({ tab: activeTab }, '', window.location.pathname);
+        return;
+      }
+      if (isSwitchAccountModalOpen) {
+        setIsSwitchAccountModalOpen(false);
+        window.history.pushState({ tab: activeTab }, '', window.location.pathname);
+        return;
+      }
+      
+      if (event.state && event.state.tab) {
+         if (event.state.tab !== activeTab) {
+             setActiveTab(event.state.tab);
+         }
+      } else {
+        if (activeTab !== 'dashboard') {
+          setActiveTab('dashboard');
+        } else {
+          // Check for double tap to exit
+          const currentTime = new Date().getTime();
+          const lastBackPressTime = parseInt(sessionStorage.getItem('lastBackPressTime') || '0');
+          const timeDiff = currentTime - lastBackPressTime;
+          
+          if (timeDiff < 2000) {
+            // Let it exit
+            window.history.go(-2); 
+          } else {
+            sessionStorage.setItem('lastBackPressTime', currentTime.toString());
+            addToast('Tap back again to exit', 'info');
+            window.history.pushState({ tab: 'dashboard' }, '', window.location.pathname);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [activeTab, isGlobalModalOpen, isExitModalOpen, isSwitchAccountModalOpen, addToast]);
+
+  // Initial history state
+  useEffect(() => {
+    if (!window.history.state || !window.history.state.tab) {
+      window.history.replaceState({ tab: activeTab }, '', window.location.pathname);
+    }
+  }, []);
+
+  const handleTabChange = (tab: Tab) => {
+    if (tab !== activeTab) {
+      setActiveTab(tab);
+      window.history.pushState({ tab }, '', window.location.pathname);
+    }
+  };
+
 
   useEffect(() => {
     if (loading) {
@@ -175,7 +245,7 @@ export default function App() {
   useEffect(() => {
     const handleSetTab = (e: any) => {
       if (e.detail) {
-        setActiveTab(e.detail);
+        handleTabChange(e.detail);
       }
     };
     const handleOpen = (e: any) => {
@@ -352,7 +422,7 @@ export default function App() {
                   {/* Top Items */}
                   <div className="space-y-0.5">
                     <button
-                      onClick={() => { setActiveTab('dashboard'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('dashboard'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer",
                         activeTab === 'dashboard' ? "bg-purple-100/50 dark:bg-purple-900/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -368,7 +438,7 @@ export default function App() {
                     </button>
 
                     <button
-                      onClick={() => { setActiveTab('transactions'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('transactions'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer",
                         activeTab === 'transactions' ? "bg-emerald-50 dark:bg-emerald-900/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -389,7 +459,7 @@ export default function App() {
                     <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase px-3 mb-1">Financial Utilities</p>
                     
                     <button
-                      onClick={() => { setActiveTab('currency-converter'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('currency-converter'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'currency-converter' && "bg-slate-50 dark:bg-slate-800"
@@ -405,7 +475,7 @@ export default function App() {
                     </button>
                     
                     <button
-                      onClick={() => { setActiveTab('loan-manager'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('loan-manager'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'loan-manager' && "bg-slate-50 dark:bg-slate-800"
@@ -421,7 +491,7 @@ export default function App() {
                     </button>
                     
                     <button
-                      onClick={() => { setActiveTab('tax-calculation'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('tax-calculation'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'tax-calculation' && "bg-slate-50 dark:bg-slate-800"
@@ -442,7 +512,7 @@ export default function App() {
                     <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase px-3 mb-1">Planning & Budgeting</p>
                     
                     <button
-                      onClick={() => { setActiveTab('keep-notes'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('keep-notes'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'keep-notes' && "bg-slate-50 dark:bg-slate-800"
@@ -458,7 +528,7 @@ export default function App() {
                     </button>
                     
                     <button
-                      onClick={() => { setActiveTab('budgets'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('budgets'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'budgets' && "bg-slate-50 dark:bg-slate-800"
@@ -474,7 +544,7 @@ export default function App() {
                     </button>
                     
                     <button
-                      onClick={() => { setActiveTab('categories'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('categories'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'categories' && "bg-slate-50 dark:bg-slate-800"
@@ -490,7 +560,7 @@ export default function App() {
                     </button>
                     
                     <button
-                      onClick={() => { setActiveTab('goals'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('goals'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'goals' && "bg-slate-50 dark:bg-slate-800"
@@ -506,7 +576,7 @@ export default function App() {
                     </button>
                     
                     <button
-                      onClick={() => { setActiveTab('recurring'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('recurring'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50",
                         activeTab === 'recurring' && "bg-slate-50 dark:bg-slate-800"
@@ -525,7 +595,7 @@ export default function App() {
                   {/* Bottom Actions */}
                   <div className="space-y-0.5 pt-1">
                     <button
-                      onClick={() => { setActiveTab('settings'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('settings'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer",
                         activeTab === 'settings' ? "bg-purple-100/50 dark:bg-purple-900/30" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -541,7 +611,7 @@ export default function App() {
                     </button>
 
                     <button
-                      onClick={() => { setActiveTab('admin'); setIsNavigationDrawerOpen(false); }}
+                      onClick={() => { handleTabChange('admin'); setIsNavigationDrawerOpen(false); }}
                       className={cn(
                         "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer",
                         activeTab === 'admin' ? "bg-red-50 dark:bg-red-900/20" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -737,7 +807,7 @@ export default function App() {
               id={`nav-item-${item.id}`}
               key={item.id}
               onClick={() => {
-                setActiveTab(item.id as Tab);
+                handleTabChange(item.id as Tab);
                 setIsMobileMenuOpen(false);
               }}
               className={cn(
@@ -882,7 +952,7 @@ export default function App() {
           <div className="flex items-center gap-2 md:gap-6">
              {/* Desktop Profile Greeting */}
              {user && (
-               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-surface-200 border border-surface-300 shadow-sm hover:shadow-md transition-shadow group cursor-pointer" onClick={() => setActiveTab('settings')}>
+               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-surface-200 border border-surface-300 shadow-sm hover:shadow-md transition-shadow group cursor-pointer" onClick={() => handleTabChange('settings')}>
                  <div className="text-right hidden md:block">
                    <p id="greeting-label" className="text-[9px] font-black text-emerald-600 uppercase tracking-widest leading-none mb-0.5">Hello,</p>
                    <p id="user-display-name" className="text-xs font-black text-surface-900 leading-none truncate max-w-[100px]">
@@ -906,7 +976,7 @@ export default function App() {
              )}
 
              {!user && isLocalMode && (
-               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-surface-200 border border-surface-300 shadow-sm hover:shadow-md transition-shadow group cursor-pointer animate-fade-in" onClick={() => setActiveTab('settings')}>
+               <div id="desktop-profile-greeting" className="hidden sm:flex items-center gap-3 md:gap-4 py-1 md:py-1.5 px-2 md:px-3 rounded-full bg-surface-200 border border-surface-300 shadow-sm hover:shadow-md transition-shadow group cursor-pointer animate-fade-in" onClick={() => handleTabChange('settings')}>
                  <div className="text-right hidden md:block">
                    <p id="greeting-label" className="text-[9px] font-black text-amber-600 uppercase tracking-widest leading-none mb-0.5 font-bold">Guest Mode</p>
                    <p id="user-display-name" className="text-xs font-black text-surface-500 leading-none truncate max-w-[100px]">
@@ -940,8 +1010,8 @@ export default function App() {
           </div>
         </header>
 
-        <div id="view-container" className="flex-1 overflow-y-auto p-2.5 sm:p-4 md:p-6 relative scroll-smooth bg-surface-50">
-          {isAdsEnabled && (
+        {isAdsEnabled && (
+          <div className="px-2.5 sm:px-4 md:px-6 pt-2">
             <motion.div 
               key={`${adNetwork}-${adMode}`}
               initial={{ height: 0, opacity: 0 }} 
@@ -1040,7 +1110,10 @@ export default function App() {
                 </a>
               </div>
             </motion.div>
+          </div>
           )}
+        <div id="view-container" className="flex-1 overflow-y-auto p-2.5 sm:p-4 md:p-6 relative scroll-smooth bg-surface-50">
+          
 
           <AnimatePresence mode="wait">
             <motion.div
@@ -1082,9 +1155,7 @@ export default function App() {
             ].map(item => (
               <button
                 key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id as Tab);
-                }}
+                onClick={() => handleTabChange(item.id as Tab)}
                 className={cn(
                   "flex flex-col items-center justify-center py-2 px-1 flex-1 rounded-xl transition-all relative overflow-hidden",
                   activeTab === item.id ? "text-primary dark:text-blue-400 bg-primary/10 dark:bg-blue-500/15 font-black" : "text-surface-700 active:text-surface-950 font-bold"
@@ -1119,9 +1190,7 @@ export default function App() {
             ].map(item => (
               <button
                 key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id as Tab);
-                }}
+                onClick={() => handleTabChange(item.id as Tab)}
                 className={cn(
                   "flex flex-col items-center justify-center py-2 px-1 flex-1 rounded-xl transition-all relative overflow-hidden",
                   activeTab === item.id ? "text-primary dark:text-blue-400 bg-primary/10 dark:bg-blue-500/15 font-black" : "text-surface-700 active:text-surface-950 font-bold"

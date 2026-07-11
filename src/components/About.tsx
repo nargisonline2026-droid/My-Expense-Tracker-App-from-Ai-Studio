@@ -59,9 +59,9 @@ const About: React.FC<AboutProps> = ({ onBack }) => {
             <div className="w-6 h-6 rounded-full bg-[#f5f3ff] dark:bg-purple-900/30 text-[#7c3aed] flex items-center justify-center shrink-0">
               <User size={12} strokeWidth={2.5} />
             </div>
-            <h3 className="font-bold text-[13px] text-slate-900 dark:text-white">About Me</h3>
+            <h3 className="font-bold text-[14px] text-slate-900 dark:text-white">About Me</h3>
           </div>
-          <p className="text-[12px] text-slate-500 dark:text-slate-400 leading-snug font-medium">
+          <p className="text-[14px] text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
             Passionate about creating innovative solutions and building impactful digital experiences. Always learning, exploring, and pushing boundaries.
           </p>
         </div>
@@ -72,7 +72,7 @@ const About: React.FC<AboutProps> = ({ onBack }) => {
             <div className="w-6 h-6 rounded-full bg-[#f5f3ff] dark:bg-purple-900/30 text-[#7c3aed] flex items-center justify-center shrink-0">
               <Share2 size={12} strokeWidth={2.5} />
             </div>
-            <h3 className="font-bold text-[13px] text-slate-900 dark:text-white">Social</h3>
+            <h3 className="font-bold text-[14px] text-slate-900 dark:text-white">Social</h3>
           </div>
           
           <a href="https://www.youtube.com/@uniquetpoint" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between group cursor-pointer w-full">
@@ -81,8 +81,8 @@ const About: React.FC<AboutProps> = ({ onBack }) => {
                 <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
               </div>
               <div className="flex flex-col">
-                <span className="font-bold text-[13px] text-slate-900 dark:text-white leading-tight">YouTube</span>
-                <span className="text-[11px] text-slate-500 font-medium">@uniquetpoint</span>
+                <span className="font-bold text-[14px] text-slate-900 dark:text-white leading-tight">YouTube</span>
+                <span className="text-[12px] text-slate-500 font-medium">@uniquetpoint</span>
               </div>
             </div>
             <ExternalLink size={16} className="text-[#7c3aed] opacity-70 group-hover:opacity-100 transition-opacity" strokeWidth={1.5} />
