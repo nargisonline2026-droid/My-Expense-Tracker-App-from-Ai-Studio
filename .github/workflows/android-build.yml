@@ -75,25 +75,6 @@ jobs:
           ./gradlew signingReport --stacktrace
         working-directory: ./android
 
-      - name: Prepare optional release keystore from secret
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        working-directory: ./android
-        run: |
-          echo 'Creating keystore from secret'
-          mkdir -p keystore
-          # Decode base64 keystore into file (do NOT print secrets)
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > keystore/release.keystore
-          # Write signing properties securely using printf to avoid heredoc indentation issues
-          printf 'MYAPP_UPLOAD_STORE_FILE=keystore/release.keystore\nMYAPP_UPLOAD_STORE_PASSWORD=%s\nMYAPP_UPLOAD_KEY_ALIAS=%s\nMYAPP_UPLOAD_KEY_PASSWORD=%s\n' \
-            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > gradle.properties
-          # Restrict file permissions
-          chmod 600 keystore/release.keystore gradle.properties
-
       - name: Build Debug APK
         run: |
           ./gradlew clean assembleDebug --stacktrace
