@@ -6,13 +6,6 @@ on:
   pull_request:
     branches: [ "main" ]
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
 jobs:
   build:
     name: Build Android App
@@ -20,99 +13,89 @@ jobs:
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
-          cache: 'npm'
+          node-version: 22
 
-      - name: Install JS dependencies (npm ci)
-        run: |
-          npm ci
+      - name: Clear npm cache
+        run: npm cache clean --force
 
-      - name: Build Web Project (if present)
+      - name: Remove package-lock.json and node_modules
         run: |
-          npm run build --if-present
+          rm -rf package-lock.json node_modules
+
+      - name: Install Dependencies
+        run: npm install
+        env:
+          npm_config_build_from_source: true
+
+      - name: Verify Native Bindings
+        run: npm ls @tailwindcss/oxide
+
+      - name: Build Web Project
+        run: npm run build
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
           java-version: '17'
+          distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
-
-      - name: Ensure Gradle wrapper is executable
+      - name: Regenerate Gradle Wrapper
         run: |
-          if [ -f ./android/gradlew ]; then chmod +x ./android/gradlew; fi
+          cd android
+          gradle wrapper --gradle-version 8.0
 
-      - name: Regenerate Gradle Wrapper (if needed)
-        run: |
-          if [ -f ./gradlew ]; then ./gradlew wrapper --gradle-version 8.0; fi
-        working-directory: ./android
-
-      - name: Capacitor Sync (Android)
+      - name: Capacitor Sync
         run: npx cap sync android
 
       - name: Get Signing Report (SHA-1 Fingerprint)
         run: |
-          ./gradlew signingReport --stacktrace
-        working-directory: ./android
+          cd android
+          chmod +x gradlew
+          ./gradlew signingReport
 
       - name: Build Debug APK
         run: |
-          ./gradlew clean assembleDebug --stacktrace
-        working-directory: ./android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
 
       - name: Build Release APK
         run: |
+          cd android
+          chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
-        working-directory: ./android
 
       - name: Build Release Bundle (AAB)
         run: |
+          cd android
+          chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
-        working-directory: ./android
 
       - name: Upload Debug APK
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
           retention-days: 7
 
       - name: Upload Release APK
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-APK
           path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload Release AAB
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
-          if-no-files-found: warn
           retention-days: 30
