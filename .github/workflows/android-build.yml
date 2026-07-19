@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [ "main" ]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build Android App
@@ -13,77 +20,118 @@ jobs:
 
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 18
+          cache: 'npm'
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Install JS dependencies (npm ci)
+        run: |
+          npm ci
 
-      - name: Build Web Project
-        run: npm run build
+      - name: Build Web Project (if present)
+        run: |
+          npm run build --if-present
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
           distribution: 'temurin'
+          java-version: '17'
           cache: 'gradle'
 
-      - name: Regenerate Gradle Wrapper
-        run: |
-          cd android
-          gradle wrapper --gradle-version 8.0
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
-      - name: Capacitor Sync
+      - name: Ensure Gradle wrapper is executable
+        run: |
+          if [ -f ./android/gradlew ]; then chmod +x ./android/gradlew; fi
+
+      - name: Regenerate Gradle Wrapper (if needed)
+        run: |
+          if [ -f ./gradlew ]; then ./gradlew wrapper --gradle-version 8.0; fi
+        working-directory: ./android
+
+      - name: Capacitor Sync (Android)
         run: npx cap sync android
 
       - name: Get Signing Report (SHA-1 Fingerprint)
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew signingReport
+          ./gradlew signingReport --stacktrace
+        working-directory: ./android
+
+      - name: Prepare optional release keystore from secret
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: ./android
+        run: |
+          echo 'Creating keystore from secret'
+          mkdir -p keystore
+          # Decode base64 keystore into file (do NOT print secrets)
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > keystore/release.keystore
+          # Write signing properties securely using printf to avoid heredoc indentation issues
+          printf 'MYAPP_UPLOAD_STORE_FILE=keystore/release.keystore\nMYAPP_UPLOAD_STORE_PASSWORD=%s\nMYAPP_UPLOAD_KEY_ALIAS=%s\nMYAPP_UPLOAD_KEY_PASSWORD=%s\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > gradle.properties
+          # Restrict file permissions
+          chmod 600 keystore/release.keystore gradle.properties
 
       - name: Build Debug APK
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew clean assembleDebug --stacktrace
+        working-directory: ./android
 
       - name: Build Release APK
         run: |
-          cd android
-          chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
+        working-directory: ./android
 
       - name: Build Release Bundle (AAB)
         run: |
-          cd android
-          chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
+        working-directory: ./android
 
       - name: Upload Debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
           retention-days: 7
 
       - name: Upload Release APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-APK
           path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload Release AAB
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-AAB
           path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
           retention-days: 30
