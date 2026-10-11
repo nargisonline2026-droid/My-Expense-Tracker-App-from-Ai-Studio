@@ -2,9 +2,9 @@ name: Android CI/CD - Build & Artifacts
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   build:
@@ -12,88 +12,87 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=4096
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
-      - name: Set up Node.js
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Clear npm cache
-        run: npm cache clean --force
-
-      - name: Remove package-lock.json and node_modules
+      - name: Validate lockfile exists
         run: |
-          rm -rf package-lock.json node_modules
+          if [ ! -f package-lock.json ]; then
+            echo "package-lock.json is missing"
+            exit 1
+          fi
 
-      - name: Install Dependencies
-        run: npm install
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
         env:
-          npm_config_build_from_source: true
+          npm_config_build_from_source: false
 
-      - name: Verify Native Bindings
-        run: npm ls @tailwindcss/oxide
+      - name: Verify toolchain
+        run: |
+          node --version
+          npm --version
+          npx cap --version
 
-      - name: Build Web Project
+      - name: Build web app
         run: npm run build
 
-      - name: Set up JDK 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
+          cache: gradle
 
-      - name: Regenerate Gradle Wrapper
-        run: |
-          cd android
-          gradle wrapper --gradle-version 8.0
-
-      - name: Capacitor Sync
+      - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Get Signing Report (SHA-1 Fingerprint)
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew signingReport
-
-      - name: Build Debug APK
+      - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+        timeout-minutes: 20
 
-      - name: Build Release APK
+      - name: Build release APK
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
+        timeout-minutes: 25
 
-      - name: Build Release Bundle (AAB)
+      - name: Build release AAB
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
+        timeout-minutes: 25
 
-      - name: Upload Debug APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Debug-APK
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
 
-      - name: Upload Release APK
+      - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-APK
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 14
 
-      - name: Upload Release AAB
+      - name: Upload release AAB
         uses: actions/upload-artifact@v4
         with:
           name: MyExpense-Release-AAB
