@@ -110,31 +110,52 @@ jobs:
           set -e
           WRAPPER_DIR="android/gradle/wrapper"
           WRAPPER_JAR="$WRAPPER_DIR/gradle-wrapper.jar"
-          WRAPPER_PROPS="$WRAPPER_DIR/gradle-wrapper.properties"
           GRADLEW="android/gradlew"
 
-          mkdir -p "$WRAPPER_DIR"
-
-          if [ ! -f "$GRADLEW" ] || [ ! -f "$WRAPPER_JAR" ] || [ ! -f "$WRAPPER_PROPS" ]; then
-            echo "⚠️  Gradle wrapper is missing, regenerating..."
+          echo "🔍 Checking Gradle wrapper status..."
+          
+          # Always remove and regenerate if any file is missing or corrupt
+          if [ ! -f "$WRAPPER_JAR" ] || [ ! -f "$GRADLEW" ]; then
+            echo "⚠️  Gradle wrapper missing or incomplete, regenerating..."
             cd android
-            rm -rf gradle/wrapper gradlew gradlew.bat
-            mkdir -p gradle/wrapper
-
+            rm -rf gradle/wrapper gradlew gradlew.bat .gradle
+            
+            # Install/ensure Gradle is available
             if ! command -v gradle >/dev/null 2>&1; then
-              echo "Installing Gradle 8.7..."
+              echo "📦 Installing Gradle 8.7..."
               curl -L -o /tmp/gradle-8.7-bin.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
               sudo mkdir -p /opt/gradle
               sudo unzip -q /tmp/gradle-8.7-bin.zip -d /opt/gradle
               export PATH="/opt/gradle/gradle-8.7/bin:$PATH"
             fi
-
+            
+            echo "🔨 Generating Gradle wrapper..."
             gradle wrapper --gradle-version 8.7
             chmod +x gradlew
             cd ..
             echo "✅ Gradle wrapper regenerated successfully"
           else
-            echo "✅ Gradle wrapper is valid"
+            # Test JAR integrity
+            if ! unzip -t "$WRAPPER_JAR" >/dev/null 2>&1; then
+              echo "⚠️  Gradle wrapper JAR is corrupt, regenerating..."
+              cd android
+              rm -rf gradle/wrapper gradlew gradlew.bat .gradle
+              
+              if ! command -v gradle >/dev/null 2>&1; then
+                echo "📦 Installing Gradle 8.7..."
+                curl -L -o /tmp/gradle-8.7-bin.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+                sudo mkdir -p /opt/gradle
+                sudo unzip -q /tmp/gradle-8.7-bin.zip -d /opt/gradle
+                export PATH="/opt/gradle/gradle-8.7/bin:$PATH"
+              fi
+              
+              gradle wrapper --gradle-version 8.7
+              chmod +x gradlew
+              cd ..
+              echo "✅ Gradle wrapper regenerated successfully"
+            else
+              echo "✅ Gradle wrapper is valid"
+            fi
           fi
 
       - name: Sync Capacitor
