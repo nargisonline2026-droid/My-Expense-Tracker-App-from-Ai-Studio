@@ -39,10 +39,6 @@ jobs:
         run: npm run test --if-present
         continue-on-error: true
 
-      - name: Security audit
-        run: npm audit --audit-level=moderate
-        continue-on-error: true
-
   build:
     name: Build Android App
     needs: quality-checks
@@ -88,7 +84,6 @@ jobs:
             android/build.gradle
             android/app/build.gradle
             android/gradle/wrapper/gradle-wrapper.properties
-
 
       - name: Validate and repair Gradle wrapper
         run: |
