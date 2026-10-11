@@ -91,45 +91,45 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
-          cache-dependency-path: android/build.gradle.kts
+          cache-dependency-path: |
+            android/build.gradle
+            android/app/build.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Validate Android Gradle project
+        run: |
+          set -e
+          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
+            echo "❌ ERROR: Android Gradle project not found"
+            exit 1
+          fi
+          echo "✅ Android gradle project detected"
 
       - name: Validate and repair Gradle wrapper
         run: |
           set -e
-          WRAPPER_JAR="android/gradle/wrapper/gradle-wrapper.jar"
-          
-          if [ ! -f "$WRAPPER_JAR" ]; then
-            echo "⚠️  Gradle wrapper jar missing, regenerating..."
+          WRAPPER_DIR="android/gradle/wrapper"
+          WRAPPER_JAR="$WRAPPER_DIR/gradle-wrapper.jar"
+          WRAPPER_PROPS="$WRAPPER_DIR/gradle-wrapper.properties"
+          GRADLEW="android/gradlew"
+
+          mkdir -p "$WRAPPER_DIR"
+
+          if [ ! -f "$GRADLEW" ] || [ ! -f "$WRAPPER_JAR" ] || [ ! -f "$WRAPPER_PROPS" ]; then
+            echo "⚠️  Gradle wrapper is missing, regenerating..."
             cd android
-            rm -rf gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties gradlew gradlew.bat
-            
-            # Install Gradle if not available
+            rm -rf gradle/wrapper gradlew gradlew.bat
+            mkdir -p gradle/wrapper
+
             if ! command -v gradle >/dev/null 2>&1; then
-              echo "Installing Gradle 8.9..."
-              curl -L -o /tmp/gradle-8.9-bin.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+              echo "Installing Gradle 8.7..."
+              curl -L -o /tmp/gradle-8.7-bin.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
               sudo mkdir -p /opt/gradle
-              sudo unzip -q /tmp/gradle-8.9-bin.zip -d /opt/gradle
-              export PATH="/opt/gradle/gradle-8.9/bin:$PATH"
+              sudo unzip -q /tmp/gradle-8.7-bin.zip -d /opt/gradle
+              export PATH="/opt/gradle/gradle-8.7/bin:$PATH"
             fi
-            
-            gradle wrapper --gradle-version 8.9
-            chmod +x gradlew
-            cd ..
-            echo "✅ Gradle wrapper regenerated successfully"
-          elif ! unzip -t "$WRAPPER_JAR" >/dev/null 2>&1; then
-            echo "⚠️  Gradle wrapper jar is corrupt, regenerating..."
-            cd android
-            rm -rf gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties gradlew gradlew.bat
-            
-            if ! command -v gradle >/dev/null 2>&1; then
-              echo "Installing Gradle 8.9..."
-              curl -L -o /tmp/gradle-8.9-bin.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
-              sudo mkdir -p /opt/gradle
-              sudo unzip -q /tmp/gradle-8.9-bin.zip -d /opt/gradle
-              export PATH="/opt/gradle/gradle-8.9/bin:$PATH"
-            fi
-            
-            gradle wrapper --gradle-version 8.9
+
+            gradle wrapper --gradle-version 8.7
             chmod +x gradlew
             cd ..
             echo "✅ Gradle wrapper regenerated successfully"
