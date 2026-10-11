@@ -1,4 +1,4 @@
-// Root build.gradle
+// build.gradle (at project root)
 buildscript {
     repositories {
         google()
@@ -15,6 +15,18 @@ allprojects {
         google()
         mavenCentral()
     }
+}
+
+ext {
+    compileSdkVersion = 34
+    targetSdkVersion = 34
+    minSdkVersion = 24
+    androidxAppCompatVersion = '1.6.1'
+    androidxCoordinatorLayoutVersion = '1.2.0'
+    coreSplashScreenVersion = '1.0.1'
+    junitVersion = '4.13.2'
+    androidxJunitVersion = '1.1.5'
+    androidxEspressoCoreVersion = '3.5.1'
 }
 
 task clean(type: Delete) {
