@@ -19,7 +19,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Full history for quality tools
+          fetch-depth: 0
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -91,6 +91,51 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+          cache-dependency-path: android/build.gradle.kts
+
+      - name: Validate and repair Gradle wrapper
+        run: |
+          set -e
+          WRAPPER_JAR="android/gradle/wrapper/gradle-wrapper.jar"
+          
+          if [ ! -f "$WRAPPER_JAR" ]; then
+            echo "⚠️  Gradle wrapper jar missing, regenerating..."
+            cd android
+            rm -rf gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties gradlew gradlew.bat
+            
+            # Install Gradle if not available
+            if ! command -v gradle >/dev/null 2>&1; then
+              echo "Installing Gradle 8.9..."
+              curl -L -o /tmp/gradle-8.9-bin.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+              sudo mkdir -p /opt/gradle
+              sudo unzip -q /tmp/gradle-8.9-bin.zip -d /opt/gradle
+              export PATH="/opt/gradle/gradle-8.9/bin:$PATH"
+            fi
+            
+            gradle wrapper --gradle-version 8.9
+            chmod +x gradlew
+            cd ..
+            echo "✅ Gradle wrapper regenerated successfully"
+          elif ! unzip -t "$WRAPPER_JAR" >/dev/null 2>&1; then
+            echo "⚠️  Gradle wrapper jar is corrupt, regenerating..."
+            cd android
+            rm -rf gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties gradlew gradlew.bat
+            
+            if ! command -v gradle >/dev/null 2>&1; then
+              echo "Installing Gradle 8.9..."
+              curl -L -o /tmp/gradle-8.9-bin.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+              sudo mkdir -p /opt/gradle
+              sudo unzip -q /tmp/gradle-8.9-bin.zip -d /opt/gradle
+              export PATH="/opt/gradle/gradle-8.9/bin:$PATH"
+            fi
+            
+            gradle wrapper --gradle-version 8.9
+            chmod +x gradlew
+            cd ..
+            echo "✅ Gradle wrapper regenerated successfully"
+          else
+            echo "✅ Gradle wrapper is valid"
+          fi
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -175,7 +220,7 @@ jobs:
       - name: Cleanup Gradle cache
         if: always()
         run: |
-          find .gradle -type f -atime +30 -delete
+          find .gradle -type f -atime +30 -delete || true
 
       - name: Build summary
         if: always()
@@ -199,4 +244,3 @@ jobs:
             echo "❌ Build failed"
             exit 1
           fi
-          
