@@ -1,5 +1,16 @@
-include ':app'
-include ':capacitor-cordova-android-plugins'
-project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
+// settings.gradle (at project root)
+rootProject.name = 'MyExpenseTracker'
 
-apply from: 'capacitor.settings.gradle'
+include ':app'
+project(':app').projectDir = new File(rootDir, 'android/app')
+include ':capacitor-android'
+project(':capacitor-android').projectDir = new File(rootDir, 'node_modules/@capacitor/android')
+include ':capacitor-cordova-android-plugins'
+project(':capacitor-cordova-android-plugins').projectDir = new File(rootDir, 'android/capacitor-cordova-android-plugins')
+
+
+
+
+
+
+
