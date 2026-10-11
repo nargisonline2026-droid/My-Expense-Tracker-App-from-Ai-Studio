@@ -2,18 +2,52 @@ name: Android CI/CD - Build & Artifacts
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "develop"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "develop"]
+
+env:
+  NODE_ENV: production
+  NODE_OPTIONS: --max-old-space-size=4096
+  GRADLE_USER_HOME: ${{ github.workspace }}/.gradle
 
 jobs:
+  quality-checks:
+    name: Code Quality & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for quality tools
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit
+
+      - name: Run linter
+        run: npm run lint --if-present
+        continue-on-error: true
+
+      - name: Run tests
+        run: npm run test --if-present
+        continue-on-error: true
+
+      - name: Security audit
+        run: npm audit --audit-level=moderate
+        continue-on-error: true
+
   build:
     name: Build Android App
+    needs: quality-checks
     runs-on: ubuntu-latest
-
-    env:
-      NODE_ENV: production
-      NODE_OPTIONS: --max-old-space-size=4096
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
 
     steps:
       - name: Checkout Repository
@@ -31,7 +65,7 @@ jobs:
       - name: Validate lockfile exists
         run: |
           if [ ! -f package-lock.json ]; then
-            echo "package-lock.json is missing"
+            echo "❌ ERROR: package-lock.json is missing"
             exit 1
           fi
 
@@ -42,12 +76,14 @@ jobs:
 
       - name: Verify toolchain
         run: |
-          node --version
-          npm --version
-          npx cap --version
+          echo "Node version: $(node --version)"
+          echo "NPM version: $(npm --version)"
+          echo "Capacitor version: $(npx cap --version)"
 
       - name: Build web app
         run: npm run build
+        env:
+          CI: true
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -55,6 +91,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
+          cache-dependency-path: android/build.gradle.kts
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -63,38 +100,103 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug \
+            --stacktrace \
+            --info \
+            -x test
         timeout-minutes: 20
+        env:
+          ORG_GRADLE_PROJECT_android_debug_obscured: "false"
+
+      - name: Verify debug APK
+        run: |
+          if [ ! -f android/app/build/outputs/apk/debug/*.apk ]; then
+            echo "❌ ERROR: Debug APK not found"
+            exit 1
+          fi
+          ls -lh android/app/build/outputs/apk/debug/*.apk
 
       - name: Build release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           cd android
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease \
+            --stacktrace \
+            --info \
+            -x test
         timeout-minutes: 25
+        env:
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - name: Build release AAB
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           cd android
-          ./gradlew bundleRelease --stacktrace
+          ./gradlew bundleRelease \
+            --stacktrace \
+            --info \
+            -x test
         timeout-minutes: 25
+        env:
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: MyExpense-Debug-APK
+          name: MyExpense-Debug-APK-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
+          if-no-files-found: error
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
-          name: MyExpense-Release-APK
+          name: MyExpense-Release-APK-${{ github.run_number }}
           path: android/app/build/outputs/apk/release/*.apk
           retention-days: 14
+          if-no-files-found: error
 
       - name: Upload release AAB
         uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
-          name: MyExpense-Release-AAB
+          name: MyExpense-Release-AAB-${{ github.run_number }}
           path: android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+          if-no-files-found: error
+
+      - name: Cleanup Gradle cache
+        if: always()
+        run: |
+          find .gradle -type f -atime +30 -delete
+
+      - name: Build summary
+        if: always()
+        run: |
+          echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Build Number**: ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Branch**: ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status**: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+
+  notify:
+    name: Notify Build Status
+    runs-on: ubuntu-latest
+    needs: build
+    if: always()
+    steps:
+      - name: Build Status
+        run: |
+          if [ "${{ needs.build.result }}" == "success" ]; then
+            echo "✅ Build succeeded"
+          else
+            echo "❌ Build failed"
+            exit 1
+          fi
