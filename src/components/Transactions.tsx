@@ -27,7 +27,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { formatCurrency, cn, generateId } from '../lib/utils';
+import { formatCurrency, formatPdfCurrency, cn, generateId } from '../lib/utils';
 import { Transaction, TransactionType } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import { getCategorizationSuggestion } from '../services/geminiService';
@@ -308,22 +308,121 @@ export function Transactions() {
   };
 
   const handleExportPDF = () => {
-    const doc = new jsPDF();
-    doc.text('Expense Insights Report', 14, 20);
-    const tableData = filteredTransactions.map(t => [
-      t.date,
-      t.category,
-      t.notes,
-      t.type,
-      formatCurrency(t.amount, settings.currency),
-      t.taxAmount ? formatCurrency(t.taxAmount, settings.currency) : '-'
-    ]);
-    autoTable(doc, {
-      head: [['Date', 'Category', 'Notes', 'Type', 'Amount', 'Tax']],
-      body: tableData,
-      startY: 30,
-    });
-    doc.save('expenses_report.pdf');
+    try {
+      const doc = new jsPDF();
+      const timeframeLabel = getSelectedTimeframeLabel();
+      const reportDate = new Date().toLocaleDateString(undefined, { 
+        year: 'numeric', 
+        month: 'short', 
+        day: 'numeric' 
+      });
+
+      // Target transactions based on current filter/timeframe
+      const targetTxns = filteredTransactions.length > 0 ? filteredTransactions : timeframeTransactions;
+
+      // Header Banner
+      doc.setFillColor(56, 109, 246); // Primary Blue
+      doc.rect(0, 0, 210, 34, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Monthly Spending Report', 14, 16);
+
+      doc.setFontSize(9.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Period: ${timeframeLabel}   |   Generated: ${reportDate}`, 14, 26);
+
+      // Financial Summary Block
+      const expTotal = targetTxns.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+      const incTotal = targetTxns.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
+      const cashTotal = targetTxns.filter(t => t.type === 'cash').reduce((acc, t) => acc + t.amount, 0);
+      const netTotal = incTotal - expTotal + cashTotal;
+
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(14, 40, 182, 24, 2, 2, 'F');
+
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(100, 116, 139);
+      doc.text('TOTAL EXPENSE', 20, 48);
+      doc.text('TOTAL INCOME', 66, 48);
+      doc.text('CASH TRANSACTIONS', 112, 48);
+      doc.text('NET BALANCE', 158, 48);
+
+      doc.setFontSize(10.5);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(225, 29, 72); // Rose
+      doc.text(formatPdfCurrency(expTotal, settings.currency), 20, 57);
+
+      doc.setTextColor(16, 185, 129); // Emerald
+      doc.text(formatPdfCurrency(incTotal, settings.currency), 66, 57);
+
+      doc.setTextColor(37, 99, 235); // Blue
+      doc.text(formatPdfCurrency(cashTotal, settings.currency), 112, 57);
+
+      if (netTotal >= 0) {
+        doc.setTextColor(16, 185, 129);
+      } else {
+        doc.setTextColor(225, 29, 72);
+      }
+      doc.text(formatPdfCurrency(netTotal, settings.currency), 158, 57);
+
+      // Transactions Table
+      const tableData = targetTxns.map(t => [
+        t.date,
+        t.category || 'Uncategorized',
+        t.notes || '-',
+        t.type ? t.type.toUpperCase() : 'EXPENSE',
+        formatPdfCurrency(t.amount, settings.currency),
+        t.taxAmount ? formatPdfCurrency(t.taxAmount, settings.currency) : '-'
+      ]);
+
+      autoTable(doc, {
+        head: [['Date', 'Category', 'Description / Note', 'Type', 'Amount', 'Tax']],
+        body: tableData,
+        startY: 70,
+        headStyles: {
+          fillColor: [56, 109, 246],
+          textColor: 255,
+          fontStyle: 'bold',
+          fontSize: 9
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252]
+        },
+        styles: {
+          fontSize: 8.5,
+          cellPadding: 3,
+          valign: 'middle'
+        },
+        columnStyles: {
+          0: { cellWidth: 24 },
+          1: { cellWidth: 32 },
+          2: { cellWidth: 'auto' },
+          3: { cellWidth: 22 },
+          4: { cellWidth: 28, halign: 'right' },
+          5: { cellWidth: 20, halign: 'right' }
+        },
+        didDrawPage: (data) => {
+          const pageCount = (doc as any).internal.getNumberOfPages();
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text(
+            `Page ${data.pageNumber} of ${pageCount} - Monthly Spending Report`,
+            14,
+            doc.internal.pageSize.height - 10
+          );
+        }
+      });
+
+      const sanitizedLabel = timeframeLabel.replace(/[^a-zA-Z0-9_-]/g, '_');
+      doc.save(`spending_report_${sanitizedLabel}.pdf`);
+      addToast?.('Monthly spending report downloaded as PDF!', 'success');
+    } catch (err) {
+      console.error('Failed to export PDF:', err);
+      addToast?.('Failed to generate PDF report', 'error');
+    }
   };
 
   return (
@@ -406,7 +505,12 @@ export function Transactions() {
               <Download size={14} />
               <span className="text-[10px] uppercase font-bold tracking-wider">CSV</span>
             </button>
-            <button onClick={handleExportPDF} className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800 dark:hover:bg-rose-900/50 rounded-lg transition-colors whitespace-nowrap shadow-sm" title="Export PDF">
+            <button 
+              onClick={handleExportPDF} 
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800 dark:hover:bg-rose-900/50 rounded-lg transition-colors whitespace-nowrap shadow-sm cursor-pointer" 
+              title="Export PDF"
+              aria-label="Export PDF"
+            >
               <FileDown size={14} />
               <span className="text-[10px] uppercase font-bold tracking-wider">PDF</span>
             </button>

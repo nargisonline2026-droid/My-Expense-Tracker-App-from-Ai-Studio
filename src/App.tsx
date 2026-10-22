@@ -59,7 +59,7 @@ type Tab = 'dashboard' | 'transactions' | 'budgets' | 'loan-manager' | 'tax-calc
 
 export default function App() {
   const { t } = useTranslation();
-  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, isAdsEnabled, adNetwork, adMode, admobTestUnitId, admobRealUnitId, applovinTestUnitId, applovinRealUnitId, transactions, categories, updateSettings } = useApp();
+  const { user, isLocalMode, signIn, logout, loading, notificationError, notificationTitle, clearNotification, showNotification, lastSyncTime, settings, signInWithEmail, enableLocalMode, addToast, isAdmin, transactions, categories, updateSettings } = useApp();
 
 
 
@@ -173,9 +173,11 @@ export default function App() {
     }
   }, [loading]);
   
-  // Remove restriction so both admin and regular users can see the admin feature
+  // Restrict access to admin panel: redirect to dashboard if not admin
   useEffect(() => {
-    // Admin tab is now visible to all users
+    if (activeTab === 'admin' && !isAdmin) {
+      setActiveTab('dashboard');
+    }
   }, [activeTab, isAdmin]);
 
   // Budget threshold warning engine (evaluates monthly spending against category limits at 80%)
@@ -280,7 +282,7 @@ export default function App() {
     { id: 'goals', name: t('Goals', 'Goals'), icon: Target },
     { id: 'recurring', name: t('Subscription', 'Subscription'), icon: Repeat },
     { id: 'settings', name: t('Settings', 'Settings'), icon: SettingsIcon },
-    { id: 'admin', name: t('Admin', 'Admin / User Metrics'), icon: Shield },
+    ...(isAdmin ? [{ id: 'admin', name: t('Admin', 'Admin / User Metrics'), icon: Shield }] : []),
   ];
 
   const itemColors: Record<string, { icon: string, bg: string, hover: string }> = {
@@ -610,21 +612,23 @@ export default function App() {
                       <ChevronRight size={16} className={cn("text-slate-300", activeTab === 'settings' && "text-purple-400")} />
                     </button>
 
-                    <button
-                      onClick={() => { handleTabChange('admin'); setIsNavigationDrawerOpen(false); }}
-                      className={cn(
-                        "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer",
-                        activeTab === 'admin' ? "bg-red-50 dark:bg-red-900/20" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                      )}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-[12px] bg-[#ff4757] flex items-center justify-center shadow-sm">
-                          <Shield size={16} className="text-white" />
+                    {isAdmin && (
+                      <button
+                        onClick={() => { handleTabChange('admin'); setIsNavigationDrawerOpen(false); }}
+                        className={cn(
+                          "w-full flex items-center justify-between px-3 py-1.5 rounded-[16px] transition-all cursor-pointer",
+                          activeTab === 'admin' ? "bg-red-50 dark:bg-red-900/20" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                        )}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-[12px] bg-[#ff4757] flex items-center justify-center shadow-sm">
+                            <Shield size={16} className="text-white" />
+                          </div>
+                          <span className={cn("font-bold text-[14px]", activeTab === 'admin' ? "text-rose-600 dark:text-rose-400" : "text-slate-700 dark:text-slate-200")}>Admin Panel</span>
                         </div>
-                        <span className={cn("font-bold text-[14px]", activeTab === 'admin' ? "text-rose-600 dark:text-rose-400" : "text-slate-700 dark:text-slate-200")}>Admin Panel</span>
-                      </div>
-                      <ChevronRight size={16} className={cn("text-slate-300", activeTab === 'admin' && "text-rose-400")} />
-                    </button>
+                        <ChevronRight size={16} className={cn("text-slate-300", activeTab === 'admin' && "text-rose-400")} />
+                      </button>
+                    )}
                   </div>
                   
                   {/* Logout Action */}
@@ -1010,108 +1014,7 @@ export default function App() {
           </div>
         </header>
 
-        {isAdsEnabled && (
-          <div className="px-2.5 sm:px-4 md:px-6 pt-2">
-            <motion.div 
-              key={`${adNetwork}-${adMode}`}
-              initial={{ height: 0, opacity: 0 }} 
-              animate={{ height: 'auto', opacity: 1 }} 
-              exit={{ height: 0, opacity: 0 }}
-              className={cn(
-                "max-w-7xl mx-auto mb-1.5 border p-1.5 px-3 md:p-2 md:px-4 flex flex-row items-center justify-between gap-10 overflow-hidden relative group rounded-xl transition-all duration-300 min-h-[48px] md:min-h-[50px] shadow-xs",
-                adNetwork === 'admob'
-                  ? adMode === 'test'
-                    ? "bg-gradient-to-r from-emerald-100 to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/10 border-emerald-200 dark:border-emerald-800/30"
-                    : "bg-gradient-to-r from-rose-100 to-amber-50 dark:from-rose-950/20 dark:to-amber-950/10 border-rose-200 dark:border-rose-800/30"
-                  : adMode === 'test'
-                  ? "bg-gradient-to-r from-indigo-100 to-violet-50 dark:from-indigo-950/20 dark:to-violet-950/10 border-indigo-200 dark:border-indigo-800/30"
-                  : "bg-gradient-to-r from-purple-100 to-fuchsia-50 dark:from-purple-950/20 dark:to-fuchsia-950/10 border-purple-200 dark:border-purple-800/30"
-              )}
-            >
-              <div className="absolute right-0 top-0 text-[18px] md:text-[24px] font-black font-sans text-surface-900/5 dark:text-white/5 select-none pointer-events-none transform translate-y-1 translate-x-2 uppercase">
-                {adNetwork === 'admob' ? 'ADMOB' : 'APPLOVIN'}
-              </div>
-              <div className="flex items-center gap-2 md:gap-3 shrink-0 flex-1 min-w-0">
-                <div className={cn(
-                  "w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-white text-sm font-black flex items-center justify-center shadow-xs shrink-0 transition-all duration-300",
-                  adNetwork === 'admob'
-                    ? adMode === 'test'
-                      ? "bg-emerald-600 shadow-emerald-500/10"
-                      : "bg-rose-600 shadow-rose-500/10"
-                    : adMode === 'test'
-                    ? "bg-indigo-600 shadow-indigo-500/10"
-                    : "bg-purple-600 shadow-purple-500/10"
-                )}>
-                  💵
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
-                    <span className={cn(
-                      "text-white text-[7px] md:text-[8px] font-black px-1.5 py-0.5 rounded uppercase font-sans tracking-wider leading-none shadow-sm transition-all duration-300",
-                      adNetwork === 'admob'
-                        ? adMode === 'test'
-                          ? "bg-emerald-600 shadow-emerald-500/20"
-                          : "bg-rose-600 shadow-rose-500/20"
-                        : adMode === 'test'
-                        ? "bg-indigo-600 shadow-indigo-500/20"
-                        : "bg-purple-600 shadow-purple-500/20"
-                    )}>
-                      {adNetwork === 'admob' ? 'AdMob' : 'AppLovin MAX'}&nbsp;
-                      {adMode === 'test' ? 'Test' : 'Live'}
-                    </span>
-                    <span className="text-[10px] md:text-xs font-bold text-surface-900 dark:text-white font-sans truncate pr-1">
-                      {adNetwork === 'admob'
-                        ? adMode === 'test'
-                          ? "Monte Carlo Evaluation"
-                          : "Google Direct Sponsorship"
-                        : adMode === 'test'
-                        ? "AppLovin Integration Active"
-                        : "Claim Partner Cash Rewards"}
-                    </span>
-                    <span className="hidden lg:inline-block font-mono text-[8px] bg-surface-200/60 dark:bg-surface-800/90 text-surface-500 dark:text-surface-400 px-1.5 py-0.5 rounded font-black max-w-[120px] truncate" title={adNetwork === 'admob' ? (adMode === 'test' ? admobTestUnitId : admobRealUnitId) : (adMode === 'test' ? applovinTestUnitId : applovinRealUnitId)}>
-                      SDK: {adNetwork === 'admob' ? (adMode === 'test' ? admobTestUnitId : admobRealUnitId) : (adMode === 'test' ? applovinTestUnitId : applovinRealUnitId)}
-                    </span>
-                  </div>
-                  <p className="hidden sm:block text-[9px] md:text-[10px] text-surface-600 dark:text-surface-300 font-medium leading-tight mt-0.5 font-sans truncate">
-                    {adNetwork === 'admob'
-                      ? adMode === 'test'
-                        ? "Claim free BDT 500 Daily Reward package for evaluation."
-                        : "Automated spreadsheet synchronization and cross-border bank accounting."
-                      : adMode === 'test'
-                      ? "Testing ad integration with real-time analytics."
-                      : "Link bank accounts to gain reward points automatically!"}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center shrink-0 z-10">
-                <a 
-                  href="#" 
-                  onClick={(e) => {
-                    e.preventDefault();
-                    addToast(
-                      `Bypassed sponsor redirect! Monetization simulated with ${adNetwork === 'admob' ? 'Google' : 'AppLovin MAX'} network successfully.`, 
-                      'success', 
-                      3000, 
-                      'Cashflow Complete'
-                    );
-                  }}
-                  className={cn(
-                    "px-2.5 py-1 md:px-3 md:py-1.5 text-white rounded-lg text-[9px] md:text-xs font-extrabold active:scale-95 transition-all shadow-xs shrink-0 whitespace-nowrap",
-                    adNetwork === 'admob'
-                      ? adMode === 'test'
-                        ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/5"
-                        : "bg-rose-600 hover:bg-rose-700 shadow-rose-500/5"
-                      : adMode === 'test'
-                      ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/5"
-                      : "bg-purple-600 hover:bg-purple-700 shadow-purple-500/5"
-                  )}
-                >
-                  {adMode === 'test' ? 'Get Bonus' : 'Redeem'}
-                </a>
-              </div>
-            </motion.div>
-          </div>
-          )}
+
         <div id="view-container" className="flex-1 overflow-y-auto p-2.5 sm:p-4 md:p-6 relative scroll-smooth bg-surface-50">
           
 

@@ -56,6 +56,12 @@ interface FirestoreErrorInfo {
 }
 
 function handleLocalFirestoreError(error: any, operationType: OperationType, path: string | null) {
+  // Special handling for AbortError (intentional cancellation)
+  if (error?.name === 'AbortError') {
+    console.warn('Firestore operation aborted (intentional cancellation) in KeepNote:', operationType, path);
+    return; // Don't throw for AbortError
+  }
+
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {

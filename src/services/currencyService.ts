@@ -2,10 +2,24 @@ import { ExchangeRate } from "../types";
 
 const PROXY_API = "/api/currency";
 
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout = 15000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+  
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(id);
+    return response;
+  } catch (error: any) {
+    clearTimeout(id);
+    throw error;
+  }
+}
+
 export const CurrencyService = {
   async fetchRates(): Promise<ExchangeRate[]> {
     try {
-      const response = await fetch(PROXY_API);
+      const response = await fetchWithTimeout(PROXY_API);
       if (!response.ok) throw new Error("API proxy failed");
       const data = await response.json();
       
@@ -32,7 +46,8 @@ export const CurrencyService = {
       throw new Error("Invalid format from API proxy");
     } catch (error) {
       console.error("Currency fetch error:", error);
-      throw error;
+      // Return empty array if fetch fails to avoid crashing
+      return [];
     }
   },
 

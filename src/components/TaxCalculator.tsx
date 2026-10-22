@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
-import { formatCurrency, cn, getCurrencySymbol } from '../lib/utils';
+import { formatCurrency, formatPdfCurrency, cn, getCurrencySymbol } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -475,12 +475,12 @@ export function TaxCalculator() {
       doc.text('Tax Calculation Report', 14, 20);
       
       const detailsData = [
-        ['Total Gross Salary', formatCurrency(calculations.totalGross, countryConfig.code)],
-        ['Total Investment', formatCurrency(calculations.actualInvestment, countryConfig.code)],
-        ['Taxable Income', formatCurrency(calculations.taxableIncome, countryConfig.code)],
-        ['Gross Tax', formatCurrency(calculations.totalTaxPayable, countryConfig.code)],
-        ['Investment Rebate', formatCurrency(calculations.rebate, countryConfig.code)],
-        ['Net Tax Payable', formatCurrency(calculations.netTaxPayable, countryConfig.code)],
+        ['Total Gross Salary', formatPdfCurrency(calculations.totalGross, countryConfig.code)],
+        ['Total Investment', formatPdfCurrency(calculations.actualInvestment, countryConfig.code)],
+        ['Taxable Income', formatPdfCurrency(calculations.taxableIncome, countryConfig.code)],
+        ['Gross Tax', formatPdfCurrency(calculations.totalTaxPayable, countryConfig.code)],
+        ['Investment Rebate', formatPdfCurrency(calculations.rebate, countryConfig.code)],
+        ['Net Tax Payable', formatPdfCurrency(calculations.netTaxPayable, countryConfig.code)],
       ];
 
       autoTable(doc, {

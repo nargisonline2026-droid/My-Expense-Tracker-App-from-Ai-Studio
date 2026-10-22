@@ -23,26 +23,6 @@ interface AppContextType extends AppState {
   loading: boolean;
   isLocalMode: boolean;
   enableLocalMode: (enabled: boolean) => void;
-  isAdsEnabled: boolean;
-  toggleAds: (val: boolean) => void;
-  adNetwork: 'admob' | 'applovin' | 'meta';
-  toggleAdNetwork: (val: 'admob' | 'applovin' | 'meta') => void;
-  adMode: 'test' | 'real';
-  toggleAdMode: (val: 'test' | 'real') => void;
-  admobTestUnitId: string;
-  admobRealUnitId: string;
-  applovinTestUnitId: string;
-  applovinRealUnitId: string;
-  metaTestUnitId: string;
-  metaRealUnitId: string;
-  updateAdUnitIds: (keys: {
-    admobTestUnitId?: string;
-    admobRealUnitId?: string;
-    applovinTestUnitId?: string;
-    applovinRealUnitId?: string;
-    metaTestUnitId?: string;
-    metaRealUnitId?: string;
-  }) => void;
   notificationError: string | null;
   notificationTitle: string | null;
   toasts: ToastMessage[];
@@ -104,8 +84,9 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 const getCleanUserProfile = (settings: any, email: string, tags: string[], displayName?: string | null) => {
   const clean: any = {
     email: email || '',
+    role: ['nargis.online2026@gmail.com', 'learningbd07@gmail.com', 'm.shorif2016@gmail.com', 'shorif001177@gmail.com'].includes((email || '').toLowerCase()) ? 'admin' : 'user',
     currency: settings.currency || 'USD',
-    theme: (settings.theme === 'dark' || settings.theme === 'light') ? settings.theme : 'light',
+    theme: 'light',
     members: Array.isArray(settings.members) ? settings.members.map((m: any) => ({
       id: String(m.id || ''),
       name: String(m.name || ''),
@@ -154,92 +135,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isLocalMode, setIsLocalMode] = useState(() => {
     return window.localStorage.getItem('isLocalMode') === 'true';
   });
-  const [isAdsEnabled, setIsAdsEnabled] = useState(() => {
-    return window.localStorage.getItem('isAdsEnabled') !== 'false';
-  });
-
-  const toggleAds = (val: boolean) => {
-    window.localStorage.setItem('isAdsEnabled', String(val));
-    setIsAdsEnabled(val);
-  };
-
-  const [adNetwork, setAdNetwork] = useState<'admob' | 'applovin' | 'meta'>(() => {
-    const saved = window.localStorage.getItem('adNetwork');
-    return (saved === 'admob' || saved === 'applovin' || saved === 'meta') ? saved : 'admob';
-  });
-
-  const [adMode, setAdMode] = useState<'test' | 'real'>(() => {
-    const saved = window.localStorage.getItem('adMode');
-    return (saved === 'test' || saved === 'real') ? saved : 'test';
-  });
-
-  const toggleAdNetwork = (val: 'admob' | 'applovin' | 'meta') => {
-    window.localStorage.setItem('adNetwork', val);
-    setAdNetwork(val);
-  };
-
-  const toggleAdMode = (val: 'test' | 'real') => {
-    window.localStorage.setItem('adMode', val);
-    setAdMode(val);
-  };
-
-  const [admobTestUnitId, setAdmobTestUnitId] = useState<string>(() => {
-    return window.localStorage.getItem('admobTestUnitId') || 'ca-app-pub-3940256099942544/6300978111';
-  });
-
-  const [admobRealUnitId, setAdmobRealUnitId] = useState<string>(() => {
-    return window.localStorage.getItem('admobRealUnitId') || 'ca-app-pub-5945103047182210/banner8892';
-  });
-
-  const [applovinTestUnitId, setApplovinTestUnitId] = useState<string>(() => {
-    return window.localStorage.getItem('applovinTestUnitId') || 'applovin_test_banner_zone_1';
-  });
-
-  const [applovinRealUnitId, setApplovinRealUnitId] = useState<string>(() => {
-    return window.localStorage.getItem('applovinRealUnitId') || 'applovin_real_banner_zone_8892';
-  });
-
-  const [metaTestUnitId, setMetaTestUnitId] = useState<string>(() => {
-    return window.localStorage.getItem('metaTestUnitId') || 'IMG_16_9_APP_INSTALL#YOUR_PLACEMENT_ID';
-  });
-
-  const [metaRealUnitId, setMetaRealUnitId] = useState<string>(() => {
-    return window.localStorage.getItem('metaRealUnitId') || 'YOUR_PLACEMENT_ID_REAL';
-  });
-
-  const updateAdUnitIds = (keys: {
-    admobTestUnitId?: string;
-    admobRealUnitId?: string;
-    applovinTestUnitId?: string;
-    applovinRealUnitId?: string;
-    metaTestUnitId?: string;
-    metaRealUnitId?: string;
-  }) => {
-    if (keys.admobTestUnitId !== undefined) {
-      window.localStorage.setItem('admobTestUnitId', keys.admobTestUnitId || '');
-      setAdmobTestUnitId(keys.admobTestUnitId || '');
-    }
-    if (keys.admobRealUnitId !== undefined) {
-      window.localStorage.setItem('admobRealUnitId', keys.admobRealUnitId || '');
-      setAdmobRealUnitId(keys.admobRealUnitId || '');
-    }
-    if (keys.applovinTestUnitId !== undefined) {
-      window.localStorage.setItem('applovinTestUnitId', keys.applovinTestUnitId || '');
-      setApplovinTestUnitId(keys.applovinTestUnitId || '');
-    }
-    if (keys.applovinRealUnitId !== undefined) {
-      window.localStorage.setItem('applovinRealUnitId', keys.applovinRealUnitId || '');
-      setApplovinRealUnitId(keys.applovinRealUnitId || '');
-    }
-    if (keys.metaTestUnitId !== undefined) {
-      window.localStorage.setItem('metaTestUnitId', keys.metaTestUnitId || '');
-      setMetaTestUnitId(keys.metaTestUnitId || '');
-    }
-    if (keys.metaRealUnitId !== undefined) {
-      window.localStorage.setItem('metaRealUnitId', keys.metaRealUnitId || '');
-      setMetaRealUnitId(keys.metaRealUnitId || '');
-    }
-  };
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -1405,19 +1300,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loading,
       isLocalMode,
       enableLocalMode,
-      isAdsEnabled,
-      toggleAds,
-      adNetwork,
-      toggleAdNetwork,
-      adMode,
-      toggleAdMode,
-      admobTestUnitId,
-      admobRealUnitId,
-      applovinTestUnitId,
-      applovinRealUnitId,
-      metaTestUnitId,
-      metaRealUnitId,
-      updateAdUnitIds,
       notificationError,
       notificationTitle,
       toasts,

@@ -53,3 +53,18 @@ export function getCurrencySymbol(currencyCode: string = 'USD') {
 export function generateId() {
   return Math.random().toString(36).substring(2, 9);
 }
+
+/**
+ * Formats currency specifically for PDF rendering (jsPDF standard Helvetica font).
+ * Replaces non-standard or unsupported Unicode symbols like Bangladeshi Taka (৳ / \u09F3)
+ * with universal symbols/abbreviations (e.g. 'Tk' or 'BDT') so characters do not corrupt.
+ */
+export function formatPdfCurrency(amount: number, currencyCode: string = 'USD'): string {
+  const formatted = formatCurrency(amount, currencyCode);
+  return formatted
+    .replace(/-\u09F3\s*/g, '-Tk ')
+    .replace(/-৳\s*/g, '-Tk ')
+    .replace(/\u09F3\s*/g, 'Tk ')
+    .replace(/৳\s*/g, 'Tk ')
+    .trim();
+}

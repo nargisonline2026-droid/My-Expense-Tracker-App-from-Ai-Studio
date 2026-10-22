@@ -1,5 +1,19 @@
 import { Transaction, Category, AppState, Goal } from "../types";
 
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout = 15000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+  
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(id);
+    return response;
+  } catch (error: any) {
+    clearTimeout(id);
+    throw error;
+  }
+}
+
 export async function getCategorizationSuggestion(description: string, categories: Category[]) {
   const finalDesc = (description || "").trim() || "general transaction";
   
@@ -9,7 +23,7 @@ export async function getCategorizationSuggestion(description: string, categorie
   if (cached) return cached;
 
   try {
-    const response = await fetch("/api/ai/categorize", {
+    const response = await fetchWithTimeout("/api/ai/categorize", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ description: finalDesc, categories: categories.map(c => c.name) }),
@@ -27,7 +41,7 @@ export async function getCategorizationSuggestion(description: string, categorie
     return data.category;
   } catch (error) {
     console.error("AI Categorization failed:", error);
-    throw error;
+    return null;
   }
 }
 
@@ -35,7 +49,7 @@ export async function parseTransactionDetails(notes: string, categories: Categor
   if (!notes || !notes.trim()) return null;
   
   try {
-    const response = await fetch("/api/ai/parse-transaction", {
+    const response = await fetchWithTimeout("/api/ai/parse-transaction", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ notes, categories: categories.map(c => c.name) }),
@@ -51,7 +65,7 @@ export async function parseTransactionDetails(notes: string, categories: Categor
     return data;
   } catch (error) {
     console.error("AI parsing failed:", error);
-    throw error;
+    return null;
   }
 }
 
@@ -77,7 +91,7 @@ export async function getDashboardAnalysis(month: string, state: AppState): Prom
   const scanSummary = (state.transactions || []).slice(-20).map(t => `${t.date}: ${t.amount} (${t.category})`).join('\n');
 
   try {
-    const response = await fetch("/api/ai/dashboard-analysis", {
+    const response = await fetchWithTimeout("/api/ai/dashboard-analysis", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ month, data: reviewData, summary: scanSummary }),
@@ -96,7 +110,7 @@ export async function getDashboardAnalysis(month: string, state: AppState): Prom
     };
   } catch (error) {
     console.error("AI Dashboard Analysis error:", error);
-    throw error;
+    return { review: "Analysis temporarily unavailable.", anomalies: null, brief: "Analysis temporarily unavailable." };
   }
 }
 
@@ -116,7 +130,7 @@ export async function getMonthReview(month: string, state: AppState) {
   const reviewData = { income, expenses, savings, savingsRate, topCategories };
 
   try {
-    const response = await fetch("/api/ai/month-review", {
+    const response = await fetchWithTimeout("/api/ai/month-review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ month, data: reviewData }),
@@ -131,7 +145,7 @@ export async function getMonthReview(month: string, state: AppState) {
     return data.review;
   } catch (error) {
     console.error("AI Month Review failed:", error);
-    throw error;
+    return "Review temporarily unavailable.";
   }
 }
 
@@ -150,7 +164,7 @@ export async function getBriefInsight(month: string, state: AppState) {
   const reviewData = { income, expenses, savings, savingsRate, topCategories };
 
   try {
-    const response = await fetch("/api/ai/brief-insight", {
+    const response = await fetchWithTimeout("/api/ai/brief-insight", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ month, data: reviewData }),
@@ -165,7 +179,7 @@ export async function getBriefInsight(month: string, state: AppState) {
     return data.insight;
   } catch (error) {
     console.error("AI Brief Insight failed:", error);
-    throw error;
+    return "Insight temporarily unavailable.";
   }
 }
 
@@ -189,7 +203,7 @@ export interface ForecastResult {
 
 export async function getForecast(state: AppState): Promise<ForecastResult | null> {
   try {
-    const response = await fetch("/api/ai/forecast", {
+    const response = await fetchWithTimeout("/api/ai/forecast", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -208,7 +222,7 @@ export async function getForecast(state: AppState): Promise<ForecastResult | nul
     return await response.json();
   } catch (error: any) {
     console.error("AI Forecast failed:", error);
-    throw error;
+    return null;
   }
 }
 
@@ -216,7 +230,7 @@ export async function getForecast(state: AppState): Promise<ForecastResult | nul
   const summary = (transactions || []).slice(-20).map(t => `${t.date}: ${t.amount} (${t.category})`).join('\n');
   
   try {
-    const response = await fetch("/api/ai/anomalies", {
+    const response = await fetchWithTimeout("/api/ai/anomalies", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ summary }),
@@ -231,6 +245,6 @@ export async function getForecast(state: AppState): Promise<ForecastResult | nul
     return data.anomalies;
   } catch (error) {
     console.error("AI Anomaly detection failed:", error);
-    throw error;
+    return "Anomaly detection temporarily unavailable.";
   }
 }

@@ -994,21 +994,6 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
            <h3 className="font-bold text-[14px] text-slate-900 dark:text-white pl-2">{t('App Setting')}</h3>
            <div className="bg-white dark:bg-surface-900 rounded-3xl shadow-sm border border-slate-100 dark:border-surface-800 overflow-hidden flex flex-col">
              
-             <button onClick={() => setShowAppearanceModal(true)} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
-               <div className="flex items-center gap-3.5">
-                 <div className="text-slate-700 dark:text-slate-300">
-                   <Palette size={22} strokeWidth={2} />
-                 </div>
-                 <div>
-                   <p className="font-bold text-[15px] text-slate-900 dark:text-white">{t('Appearance')}</p>
-                   <p className="text-[12px] text-slate-500">Theme, Layout & Settings</p>
-                 </div>
-               </div>
-               <ChevronRight size={18} className="text-slate-400" />
-             </button>
-
-             <div className="h-[1px] bg-slate-100 dark:bg-surface-800 mx-5" />
-
              <button onClick={() => { setCurrencyModalSearchQuery(''); setShowCurrencyModal(true); }} className="flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-surface-800 transition-colors w-full text-left cursor-pointer">
                <div className="flex items-center gap-3.5">
                  <div className="text-slate-700 dark:text-slate-300">
@@ -3178,9 +3163,9 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
 
               <div className="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4 text-left font-sans text-xs text-slate-650 dark:text-slate-300 leading-relaxed">
                 <div>
-                  <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">1. Data Ownership</h4>
+                  <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">1. Data Ownership & Zero Advertising</h4>
                   <p>
-                    My Expense Tracker fully respects your right to privacy. Your financial data belonging entirely to you. We do not sell, rent, or trade your personal data with any third-party marketing companies.
+                    My Expense Tracker fully respects your right to privacy. Your financial data belongs entirely to you. All advertising SDKs and tracking frameworks have been completely removed. We do not sell, rent, monetize, or trade your personal data with any third-party marketing companies.
                   </p>
                 </div>
 
@@ -3208,12 +3193,20 @@ export function Settings({ onTriggerExit }: { onTriggerExit?: () => void }) {
                 <div>
                   <h4 className="font-bold text-slate-900 dark:text-white mb-1 uppercase tracking-wide text-[10px] text-primary">5. Contact & Support</h4>
                   <p>
-                    If you have questions about your data security or need assistance clearing your backups, please open the Feedback form in Settings or contact the developer.
+                    If you have questions about your data security or need assistance clearing your backups, please email nargis.online2026@gmail.com or use the in-app Feedback tool.
                   </p>
                 </div>
               </div>
 
-              <div className="p-4 border-t border-slate-100 dark:border-surface-800 bg-slate-50 dark:bg-surface-850 flex justify-end">
+              <div className="p-4 border-t border-slate-100 dark:border-surface-800 bg-slate-50 dark:bg-surface-850 flex items-center justify-between gap-3">
+                <a
+                  href="/privacy.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  View Web Policy ↗
+                </a>
                 <button
                   onClick={() => setShowPrivacyModal(false)}
                   className="px-5 py-2 bg-primary hover:bg-opacity-95 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors"

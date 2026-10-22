@@ -108,6 +108,12 @@ function checkIsOffline(error: any, errorMessage: string = '', errorCode: string
 }
 
 function handleFirestoreError(error: any, operationType: OperationType, path: string | null) {
+  // Special handling for AbortError (intentional cancellation)
+  if (error?.name === 'AbortError') {
+    console.warn('Firestore operation aborted (intentional cancellation):', operationType, path);
+    return; // Don't throw for AbortError
+  }
+
   const errorMessage = error?.message || (error instanceof Error ? error.message : String(error));
   const errorCode = error?.code || '';
   

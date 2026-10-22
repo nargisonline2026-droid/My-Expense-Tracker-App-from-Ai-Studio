@@ -17,8 +17,17 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            storeFile file('release.keystore')
+            storePassword 'myexpense2026'
+            keyAlias 'myexpense'
+            keyPassword 'myexpense2026'
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -42,15 +51,7 @@ dependencies {
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
 
-    // Google AdMob SDK
-    implementation 'com.google.android.gms:play-services-ads:23.0.0'
 
-    // AppLovin MAX SDK and AdMob Adapter Mediation
-    implementation 'com.applovin:applovin-sdk:12.4.3'
-    implementation 'com.applovin.mediation:google-adapter:23.0.0.0'
-
-    // Firebase Firestore for Remote Ads Configuration
-    implementation 'com.google.firebase:firebase-firestore-ktx:24.11.0'
 }
 
 apply from: 'capacitor.build.gradle'

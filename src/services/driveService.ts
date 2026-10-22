@@ -6,6 +6,20 @@
 const DRIVE_API_URL = 'https://www.googleapis.com/drive/v3/files';
 const BACKUP_FILENAME_PREFIX = 'my_expense_backup_';
 
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeout = 30000) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+  
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(id);
+    return response;
+  } catch (error: any) {
+    clearTimeout(id);
+    throw error;
+  }
+}
+
 export interface DriveBackupFile {
   id: string;
   name: string;
@@ -20,7 +34,7 @@ export const DriveService = {
     const parentQuery = parentId ? ` and '${parentId}' in parents` : '';
     const query = encodeURIComponent(`name = '${folderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false${parentQuery}`);
     
-    const response = await fetch(`${DRIVE_API_URL}?q=${query}&fields=files(id, name)`, {
+    const response = await fetchWithTimeout(`${DRIVE_API_URL}?q=${query}&fields=files(id, name)`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     const data = await response.json();
@@ -38,7 +52,7 @@ export const DriveService = {
       metadata.parents = [parentId];
     }
 
-    const createResponse = await fetch(DRIVE_API_URL, {
+    const createResponse = await fetchWithTimeout(DRIVE_API_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -71,7 +85,7 @@ export const DriveService = {
   async findBackupFiles(accessToken: string, parentFolderId: string): Promise<DriveBackupFile[]> {
     const query = encodeURIComponent(`'${parentFolderId}' in parents and trashed = false and name contains 'my_expense_backup'`);
     
-    const response = await fetch(`${DRIVE_API_URL}?q=${query}&fields=files(id, name, createdTime)&orderBy=createdTime desc`, {
+    const response = await fetchWithTimeout(`${DRIVE_API_URL}?q=${query}&fields=files(id, name, createdTime)&orderBy=createdTime desc`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -96,7 +110,7 @@ export const DriveService = {
     }
     const query = encodeURIComponent(`name = 'my_expense_backup.json' and trashed = false${parentQuery}`);
     
-    const response = await fetch(`${DRIVE_API_URL}?q=${query}&fields=files(id, name)`, {
+    const response = await fetchWithTimeout(`${DRIVE_API_URL}?q=${query}&fields=files(id, name)`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -126,7 +140,7 @@ export const DriveService = {
       // Keep only the 9 most recent files to leave room for the new one (total 10)
       const filesToDelete = existingFiles.slice(9);
       for (const file of filesToDelete) {
-        await fetch(`${DRIVE_API_URL}/${file.id}`, {
+        await fetchWithTimeout(`${DRIVE_API_URL}/${file.id}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${accessToken}` }
         }).catch(() => {});
@@ -134,7 +148,7 @@ export const DriveService = {
     }
     
     // Create new file
-    const metadataResponse = await fetch(DRIVE_API_URL, {
+    const metadataResponse = await fetchWithTimeout(DRIVE_API_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -157,7 +171,7 @@ export const DriveService = {
     
     // Upload content
     const uploadUrl = `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`;
-    const response = await fetch(uploadUrl, {
+    const response = await fetchWithTimeout(uploadUrl, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -206,7 +220,7 @@ export const DriveService = {
   },
   
   async downloadFile(accessToken: string, fileId: string): Promise<any> {
-    const response = await fetch(`${DRIVE_API_URL}/${fileId}?alt=media`, {
+    const response = await fetchWithTimeout(`${DRIVE_API_URL}/${fileId}?alt=media`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },

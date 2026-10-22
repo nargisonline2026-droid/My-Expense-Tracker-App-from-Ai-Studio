@@ -1,0 +1,53 @@
+# Prompt to Recreate Personal Finance & Task Manager Application
+
+## Overview
+Create a feature-rich Personal Finance and Task Management application modeled after Google Keep and a professional financial dashboard. The app should support real-time data synchronization using Firebase, offline-first capabilities, and administrative oversight.
+
+## Core Tech Stack
+- Frontend: React SPA with Vite
+- Language: TypeScript
+- Styling: Tailwind CSS (using @tailwindcss/vite)
+- State Management: React Context API
+- Animation: motion/react (framer-motion compatible)
+- Database/Auth: Firebase Firestore & Authentication
+- Icons: lucide-react
+
+## Functional Requirements
+
+### 1. User Authentication & Mode Management
+- Support Google Auth, Email/Password authentication.
+- Implement an "Offline/Guest Mode" that persists data locally using `localStorage` when Firebase sync is disabled.
+- Include a secure login screen with password reset and magic link support.
+
+### 2. Task Management (Keep-like)
+- Create/Read/Update/Delete (CRUD) notes.
+- Support note types: text, checklist.
+- Features: Pinning, color palettes, reminders with browser notifications, cover images (base64 storage/compression), and custom label tagging.
+- Formatting: Basic markdown-like syntax (**bold**, *italic*, bullet lists).
+
+### 3. Financial Dashboard
+- Track transactions (income/expense), loans (lent/borrowed), savings goals, and recurring payments.
+- Dashboard for viewing net worth, category summaries, and tax reminders.
+- Admin panel for seeding simulation data (Monte Carlo Ledger) to populate the dashboard for testing.
+
+### 4. Admin & Diagnostics Panel
+- Real-time user metrics: Active users, total accounts, admin status.
+- System diagnostics: Storage usage tracking, network routing status (Live vs. Offline).
+- User management: Enable/Disable/Delete users.
+- Database seeding: Functions to generate mock transactions, loans, goals, etc.
+
+## Setup Instructions
+
+### Environment Configuration
+- Set up a Firebase project and include `firebase-applet-config.json`.
+- Configure environment variables for the Vite build.
+
+### Development Workflow
+1. Initialize Vite project with TypeScript.
+2. Install dependencies: `firebase`, `lucide-react`, `motion`, `tailwind-css`, `clsx`, `tailwind-merge`.
+3. Configure `vite.config.ts` with Tailwind and manual chunk splitting for optimization (e.g., separating `firebase`, `charts`, `vendor`).
+4. Implement error handling for Firebase operations, ensuring `AbortError` is handled gracefully to prevent crashes.
+
+### Deployment
+- Run `npm run build`.
+- Use a Node.js server (Express) to host the production build.

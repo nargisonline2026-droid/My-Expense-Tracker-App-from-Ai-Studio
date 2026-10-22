@@ -19,5 +19,18 @@ export default defineConfig(({mode}) => {
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
+    build: {
+      chunkSizeWarningLimit: 1000,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+            charts: ['recharts', 'd3'],
+            pdf: ['jspdf', 'jspdf-autotable'],
+            vendor: ['react', 'react-dom']
+          }
+        }
+      }
+    }
   };
 });
